@@ -10,10 +10,13 @@ import { WorkspaceComponent } from '../../../components/workspace/workspace.comp
 import { SidebarPanelComponent } from '../../../components/sidebar-panel/sidebar-panel.component';
 import { TabManagerService } from '../../../services/tab-manager.service';
 import { AppearanceEffectsService } from '../../../services/appearance-effects.service';
+import { WorkspaceTabBarComponent } from '../../../components/workspace/tab-bar/tab-bar.component';
+import { WorkspaceLayout } from '../../../models/workspace.model';
 
 @Component({
   selector: 'app-main-ui',
-  imports: [AsyncPipe, RouterLink, NavButtonComponent, WorkspaceComponent, SidebarPanelComponent],
+  imports: [AsyncPipe, RouterLink, NavButtonComponent, WorkspaceComponent, SidebarPanelComponent, WorkspaceTabBarComponent],
+  host: { '(window:resize)': 'syncViewport()' },
   templateUrl: './main-ui.component.html',
   styleUrl: './main-ui.component.css',
   changeDetection: ChangeDetectionStrategy.Default,
@@ -40,6 +43,15 @@ export class MainUiComponent {
   private layoutTouchStartX: number | null = null;
   private layoutTouchStartY: number | null = null;
   readonly mobileNavigationVisible = signal(false);
+  readonly desktopViewport = signal(typeof window !== 'undefined' && window.matchMedia('(min-width: 768px)').matches);
+
+  syncViewport(): void {
+    this.desktopViewport.set(window.matchMedia('(min-width: 768px)').matches);
+  }
+
+  isCurrentView(layout: WorkspaceLayout, section: string): boolean {
+    return layout.activeSidebarSection === section;
+  }
 
   onLayoutTouchStart(event: TouchEvent): void {
     this.layoutTouchStartX = event.touches[0]?.clientX ?? null;

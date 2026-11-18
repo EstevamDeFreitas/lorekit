@@ -59,19 +59,17 @@
     </section>
   } @else {
     @if (dbProvider.ready()) {
-      <div class="text-xs absolute left-2 right-2 md:left-1/2 md:right-auto md:-translate-x-1/2 p-1 flex flex-row min-w-0 items-center gap-2 z-[20000] justify-start md:justify-center">
+      <div class="app-toolbar">
         <app-entity-history-buttons />
-        <app-search class="min-w-0 flex-1 md:flex-none" style="-webkit-app-region: no-drag;"></app-search>
-        <button
-          type="button"
+        <app-search class="min-w-0 flex-1" [locationLabel]="currentLocation()" style="-webkit-app-region: no-drag;"></app-search>
+        <app-icon-button
           style="-webkit-app-region: no-drag;"
-          class="h-7 w-7 flex items-center justify-center rounded-md bg-zinc-925 border border-zinc-700 text-white hover:border-white transition-colors disabled:cursor-wait disabled:opacity-60"
+          buttonType="secondary" size="base"
           [disabled]="isRefreshing()"
           title="Recarregar componentes (F5)"
-          aria-label="Recarregar componentes (F5)"
+          [icon]="isRefreshing() ? 'fa-solid fa-rotate-right fa-spin' : 'fa-solid fa-rotate-right'"
           (click)="refreshComponents()">
-          <i class="fa-solid fa-rotate-right text-xs" [class.fa-spin]="isRefreshing()"></i>
-        </button>
+        </app-icon-button>
         <app-backup-button style="-webkit-app-region: no-drag;"></app-backup-button>
         <app-cloud-button style="-webkit-app-region: no-drag;"></app-cloud-button>
       </div>

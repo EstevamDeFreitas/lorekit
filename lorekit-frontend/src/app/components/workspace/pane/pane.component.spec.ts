@@ -80,6 +80,25 @@ describe('WorkspacePaneComponent', () => {
     expect(TestEditorComponent.activeInstances).toBe(0);
   });
 
+  it('moves the tab bar to the header without recreating the active editor', () => {
+    const tab = { id: 'tab-1', title: 'Documento', icon: 'fa-file', entityType: 'Document' as const,
+      entityId: 'document-1', paneId: 'pane-1', isDirty: false, resolvedComponent: TestEditorComponent };
+    fixture.componentRef.setInput('pane', { id: 'pane-1', tabs: [tab], activeTabId: tab.id });
+    fixture.detectChanges();
+    const editor = TestEditorComponent.instances[0];
+    expect(fixture.nativeElement.querySelector('app-workspace-tab-bar')).not.toBeNull();
+
+    fixture.componentRef.setInput('tabsInHeader', true);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('app-workspace-tab-bar')).toBeNull();
+    expect(TestEditorComponent.instances[0]).toBe(editor);
+
+    fixture.componentRef.setInput('tabsInHeader', false);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('app-workspace-tab-bar')).not.toBeNull();
+    expect(TestEditorComponent.createdInstances).toBe(1);
+  });
+
   it('retains a tab instance and its local state when switching away and back', () => {
     const tabs = Array.from({ length: 20 }, (_, index) => ({
       id: 'tab-' + index,

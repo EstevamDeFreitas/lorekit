@@ -50,3 +50,22 @@
   justify-content: center;
   gap: 0;
 }
+
+.nav-button--activity.nav-button--active {
+  color: #fff !important;
+  background: transparent;
+  box-shadow: none;
+}
+
+.nav-button--activity.nav-button--active::before {
+  content: '';
+  position: absolute;
+  width: 2.15rem;
+  height: 2.15rem;
+  border-radius: .6rem;
+  background: #e11d48;
+  box-shadow: 0 4px 15px rgb(244 63 94 / 32%);
+}
+.nav-button--activity .nav-button-content { position: relative; font-size: 1.05rem; }
+.nav-button--activity.nav-button--active .nav-button-content { filter: none; }
+.nav-button--activity:focus-visible { outline-color: #fda4af; }

@@ -78,6 +78,12 @@
   outline-offset: -2px;
 }
 
+.workspace-tab-actions { border-color: transparent; }
+.workspace-tab-actions[hidden] { display: none !important; }
+.workspace-tab-split { color: #e4e4e7; background-color: #373039; font-size: .9rem; }
+.workspace-tab-split:hover { color: #fff; background-color: #55434d; }
+.workspace-tab-split:focus-visible { outline-color: #fda4af; }
+
 .workspace-tab.cdk-drag-preview {
   opacity: 0.96;
 }

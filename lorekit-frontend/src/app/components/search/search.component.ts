@@ -35,19 +35,23 @@ const SEARCHABLE_TABLES: Partial<Record<string, SearchableTabEntityType>> = {
     <div
         cdkOverlayOrigin
         #trigger="cdkOverlayOrigin"
-        class="w-full md:w-90 flex flex-row items-center gap-1 rounded-md bg-zinc-925 border border-zinc-700 text-white focus:outline-none focus-within:border-white"
+        class="global-search"
       >
       <div class="w-8 h-5 flex flex-row justify-center items-center">
           <i class="fa fa-search "></i>
         </div>
         <input
+          id="global-search-input"
           type="text"
-          (focus)="isOpen = true"
+          aria-label="Pesquisar no Lorekit"
+          (focus)="focused = true"
+          (blur)="focused = false"
           [(ngModel)]="searchTerm"
           (ngModelChange)="onSearchInput($event)"
-          placeholder="Pesquisar..."
-          class="w-full p-1 bg-transparent border-none outline-none placeholder:text-white/10"
+          [placeholder]="focused ? 'Pesquisar no Lorekit...' : locationLabel()"
+          class="w-full p-1 bg-transparent border-none outline-none placeholder:text-zinc-300"
         />
+        <kbd class="global-search__shortcut">Ctrl K</kbd>
     </div>
 
     <!-- <button
@@ -71,7 +75,7 @@ const SEARCHABLE_TABLES: Partial<Record<string, SearchableTabEntityType>> = {
       [cdkConnectedOverlayOffsetY]="4"
       (overlayOutsideClick)="isOpen = false"
     >
-      <div class="bg-zinc-900 border w-[min(22.5rem,calc(100vw-1rem))] border-zinc-700 rounded-md shadow-lg p-2 flex flex-col gap-2 text-sm text-zinc-300">
+      <div class="bg-zinc-900 border w-full border-zinc-700 rounded-xl shadow-lg p-2 flex flex-col gap-2 text-sm text-zinc-300">
         @if (searchResultKeys.length === 0){
           <div>
             Nenhum resultado encontrado.
@@ -112,6 +116,8 @@ const SEARCHABLE_TABLES: Partial<Record<string, SearchableTabEntityType>> = {
 })
 export class SearchComponent implements OnInit, OnDestroy {
   isOpen = false;
+  focused = false;
+  readonly locationLabel = input('Pesquisar no Lorekit');
 
   searchTerm: string = '';
 
@@ -174,6 +180,7 @@ export class SearchComponent implements OnInit, OnDestroy {
   }
 
   onSearchInput(term: string) {
+    this.isOpen = !!term.trim();
     this.searchSubject.next(term);
   }
 

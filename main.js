@@ -530,7 +530,7 @@ function createWindow() {
           backgroundColor: '#00000000',
           backgroundMaterial: 'mica',
           titleBarStyle: 'hidden',
-          titleBarOverlay: { color: '#09090b', symbolColor: '#d4d4d8', height: 36 },
+          titleBarOverlay: { color: '#242126', symbolColor: '#ffffff', height: 36 },
         }
       : { backgroundColor: '#09090b', frame: false }),
     webPreferences: {

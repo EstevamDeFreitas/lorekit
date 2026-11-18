@@ -1,6 +1,15 @@
 
   @if (tabManager.layout$ | async; as layout) {
-  <div class="h-dvh w-full overflow-hidden flex flex-col pt-9">
+  <div class="h-dvh w-full overflow-hidden flex flex-col pt-9 md:pt-[5.75rem]">
+  <div class="shell-tab-header">
+    <div class="shell-tab-header__group" [class.shell-tab-header__group--empty]="layout.panes.length !== 1">
+      <img src="assets/lorekit-logo.png" alt="Lorekit" class="shell-tab-header__logo">
+      @if (desktopViewport() && layout.panes.length === 1) {
+        <app-workspace-tab-bar [pane]="layout.panes[0]" />
+      }
+    </div>
+    <div class="shell-tab-header__drag" aria-hidden="true"></div>
+  </div>
   <div class="relative flex flex-col md:flex-row flex-1 min-h-0 overflow-hidden" (touchstart)="onLayoutTouchStart($event)" (touchend)="onLayoutTouchEnd($event)">
 
     <!-- Activity bar (icon strip) -->
@@ -24,7 +33,7 @@
             [active]="layout.activeSidebarSection === 'document'"
             activeColor="olive-400"
             (click)="tabManager.setActiveSidebarSection('document')"></app-nav-button>
-          <app-nav-button [label]="'Calendários'" [showLabel]="false" [icon]="'fa-solid fa-calendar-days'" size="xl" [fullWidth]="true" [direction]="'right'" (click)="tabManager.setActiveSidebarSection('calendars')"></app-nav-button>
+          <app-nav-button [label]="'Calendários'" [showLabel]="false" [icon]="'fa-solid fa-calendar-days'" size="xl" [fullWidth]="true" [direction]="'right'" [active]="isCurrentView(layout, 'calendars')" (click)="tabManager.setActiveSidebarSection('calendars')"></app-nav-button>
           <app-nav-button [label]="'Linhas do Tempo'" [showLabel]="false" [icon]="'fa-solid fa-timeline'" size="xl" [fullWidth]="true" [direction]="'right'"
             [active]="layout.activeSidebarSection === 'timeline'"
             activeColor="mist-400"
@@ -54,14 +63,18 @@
             activeColor="rose-400"
             (click)="tabManager.setActiveSidebarSection('object')"></app-nav-button>
           <app-nav-button class="mobile-unavailable" [label]="'Relações'" [showLabel]="false" [icon]="'fa-solid fa-share-nodes'" size="xl" [fullWidth]="true" [direction]="'right'"
+            [active]="isCurrentView(layout, 'relations')"
             activeColor="green-400"
             (click)="tabManager.setActiveSidebarSection('relations')"></app-nav-button>
           <div class="activity-navigation__divider" aria-hidden="true"></div>
           <app-nav-button [label]="'Fichas de Personagem'" buttonType="pink" [showLabel]="false" [icon]="'fa-solid fa-address-card'" size="xl" [fullWidth]="true" [direction]="'right'"
+            [active]="layout.activeSidebarSection === 'character-sheet'"
             (click)="tabManager.setActiveSidebarSection('character-sheet')"></app-nav-button>
           <app-nav-button [label]="'Vocações'" buttonType="pink" [showLabel]="false" [icon]="'fa-solid fa-hat-wizard'" size="xl" [fullWidth]="true" [direction]="'right'"
+            [active]="layout.activeSidebarSection === 'vocations'"
             (click)="tabManager.setActiveSidebarSection('vocations')"></app-nav-button>
           <app-nav-button [label]="'Gerenciador de Conteúdo'" buttonType="pink" [showLabel]="false" [icon]="'fa-solid fa-box-open'" size="xl" [fullWidth]="true" [direction]="'right'"
+            [active]="isCurrentView(layout, 'content-manager')"
             (click)="tabManager.setActiveSidebarSection('content-manager')"></app-nav-button>
           } @else {
             <app-nav-button label="Abrir worldbuilding" [showLabel]="false" icon="fa-solid fa-earth" size="xl" [fullWidth]="true" direction="right" routerLink="/app/world"></app-nav-button>
@@ -81,7 +94,7 @@
 
     <!-- Workspace (tabbed editor panes) -->
     <div class="flex-1 min-h-0 min-w-0 h-full overflow-hidden">
-      <app-workspace />
+      <app-workspace [tabsInHeader]="desktopViewport() && layout.panes.length === 1" />
     </div>
 
   </div>

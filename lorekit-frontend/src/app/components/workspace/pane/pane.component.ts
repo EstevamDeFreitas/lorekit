@@ -37,6 +37,7 @@ export class WorkspacePaneComponent implements AfterViewInit, OnChanges, OnDestr
   pane = input.required<WorkspacePane>();
   flexRatio = input<number>(100);
   focused = input(false);
+  tabsInHeader = input(false);
 
   tabManager = inject(TabManagerService);
   private readonly tabViewHost = inject(WorkspaceTabViewHostService);

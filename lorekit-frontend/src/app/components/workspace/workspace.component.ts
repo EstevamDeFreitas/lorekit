@@ -3,6 +3,7 @@ import {
   Component,
   DestroyRef,
   inject,
+  input,
   OnInit,
   signal,
 } from '@angular/core';
@@ -39,6 +40,7 @@ import { WorkspaceTabViewHostService } from '../../services/workspace-tab-view-h
           }
           <app-workspace-pane
             [pane]="pane"
+            [tabsInHeader]="tabsInHeader()"
             [flexRatio]="layout.splitRatios[i]"
             [focused]="pane.id === layout.focusedPaneId" />
         }
@@ -48,6 +50,7 @@ import { WorkspaceTabViewHostService } from '../../services/workspace-tab-view-h
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class WorkspaceComponent {
+  readonly tabsInHeader = input(false);
   private tabManager = inject(TabManagerService);
   private readonly tabViewHost = inject(WorkspaceTabViewHostService);
   private readonly destroyRef = inject(DestroyRef);

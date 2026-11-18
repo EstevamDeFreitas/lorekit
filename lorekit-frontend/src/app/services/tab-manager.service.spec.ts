@@ -20,6 +20,20 @@ describe('TabManagerService persistence', () => {
     };
   }
 
+  it('selects only the most recently chosen section after opening a direct view', async () => {
+    const { service } = createService();
+    service.setActiveSidebarSection('calendars');
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(service.snapshot.activeSidebarSection).toBe('calendars');
+    const pane = service.snapshot.panes[0];
+    const calendar = pane.tabs.find(tab => tab.entityId === 'calendars')!;
+
+    service.setActiveSidebarSection('world');
+    expect(service.snapshot.activeSidebarSection).toBe('world');
+    await service.setActiveTab(pane.id, calendar.id);
+    expect(service.snapshot.activeSidebarSection).toBe('calendars');
+  });
+
   it('does not persist resize previews and persists the committed ratios once', () => {
     const { service, globalParameter } = createService();
 

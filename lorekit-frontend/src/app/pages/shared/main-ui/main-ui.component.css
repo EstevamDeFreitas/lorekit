@@ -2,6 +2,50 @@
   display: block;
 }
 
+.shell-tab-header { display: none; }
+
+@media (min-width: 768px) {
+  .shell-tab-header {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 50;
+    display: flex;
+    height: 2.25rem;
+    align-items: center;
+    gap: .75rem;
+    padding: 0 9rem 0 .9rem;
+    background: #19171b;
+    -webkit-app-region: drag;
+  }
+  .shell-tab-header__group {
+    display: flex;
+    flex: 0 1 44rem;
+    min-width: 0;
+    height: 2rem;
+    align-items: center;
+    gap: .45rem;
+    padding-left: .3rem;
+    border-radius: 999px;
+    background: #242126;
+  }
+  .shell-tab-header__logo { width: 1.5rem; height: 1.5rem; object-fit: contain; }
+  .shell-tab-header__group--empty { flex: 0 0 auto; padding-right: .3rem; }
+  .shell-tab-header app-workspace-tab-bar { flex: 1; min-width: 0; -webkit-app-region: no-drag; }
+  .shell-tab-header__drag { flex: 1 0 4rem; height: 100%; -webkit-app-region: drag; }
+  .shell-tab-header ::ng-deep .workspace-tab-bar {
+    height: 2rem;
+    background: transparent !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  .shell-tab-header ::ng-deep .workspace-tab--active {
+    background: #373039;
+    box-shadow: 0 3px 14px rgb(244 63 94 / 12%);
+  }
+  .shell-tab-header ::ng-deep .workspace-tab--active .workspace-tab-icon { color: #fb7185; opacity: 1; }
+}
+
 .scrollbar-hide::-webkit-scrollbar {
   display: none;
 }
@@ -113,6 +157,13 @@
 }
 
 @media (min-width: 768px) {
+  :host-context(html[data-lorekit-glass]) .activity-navigation {
+    background-image: linear-gradient(180deg, rgb(61 35 45 / 52%), rgb(24 24 27 / 46%) 55%);
+    border-color: rgb(251 113 133 / 15%);
+  }
+}
+
+@media (min-width: 768px) {
   .activity-navigation {
     width: 4.25rem;
     height: auto;
@@ -122,6 +173,8 @@
     border-right: 1px solid rgb(161 161 170 / 16%);
     border-bottom: 0;
     padding: 0.65rem 0.45rem;
+    background: linear-gradient(180deg, #211a1e, #141214 55%);
+    border-right-color: #3d343b;
   }
 
   .activity-navigation__main {
@@ -135,8 +188,7 @@
   }
 
   .activity-navigation__logo {
-    width: 2.1rem;
-    margin: 0 0 0.2rem;
+    display: none;
   }
 
   .activity-navigation__sections {
