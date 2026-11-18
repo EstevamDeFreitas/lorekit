@@ -329,6 +329,28 @@ function registerIpc() {
     });
     return result.canceled ? null : result.filePath;
   });
+  ipcMain.handle('sync:confirm-link', async (event, message, detail) => {
+    const win = mainWindow;
+    if (!isTrustedRenderer(event) || !win || win.isDestroyed() || event.sender !== win.webContents) {
+      throw new Error('Untrusted renderer.');
+    }
+    if (typeof message !== 'string' || typeof detail !== 'string') {
+      throw new Error('Invalid cloud link confirmation.');
+    }
+
+    // A JavaScript dialog can leave the renderer without keyboard focus on Windows.
+    const { response } = await dialog.showMessageBox(win, {
+      type: 'question',
+      title: 'Lorekit',
+      message,
+      detail,
+      buttons: ['Confirmar', 'Cancelar'],
+      defaultId: 1,
+      cancelId: 1,
+      noLink: true,
+    });
+    return response === 0;
+  });
   ipcMain.handle('workspace:clear-for-cloud-restore', async (event) => {
     if (!isTrustedRenderer(event)) throw new Error('Untrusted renderer.');
     const userData = app.getPath('userData');
@@ -383,11 +405,16 @@ function registerIpc() {
 function openMainOnce() { // ADDED
   if (hasOpenedMain) return;
   hasOpenedMain = true;
-  if (updateWindow && !updateWindow.isDestroyed()) {
-    updateWindow.close();
-    updateWindow = null;
+  const splash = updateWindow;
+  const win = createWindow();
+  if (splash && !splash.isDestroyed()) {
+    splash.once('closed', () => {
+      if (win.isDestroyed()) return;
+      win.focus();
+      win.webContents.focus();
+    });
+    splash.close();
   }
-  createWindow();
 }
 
 function sendUpdateStatus(payload) {
@@ -570,8 +597,7 @@ function createWindow() {
     pendingRendererTransition = null;
     rendererReady = false;
   });
-  // REMOVIDO: não checar updates aqui para evitar loop
-  // if (app.isPackaged) { ... }
+  return mainWindow;
 }
 
 function startUpdateFlow() {

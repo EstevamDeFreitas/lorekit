@@ -66,6 +66,7 @@ export class SyncEngineService {
   private readonly legacyAssetMigration = inject(LegacyAssetMigrationService);
   private readonly componentRefresh = inject(ComponentRefreshService);
   private vaultId: string | null = null;
+  private pendingLink: AbortController | null = null;
   private syncInFlight: Promise<void> | null = null;
   private intervalId: number | null = null;
   private retryTimerId: number | null = null;
@@ -80,6 +81,7 @@ export class SyncEngineService {
 
   async start(vaultId: string, options: SyncStartOptions = {}): Promise<void> {
     if (this.vaultId === vaultId && this.intervalId !== null) {
+      if (this.pendingLink) return;
       if (options.initialTimeoutMs !== undefined) {
         await this.runInitialSync(options);
       } else {
@@ -90,13 +92,18 @@ export class SyncEngineService {
 
     this.stop();
     this.vaultId = vaultId;
+    const link = new AbortController();
+    this.pendingLink = link;
     this.subscribe();
     const deadline = options.initialTimeoutMs === undefined
       ? undefined
       : Date.now() + options.initialTimeoutMs;
 
     try {
-      await this.prepareFirstLink(vaultId, deadline);
+      await this.prepareFirstLink(vaultId, link.signal, deadline).finally(() => {
+        if (this.pendingLink === link) this.pendingLink = null;
+      });
+      if (link.signal.aborted) return;
       if (options.initialTimeoutMs !== undefined) {
         await this.runSync(deadline, options.metadataOnly ?? true);
       } else {
@@ -104,13 +111,14 @@ export class SyncEngineService {
         await this.syncNow();
       }
     } catch (error) {
+      if (link.signal.aborted) return;
       const message = describeSyncError(error);
       this.auth.markSyncError(message);
       this.scheduleRetry(error);
       if (options.requireInitialSuccess) throw error;
     }
 
-    if (options.metadataOnly) {
+    if (options.metadataOnly && this.auth.syncEnabled()) {
       window.setTimeout(() => {
         void this.legacyAssetMigration.migrateForSync()
           .then(() => this.syncNow());
@@ -119,6 +127,8 @@ export class SyncEngineService {
   }
 
   stop(): void {
+    this.pendingLink?.abort();
+    this.pendingLink = null;
     this.vaultId = null;
     this.syncInFlight = null;
     this.unsubscribeMutation?.();
@@ -787,7 +797,7 @@ export class SyncEngineService {
     );
   }
 
-  private async prepareFirstLink(vaultId: string, deadline?: number): Promise<void> {
+  private async prepareFirstLink(vaultId: string, signal: AbortSignal, deadline?: number): Promise<void> {
     const currentVault = this.getState('vaultId');
     const currentUser = this.getState('userId');
     const userId = this.auth.user()?.id;
@@ -795,21 +805,27 @@ export class SyncEngineService {
 
     const startedAt = Date.now();
     const status = await this.api.status(vaultId, this.remaining(deadline));
+    signal.throwIfAborted();
     this.calibrateClock(status.serverTime, startedAt, Date.now());
     const summary = this.localSummary();
     const localCount = Object.values(summary).reduce((total, value) => total + value, 0);
     if (localCount > 0 && isElectronRuntime()) {
       const isNewAccount = Boolean(currentUser && currentUser !== userId);
-      const message = [
-        isNewAccount
-          ? 'Este banco local estava vinculado a outra conta. Criar um novo vínculo?'
-          : 'Enviar o conteúdo local para a nuvem?',
+      const message = isNewAccount
+        ? 'Este banco local estava vinculado a outra conta. Criar um novo vínculo?'
+        : 'Enviar o conteúdo local para a nuvem?';
+      const detail = [
         `Entidades: ${localCount}`,
         `Imagens: ${summary['Image'] ?? 0}`,
         `Registros já existentes na nuvem: ${status.recordCount}`,
         'A modificação mais recente de cada registro será preservada automaticamente.',
       ].join('\n');
-      if (!window.confirm(message)) {
+      const confirmed = await window.electronAPI?.confirmCloudLink?.(message, detail).catch(error => {
+        if (!signal.aborted) this.auth.setSyncEnabled(false);
+        throw error;
+      });
+      signal.throwIfAborted();
+      if (!confirmed) {
         this.auth.setSyncEnabled(false);
         throw new Error('Vínculo com a nuvem cancelado.');
       }
@@ -1239,6 +1255,7 @@ export class SyncEngineService {
   private canSync(): boolean {
     return Boolean(
       this.vaultId
+      && !this.pendingLink
       && this.dbProvider.ready()
       && !this.dbProvider.readOnly()
       && this.auth.isAuthenticated()

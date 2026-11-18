@@ -24,6 +24,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
     return () => ipcRenderer.removeListener('story:open', listener);
   },
   showSaveDialog: (defaultName) => ipcRenderer.invoke('backup:save-dialog', defaultName),
+  confirmCloudLink: (message, detail) => ipcRenderer.invoke('sync:confirm-link', message, detail),
   reloadApp: () => ipcRenderer.invoke('app:reload'),
   clearWorkspaceForCloudRestore: () => ipcRenderer.invoke('workspace:clear-for-cloud-restore'),
   restartApp: () => ipcRenderer.invoke('app:restart'),
