@@ -9,7 +9,7 @@
             (click)="tabManager.setSidebarVisible(false)">
           </button>
         }
-        <div [ngClass]="layout.sidebarVisible ? 'transition-all duration-300 overflow-clip shrink-0 w-[min(20rem,calc(100vw-2rem))] md:w-80' : 'transition-all duration-300 overflow-clip shrink-0 w-0'" class="sidebar-panel-drawer absolute md:relative inset-y-0 start-0 z-[70] md:z-auto flex flex-col h-full overflow-hidden" (touchstart)="onDrawerTouchStart($event)" (touchend)="onDrawerTouchEnd($event)">
+        <div [class.sidebar-panel--worlds]="layout.activeSidebarSection === 'world'" [ngClass]="layout.sidebarVisible ? 'transition-all duration-300 overflow-clip shrink-0 w-[min(20rem,calc(100vw-2rem))] md:w-80' : 'transition-all duration-300 overflow-clip shrink-0 w-0'" class="sidebar-panel-drawer absolute md:relative inset-y-0 start-0 z-[70] md:z-auto flex flex-col h-full overflow-hidden" (touchstart)="onDrawerTouchStart($event)" (touchend)="onDrawerTouchEnd($event)">
           <header class="sidebar-panel-header">
             <div class="sidebar-panel-heading">
               <i [class]="currentSectionIcon()" aria-hidden="true"></i>
@@ -49,6 +49,7 @@
         @if (!layout.sidebarVisible) {
           <button
             type="button"
+            [class.sidebar-panel--worlds]="layout.activeSidebarSection === 'world'"
             class="sidebar-panel-toggle sidebar-panel-toggle--collapsed absolute md:fixed z-[80] md:z-[80] top-2 md:top-11 start-2 md:start-12"
             aria-expanded="false"
             aria-label="Expandir painel lateral"

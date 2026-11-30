@@ -10,6 +10,7 @@ import { buildImageUrl, getImageByUsageKey } from '../../../models/image.model';
 import { getPersonalizationValue } from '../../../models/personalization.model';
 import { FormField, FormOverlayDirective } from '../../../components/form-overlay/form-overlay.component';
 import { IconButtonComponent } from '../../../components/icon-button/icon-button.component';
+import { ButtonComponent } from '../../../components/button/button.component';
 import { TabManagerService } from '../../../services/tab-manager.service';
 
 import { Dialog } from '@angular/cdk/dialog';
@@ -21,7 +22,7 @@ import { TreeViewListComponent } from '../../../components/entity-lateral-menu/e
 import { buildFlatTreeViewNodes, filterFlatTreeViewNodes, TreeViewNode } from '../../../components/entity-lateral-menu/tree-view.models';
 @Component({
   selector: 'app-world-list',
-  imports: [CommonModule, FormsModule, IconButtonComponent, ComboBoxComponent, NgClass, OverlayModule, FormOverlayDirective, TreeViewListComponent],
+  imports: [CommonModule, FormsModule, ButtonComponent, IconButtonComponent, ComboBoxComponent, NgClass, OverlayModule, FormOverlayDirective, TreeViewListComponent],
   templateUrl: './world-list.component.html',
   styleUrl: './world-list.component.css',
   changeDetection: ChangeDetectionStrategy.Default,

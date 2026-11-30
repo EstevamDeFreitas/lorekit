@@ -55,11 +55,11 @@
 
   <div class="world-info-layout">
     <nav class="world-info-tabs" aria-label="Seções do mundo">
-      <app-nav-button [label]="'Detalhes do mundo'" size="sm" [active]="currentTab === 'details'" (click)="selectTab('details')"></app-nav-button>
+      <app-nav-button label="Detalhes do mundo" size="sm" [active]="currentTab === 'details'" (click)="selectTab('details')"></app-nav-button>
       @for (tab of fieldLayout.tabs; track tab.id) {
         <app-nav-button [label]="tab.name" size="sm" [active]="currentTab === layoutTabStateId(tab.id)" (click)="selectTab(layoutTabStateId(tab.id))"></app-nav-button>
       }
-      <app-nav-button [label]="'Localidades'" size="sm" [active]="currentTab === 'localities'" (click)="openLocalitiesTab()"></app-nav-button>
+      <app-nav-button label="Localidades" size="sm" [active]="currentTab === 'localities'" (click)="openLocalitiesTab()"></app-nav-button>
     </nav>
 
     <section class="world-info-content entity-properties-panel">

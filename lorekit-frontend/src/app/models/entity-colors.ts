@@ -17,7 +17,7 @@ export type StyledEntityTable =
   | 'Relationship';
 
 export const ENTITY_STYLES: Record<StyledEntityTable, EntityStyle> = {
-  World: { color: 'yellow-400', icon: 'fa-solid fa-earth' },
+  World: { color: 'rose-400', icon: 'fa-solid fa-earth' },
   Location: { color: 'emerald-400', icon: 'fa-solid fa-location-dot' },
   Document: { color: 'olive-400', icon: 'fa-solid fa-file' },
   Timeline: { color: 'mist-400', icon: 'fa-solid fa-timeline' },

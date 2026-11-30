@@ -31,6 +31,8 @@ export class NavButtonComponent {
     let base = `nav-button ${layout} cursor-pointer relative group text-${this.size()}`;
     if (this.fullWidth() && !this.showLabel()) {
       base += ' nav-button--activity';
+    } else if (this.showLabel()) {
+      base += ' nav-button--section';
     }
 
     const types = {

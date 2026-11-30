@@ -6,7 +6,7 @@
       <div class="world-sidebar-panel flex h-full min-h-0 w-80 flex-col overflow-y-auto border-r border-zinc-800 bg-zinc-900 p-4 scrollbar-dark max-md:w-full max-md:border-r-0 max-md:border-b" [ngClass]="panelMode() ? 'w-full border-r-0' : ''">
         @if (!panelMode()) {
           <header class="flex items-center gap-3 border-b border-zinc-800 pb-4">
-            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-zinc-800 text-base text-yellow-400"><i class="fa-solid fa-earth"></i></span>
+            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-zinc-800 text-base text-rose-400"><i class="fa-solid fa-earth"></i></span>
             <div class="min-w-0">
               <h2 class="text-base font-semibold leading-snug text-zinc-100">Mundos</h2>
               <p class="mt-1 text-xs leading-snug text-zinc-400">Seu espaço de criação</p>
@@ -27,11 +27,11 @@
           </app-combo-box>
 
           <div class="flex items-center gap-1.5">
-            <label class="flex min-h-9 min-w-0 flex-1 items-center gap-2 rounded-[0.6rem] border border-zinc-700 bg-zinc-950 px-2.5 text-xs text-zinc-400 transition-colors focus-within:border-yellow-400">
+            <label class="flex min-h-9 min-w-0 flex-1 items-center gap-2 rounded-full border border-zinc-700 bg-zinc-950 px-2.5 text-xs text-zinc-400 transition-colors focus-within:border-rose-400">
               <i class="fa-solid fa-magnifying-glass text-xs" aria-hidden="true"></i>
               <input
                 type="text"
-                class="min-w-0 w-full border-0 bg-transparent text-xs text-zinc-100 caret-yellow-400 outline-none placeholder:text-zinc-400"
+                class="min-w-0 w-full border-0 bg-transparent text-xs text-zinc-100 caret-rose-400 outline-none placeholder:text-zinc-400"
                 [(ngModel)]="searchTerm"
                 (ngModelChange)="filterWorlds()"
                 placeholder="Pesquisar mundos"
@@ -40,7 +40,7 @@
             <app-icon-button
               class="entity-list-create-button"
               size="sm"
-              buttonType="secondaryActive"
+              buttonType="primary"
               icon="fa-solid fa-plus"
               appFormOverlay
               [title]="'Criar Mundo'"
@@ -55,7 +55,7 @@
             @for (world of filteredWorlds; track world.id) {
               <article
                 class="world-listing-card overflow-hidden rounded-xl border border-zinc-800 bg-zinc-950/60 transition-colors hover:border-zinc-600 motion-reduce:transition-none"
-                [class.border-yellow-500]="selectedEntityId === world.id">
+                [class.world-listing-card--selected]="selectedEntityId === world.id">
                 <div class="flex min-w-0 items-center gap-2.5 p-2.5">
                   <button
                     type="button"
@@ -67,7 +67,7 @@
                       <i class="fa" [ngClass]="getPersonalizationValue(world, 'icon') || 'fa-earth'" aria-hidden="true"></i>
                     </span>
                     @if (currentWorldId === world.id) {
-                      <i class="fa-solid fa-star absolute right-1 top-1 z-[1] text-[10px] text-yellow-300" aria-label="Mundo padrão"></i>
+                      <i class="fa-solid fa-star absolute right-1 top-1 z-[1] text-[10px] text-rose-300" aria-label="Mundo padrão"></i>
                     }
                   </button>
                   <button type="button" class="min-w-0 flex-1 text-left" (click)="selectEntity(world.id)">
@@ -101,12 +101,12 @@
               </article>
             } @empty {
               <div class="rounded-xl border border-dashed border-zinc-700 bg-zinc-950/40 px-4 py-6 text-center">
-                <i class="fa-solid" [ngClass]="worlds.length === 0 ? 'fa-earth text-yellow-400' : 'fa-magnifying-glass text-zinc-400'" aria-hidden="true"></i>
+                <i class="fa-solid" [ngClass]="worlds.length === 0 ? 'fa-earth text-rose-400' : 'fa-magnifying-glass text-zinc-400'" aria-hidden="true"></i>
                 <p class="mt-2 text-xs leading-relaxed text-zinc-300">
                   {{ worlds.length === 0 ? 'Nenhum mundo criado ainda.' : 'Nenhum mundo corresponde aos filtros atuais.' }}
                 </p>
                 @if (worlds.length > 0) {
-                  <button type="button" class="mt-2 text-xs font-semibold text-yellow-300 hover:text-yellow-200" (click)="clearWorldFilters()">Limpar filtros</button>
+                  <button type="button" class="mt-2 text-xs font-semibold text-rose-300 hover:text-rose-200" (click)="clearWorldFilters()">Limpar filtros</button>
                 }
               </div>
             }
@@ -139,7 +139,7 @@
             </div>
           } @else {
             <div class="flex min-h-[60vh] w-full flex-col items-center justify-center text-zinc-400" role="status">
-              <i class="fa-solid fa-spinner fa-spin text-base text-yellow-400" aria-hidden="true"></i>
+              <i class="fa-solid fa-spinner fa-spin text-base text-rose-400" aria-hidden="true"></i>
               <p class="mt-3 text-[13px]">Carregando mundo...</p>
             </div>
           }
@@ -148,7 +148,7 @@
             <header class="flex items-center justify-between gap-5 border-b border-zinc-800 pb-4 mb-5 max-md:items-start max-md:flex-col max-md:gap-3.5">
               <div class="min-w-0">
                 <div class="flex items-center gap-3">
-                  <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-zinc-800 text-base text-yellow-400"><i class="fa-solid fa-earth"></i></span>
+                  <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-zinc-800 text-base text-rose-400"><i class="fa-solid fa-earth"></i></span>
                   <h1 class="text-xl font-semibold leading-snug text-zinc-100">Mundos</h1>
                 </div>
                 <p class="mt-1 ml-[3.25rem] text-[13px] leading-relaxed text-zinc-400">Encontre um cenário ou continue a construir seu universo.</p>
@@ -157,16 +157,16 @@
                 <span class="whitespace-nowrap text-xs text-zinc-400">
                   {{ filteredWorlds.length }} {{ filteredWorlds.length === 1 ? 'mundo' : 'mundos' }}
                 </span>
-                <button
-                  type="button"
-                  class="inline-flex min-h-10 items-center justify-center gap-2 rounded-[0.65rem] bg-yellow-400 px-3.5 py-2 text-xs font-semibold text-zinc-950 transition-colors hover:bg-yellow-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-300 motion-reduce:transition-none"
+                <app-button
+                  nativeType="button"
+                  label="Novo mundo"
+                  icon="fa-plus"
+                  size="sm"
                   appFormOverlay
                   [title]="'Criar Mundo'"
                   [fields]="getFormFields()"
                   (onSave)="createWorld($event)">
-                  <i class="fa-solid fa-plus" aria-hidden="true"></i>
-                  <span>Novo mundo</span>
-                </button>
+                </app-button>
               </div>
             </header>
 
@@ -184,21 +184,21 @@
                           <i class="fa" [ngClass]="getPersonalizationValue(world, 'icon') || 'fa-earth'" aria-hidden="true"></i>
                         </span>
                         @if (currentWorldId === world.id) {
-                          <span class="relative z-[1] inline-flex items-center gap-1.5 rounded-full border border-yellow-300/40 bg-zinc-900/90 px-2 py-1 text-[11px] font-semibold text-yellow-300"><i class="fa-solid fa-star" aria-hidden="true"></i> Mundo padrão</span>
+                          <span class="relative z-[1] inline-flex items-center gap-1.5 rounded-full border border-rose-300/40 bg-zinc-900/90 px-2 py-1 text-[11px] font-semibold text-rose-300"><i class="fa-solid fa-star" aria-hidden="true"></i> Mundo padrão</span>
                         }
                       </div>
                       <div class="flex min-h-32 flex-col items-start px-3.5 pt-3.5 pb-3">
                         <h2 class="w-full truncate text-base font-semibold leading-snug text-zinc-100">{{ world.name }}</h2>
                         <p class="mt-1 line-clamp-2 min-h-[2.4rem] text-xs leading-relaxed text-zinc-400">{{ world.concept || 'Ainda sem conceito definido.' }}</p>
-                        <span class="mt-auto inline-flex items-center gap-2 pt-2.5 text-xs font-semibold text-zinc-300">Abrir mundo <i class="fa-solid fa-arrow-right text-[11px] text-yellow-400 transition-transform group-hover:translate-x-1 motion-reduce:transition-none" aria-hidden="true"></i></span>
+                        <span class="mt-auto inline-flex items-center gap-2 pt-2.5 text-xs font-semibold text-zinc-300">Abrir mundo <i class="fa-solid fa-arrow-right text-[11px] text-rose-400 transition-transform group-hover:translate-x-1 motion-reduce:transition-none" aria-hidden="true"></i></span>
                       </div>
                     </button>
                     <footer class="flex min-h-11 items-center justify-between gap-3 border-t border-zinc-800 px-3.5 py-1.5 text-[11px] text-zinc-400">
                       <span class="truncate">{{ currentWorldId === world.id ? 'Mundo padrão' : 'Disponível para edição' }}</span>
                       <button
                         type="button"
-                        class="inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-md px-2 text-[11px] text-zinc-300 transition-colors hover:bg-zinc-800 hover:text-zinc-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-300 motion-reduce:transition-none"
-                        [class.text-yellow-300]="currentWorldId === world.id"
+                        class="inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-md px-2 text-[11px] text-zinc-300 transition-colors hover:bg-zinc-800 hover:text-zinc-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-300 motion-reduce:transition-none"
+                        [class.text-rose-300]="currentWorldId === world.id"
                         [attr.aria-pressed]="currentWorldId === world.id"
                         [attr.aria-label]="currentWorldId === world.id ? 'Desfixar ' + world.name + ' como mundo padrão' : 'Definir ' + world.name + ' como mundo padrão'"
                         (click)="setWorldAsDefault(world)">
@@ -214,11 +214,11 @@
                 <i class="fa-solid fa-magnifying-glass text-lg text-zinc-400" aria-hidden="true"></i>
                 <h2 class="mt-3 text-base font-semibold text-zinc-100">Nenhum mundo encontrado</h2>
                 <p class="mt-1 max-w-xl text-[13px] leading-relaxed text-zinc-400">Não há mundos que correspondam aos filtros atuais.</p>
-                <button type="button" class="mt-3 min-h-9 rounded-[0.6rem] border border-zinc-700 bg-zinc-900 px-3 text-xs text-zinc-200 transition-colors hover:border-zinc-500 hover:bg-zinc-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-300" (click)="clearWorldFilters()">Limpar filtros</button>
+                <button type="button" class="mt-3 min-h-9 rounded-[0.6rem] border border-zinc-700 bg-zinc-900 px-3 text-xs text-zinc-200 transition-colors hover:border-zinc-500 hover:bg-zinc-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-300" (click)="clearWorldFilters()">Limpar filtros</button>
               </div>
             } @else {
               <div class="flex min-h-[19rem] flex-col items-center justify-center rounded-[0.85rem] border border-dashed border-zinc-700 bg-zinc-900/50 p-8 text-center">
-                <span class="flex h-12 w-12 items-center justify-center rounded-xl bg-zinc-800 text-lg text-yellow-400"><i class="fa-solid fa-earth" aria-hidden="true"></i></span>
+                <span class="flex h-12 w-12 items-center justify-center rounded-xl bg-zinc-800 text-lg text-rose-400"><i class="fa-solid fa-earth" aria-hidden="true"></i></span>
                 <h2 class="mt-3 text-base font-semibold text-zinc-100">Nenhum mundo criado ainda</h2>
                 <p class="mt-1 max-w-xl text-[13px] leading-relaxed text-zinc-400">Crie um mundo para reunir personagens, lugares, documentos e histórias.</p>
               </div>
@@ -232,7 +232,7 @@
   @if (!panelMode()) {
     <button
       type="button"
-      class="world-sidebar-toggle fixed top-12 z-10 flex h-7 w-7 items-center justify-center rounded-[0.65rem] border border-zinc-700 bg-zinc-900 text-xs text-zinc-300 transition-colors hover:bg-zinc-800 hover:text-zinc-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-300 max-md:right-3 motion-reduce:transition-none"
+      class="world-sidebar-toggle fixed top-12 z-10 flex h-7 w-7 items-center justify-center rounded-[0.65rem] border border-zinc-700 bg-zinc-900 text-xs text-zinc-300 transition-colors hover:bg-zinc-800 hover:text-zinc-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-300 max-md:right-3 motion-reduce:transition-none"
       [ngClass]="showsidebar ? 'start-92' : 'start-12'"
       [attr.aria-expanded]="showsidebar"
       [attr.aria-label]="showsidebar ? 'Recolher lista de mundos' : 'Mostrar lista de mundos'"
