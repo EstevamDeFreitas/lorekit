@@ -4,10 +4,21 @@
 }
 
 .world-info-page {
+  --world-cover-height: clamp(6rem, 19vh, 12rem);
+  position: relative;
+  isolation: isolate;
   display: flex;
   min-width: 0;
   min-height: 100%;
   flex-direction: column;
+}
+
+.world-info-page .entity-cover { height: var(--world-cover-height); }
+.world-info-page--with-cover { --atlas-start: var(--world-cover-height); }
+
+:host-context(html[data-lorekit-glass]) .world-info-toolbar {
+  background: rgb(26 20 31 / 78%);
+  backdrop-filter: blur(20px) saturate(125%);
 }
 
 .world-info-toolbar {
@@ -64,8 +75,10 @@
   min-width: 0;
   flex: 1 1 auto;
   flex-direction: column;
-  margin-top: 2.5rem;
+  margin-top: .75rem;
   margin-inline: clamp(0.75rem, 1.4vw, 1.25rem);
+  border-radius: .85rem;
+  background-color: var(--color-zinc-925, #19191e);
 }
 
 .world-info-tabs {
@@ -74,8 +87,9 @@
   align-items: center;
   gap: 0.4rem;
   overflow-x: auto;
-  border-bottom: 1px solid var(--color-zinc-800);
-  padding: 0.2rem 0.2rem 0.6rem;
+  border-bottom: 1px solid rgb(161 161 170 / 20%);
+  border-radius: .85rem .85rem 0 0;
+  padding: .5rem .75rem 0;
   scrollbar-color: var(--color-zinc-600) var(--color-zinc-950);
   scrollbar-width: thin;
 }
@@ -88,7 +102,6 @@
   min-height: 24rem;
   flex: 1 1 auto;
   flex-direction: column;
-  margin-top: 0.75rem;
   padding: 1rem;
 }
 
@@ -129,9 +142,11 @@
 
   .world-info-actions {
     width: 100%;
-    justify-content: flex-end;
+    justify-content: flex-start;
     order: 2;
   }
+
+  .world-info-actions > * { min-width: 44px; min-height: 44px; }
 
   .world-info-content {
     min-height: 18rem;

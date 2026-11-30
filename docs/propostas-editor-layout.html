@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lorekit · Propostas para o Editor de layout</title>
+<style>
+@font-face{font-family:Inter;src:url("../lorekit-frontend/src/assets/fonts/Inter-VariableFont_opsz,wght.ttf")}
+*{box-sizing:border-box}
+:root{color-scheme:dark;background:#111014;color:#f6f2f6;font:14px Inter,system-ui,sans-serif;--line:#4f4251;--muted:#c4b6c6;--rose:#e11d48}
+body{margin:0}
+main{max-width:1350px;margin:auto;padding:clamp(14px,4vw,46px)}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,4vw,40px);letter-spacing:-.035em}
+h2{font-size:22px}h3{font-size:15px}p{color:var(--muted);line-height:1.55}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.spread{justify-content:space-between}
+.review{margin:18px 0 10px}.intro{margin-bottom:18px}
+button,input,select{font:inherit;color:inherit;min-height:44px;border:1px solid var(--line);border-radius:6px;background:#29232e;padding:8px 12px}
+button{cursor:pointer}button:hover{background:#3c3040}button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:2px solid #fda4af;outline-offset:2px}
+.primary{background:var(--rose);border-color:var(--rose);color:#fff;font-weight:650}.primary:hover{background:#be123c}
+[aria-pressed=true]{background:#422839;box-shadow:inset 0 -3px #fb7185}
+.viewport{container-type:inline-size;margin:auto}.phone{max-width:390px}
+.app{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:radial-gradient(ellipse at 8% 0%,#563146 0%,transparent 55%),radial-gradient(ellipse at 100% 35%,#322a49 0%,transparent 62%),#19161d}
+.glass{background:rgb(36 27 40 / .74);backdrop-filter:blur(16px)}
+.bar{padding:16px 20px;border-bottom:1px solid var(--line)}
+.bar h2{margin-bottom:5px}.bar p{font-size:12px}
+.settings,.tabs{padding:9px 20px;border-bottom:1px solid var(--line)}
+.settings label{display:flex;align-items:center;gap:8px;color:var(--muted)}
+.tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}.tabs button{flex:none;border-width:0;border-radius:4px 4px 0 0;background:transparent}
+.tabs [aria-pressed=true]{background:#422839}
+.work{display:grid;grid-template-columns:minmax(0,1fr) 255px;min-height:450px}
+.canvas,.catalog,.inspector{padding:16px;min-width:0}
+.canvas .heading{margin-bottom:12px}
+.board{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;padding:12px;min-height:300px;border:1px solid var(--line);border-radius:10px;background-color:#16131a;background-image:radial-gradient(#49404d 1px,transparent 1px);background-size:14px 14px;align-content:start}
+.item{text-align:left;min-width:0;overflow-wrap:anywhere;min-height:68px;background:#322838}
+.item small{display:block;margin-top:4px;color:var(--muted)}
+.item.separator{grid-column:1/-1!important;min-height:44px;border-width:0 0 1px;background:transparent}
+.catalog,.inspector{border-inline-start:1px solid var(--line)}
+.catalog p,.inspector p{font-size:12px;margin:6px 0 10px}
+.catalog label,.inspector label{display:grid;gap:5px;margin:10px 0}
+.catalog select,.inspector input{width:100%}
+.inspector{border-top:1px solid var(--line);grid-column:1/-1}
+.inspector .row{margin-top:8px}.danger{color:#fda4af}
+[data-style=inspetor] .work{grid-template-columns:225px minmax(0,1fr) 235px}
+[data-style=inspetor] .catalog{grid-area:1/1;border-inline:0 1px;border-inline-style:solid;border-color:var(--line)}
+[data-style=inspetor] .canvas{grid-area:1/2}
+[data-style=inspetor] .inspector{grid-area:1/3;border-top:0}
+[data-style=foco] .work{grid-template-columns:1fr}
+[data-style=foco] .canvas{max-width:900px;width:100%;margin:auto}
+[data-style=foco] .catalog,[data-style=foco] .inspector{border-inline:0;border-top:1px solid var(--line)}
+[data-style=foco] .catalog[open] .catalog-form{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
+summary{min-height:44px;cursor:pointer;padding-block:10px;font-weight:650}
+.status{padding:10px 16px;border-top:1px solid var(--line);min-height:44px}
+@container(max-width:880px){
+  [data-style=inspetor] .work{grid-template-columns:minmax(0,1fr) 230px}
+  [data-style=inspetor] .canvas{grid-area:1/1}
+  [data-style=inspetor] .catalog{grid-area:1/2}
+  [data-style=inspetor] .inspector{grid-area:2/1/3/-1;border-top:1px solid var(--line)}
+}
+@container(max-width:580px){
+  .work,[data-style=inspetor] .work{display:block}
+  .bar,.settings,.tabs,.canvas,.catalog,.inspector{padding-inline:12px}
+  .board{display:flex;flex-direction:column;min-height:0}
+  .item{min-height:52px}
+  .catalog,.inspector{border-inline:0;border-top:1px solid var(--line)}
+  .bar .row{margin-top:8px}
+}
+</style>
+<main>
+ <h1>Editor de layout do Lorekit</h1>
+ <div class="row spread review">
+  <div class="row" aria-label="Propostas">
+   <button data-option="estudio" aria-pressed="true">Estúdio</button>
+   <button data-option="inspetor" aria-pressed="false">Com inspetor</button>
+   <button data-option="foco" aria-pressed="false">Em foco</button>
+  </div>
+  <button id="phone" aria-pressed="false">Simular mobile · 390 px</button>
+ </div>
+ <p class="intro" id="intro">Grid central e catálogo à direita. O vidro separa o cabeçalho e as ferramentas da área de montagem.</p>
+ <div class="viewport">
+  <div class="app" data-style="estudio">
+   <header class="bar glass row spread">
+    <div><h2>Editor de layout</h2><p>Mundos / Arquipélago de Sal</p></div>
+    <div class="row"><button id="export">Exportar layout</button><button class="primary" id="save">Salvar layout</button></div>
+   </header>
+   <div class="settings glass row">
+    <label>Escopo <select id="scope"><option>Exclusivo desta entidade</option><option>Global de Mundos</option><option>Template</option></select></label>
+    <label id="template-label" hidden>Template <select><option>Atlas de campanha</option></select></label>
+   </div>
+   <nav class="tabs glass row" aria-label="Abas do layout"></nav>
+   <div class="work">
+    <section class="canvas" aria-label="Grid de visualização">
+     <div class="heading row spread"><h3>Grid de visualização</h3><button id="new-tab">Nova aba</button></div>
+     <div class="board"></div>
+    </section>
+    <details class="catalog glass" open>
+     <summary>Catálogo de campos</summary>
+     <p>Campos do sistema, campos dinâmicos e separadores.</p>
+     <div class="catalog-form">
+      <label>Elemento <select id="field"><optgroup label="Campos do sistema"><option>Nome</option><option>Descrição</option></optgroup><optgroup label="Campos dinâmicos"><option>Calendário de navegação</option><option>Rotas comerciais</option><option>Influência das facções</option><option>Mapa do arquipélago</option><option>Organização relacionada</option></optgroup><optgroup label="Separadores"><option>Separador horizontal</option><option>Separador vertical</option></optgroup></select></label>
+      <button id="add">Adicionar ao grid</button>
+     </div>
+    </details>
+    <section class="inspector glass" aria-label="Propriedades">
+     <h3>Propriedades</h3>
+     <label>Nome da aba <input id="tab-name"></label>
+     <div class="row"><button id="tab-left">Mover aba à esquerda</button><button id="tab-right">Mover aba à direita</button><button id="tab-delete" class="danger">Excluir aba</button></div>
+     <p id="selected">Selecione um item do grid para ajustar sua posição e largura.</p>
+     <div id="item-tools" class="row" hidden><button data-move="-1">Subir</button><button data-move="1">Descer</button><button id="resize">Alternar largura</button><button id="remove" class="danger">Remover item</button></div>
+    </section>
+   </div>
+   <p class="status glass" role="status">Prévia interativa com dados fictícios.</p>
+  </div>
+ </div>
+</main>
+<script>
+const $ = selector => document.querySelector(selector);
+const variants = {
+ estudio:'Grid central e catálogo à direita. O vidro separa o cabeçalho e as ferramentas da área de montagem.',
+ inspetor:'Catálogo, grid e propriedades em três colunas. Os painéis de vidro mantêm os controles à vista durante ajustes.',
+ foco:'Grid em primeiro plano. O catálogo recolhível e as propriedades ficam abaixo, na mesma ordem usada no celular.'
+};
+const original = [
+ {name:'Visão geral',items:[{name:'Nome',width:3},{name:'Organização relacionada',width:3},{name:'Contexto narrativo',width:6,separator:true},{name:'Descrição',width:6},{name:'Mapa do arquipélago',width:4},{name:'Calendário de navegação',width:2}]},
+ {name:'Geografia e rotas comerciais',items:[{name:'Mapa do arquipélago',width:6},{name:'Rotas comerciais',width:6}]},
+ {name:'Facções',items:[{name:'Organização relacionada',width:3},{name:'Influência das facções',width:3}]},
+ {name:'Documentos e referências',items:[]}
+];
+const layouts = new Map();
+let tab = 0, current = -1;
+const scopeKey = () => $('#scope').selectedIndex;
+function getTabs(){
+ if(!layouts.has(scopeKey())) layouts.set(scopeKey(),structuredClone(original));
+ return layouts.get(scopeKey());
+}
+function makeButton(label, pressed, action){
+ const node = document.createElement('button');
+ node.textContent = label;
+ node.setAttribute('aria-pressed',String(pressed));
+ node.onclick = action;
+ return node;
+}
+let dragged = -1;
+function moveItem(from,to){
+ const items = getTabs()[tab].items;
+ if(from < 0 || to < 0 || to >= items.length || from === to) return;
+ items.splice(to,0,items.splice(from,1)[0]);
+ current = to;
+ render();
+ $('.board').children[current].focus();
+}
+function render(){
+ const tabs = getTabs();
+ const active = tabs[tab];
+ $('.tabs').replaceChildren(...tabs.map((entry,index)=>makeButton(entry.name || 'Aba sem nome',tab===index,()=>{
+  tab=index; current=-1; render(); $('.tabs').children[index].focus();
+ })));
+ $('.board').replaceChildren(...active.items.map((item,index)=>{
+  const node=makeButton(item.name,current===index,()=>{current=index;render();$('.board').children[index].focus();});
+  node.className=item.separator ? 'item separator' : 'item';
+  node.style.gridColumn='span '+item.width;
+  node.draggable=true;
+  node.ondragstart=()=>{dragged=index;};
+  node.ondragend=()=>{dragged=-1;};
+  node.ondragover=event=>event.preventDefault();
+  node.ondrop=event=>{event.preventDefault();moveItem(dragged,index);};
+  const size=document.createElement('small');
+  size.textContent=item.separator ? 'Separador' : item.width+' de 6 colunas';
+  node.append(size);
+  return node;
+ }));
+ if(!active.items.length) $('.board').textContent='Esta aba ainda não tem elementos.';
+ $('#tab-name').value=active.name;
+ $('#tab-left').disabled=tab===0;
+ $('#tab-right').disabled=tab===tabs.length-1;
+ $('#tab-delete').disabled=tabs.length===1;
+ $('#item-tools').hidden=current<0;
+ $('#selected').textContent=current<0 ? 'Selecione um item do grid para ajustar sua posição e largura.' : active.items[current].name;
+}
+document.querySelectorAll('[data-option]').forEach(button=>button.onclick=()=>{
+ const style=button.dataset.option;
+ $('.app').dataset.style=style;
+ $('.catalog').open=style!=='foco';
+ $('#intro').textContent=variants[style];
+ document.querySelectorAll('[data-option]').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));
+});
+$('#phone').onclick=()=>{
+ const narrow=$('.viewport').classList.toggle('phone');
+ $('#phone').setAttribute('aria-pressed',String(narrow));
+ if(narrow) $('.catalog').open=false;
+};
+$('#scope').onchange=()=>{ tab=0;current=-1;$('#template-label').hidden=scopeKey()!==2;render(); };
+$('#new-tab').onclick=()=>{tab=getTabs().push({name:'Nova aba',items:[]})-1;current=-1;render();$('#tab-name').focus();};
+$('#tab-name').oninput=event=>{getTabs()[tab].name=event.target.value;$('.tabs').children[tab].textContent=event.target.value||'Aba sem nome';};
+function moveTab(step){
+ const tabs=getTabs();
+ const next=tab+step;
+ if(next<0||next>=tabs.length)return;
+ tabs.splice(next,0,tabs.splice(tab,1)[0]);tab=next;render();
+}
+$('#tab-left').onclick=()=>moveTab(-1);
+$('#tab-right').onclick=()=>moveTab(1);
+$('#tab-delete').onclick=()=>{if(getTabs().length===1)return;getTabs().splice(tab,1);tab=Math.max(0,tab-1);current=-1;render();};
+$('#add').onclick=()=>{
+ const name=$('#field').value;
+ current=getTabs()[tab].items.push({name,width:3,separator:name.startsWith('Separador')})-1;
+ render();$('.board').children[current].focus();
+};
+document.querySelectorAll('[data-move]').forEach(button=>button.onclick=()=>moveItem(current,current+Number(button.dataset.move)));
+$('#resize').onclick=()=>{const item=getTabs()[tab].items[current];item.width=item.width===6?3:6;render();};
+$('#remove').onclick=()=>{getTabs()[tab].items.splice(current,1);current=-1;render();};
+$('#save').onclick=()=>{$('.status').textContent='Layout salvo na simulação.';};
+$('#export').onclick=()=>{$('.status').textContent='A exportação usaria a função existente do Lorekit.';};
+render();
+</script>
+</html>

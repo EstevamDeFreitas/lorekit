@@ -31,10 +31,11 @@ import { CurrentEntityPageStateService, activeLayoutTabId, layoutTabStateId, res
 import { AssetUrlPipe } from '../../../pipes/asset-url.pipe';
 import { UiConfigPayload } from '../../../models/ui-field-config.model';
 import { UiFieldConfigService, getSystemDefaultConfig } from '../../../services/ui-field-config.service';
+import { EntityAtlasBackgroundComponent } from '../../../components/entity-atlas-background/entity-atlas-background.component';
 
 @Component({
   selector: 'app-world-info',
-  imports: [EntityHistoryContextDirective, HistoryFieldDirective, NgClass, NgComponentOutlet, FormsModule, IconButtonComponent, EditorComponent, PersonalizationButtonComponent, EntityLateralMenuButtonComponent, SafeDeleteButtonComponent, NavButtonComponent, UiFieldConfigButtonComponent, EntityConfiguredFieldsComponent, AssetUrlPipe],
+  imports: [EntityHistoryContextDirective, HistoryFieldDirective, NgClass, NgComponentOutlet, FormsModule, IconButtonComponent, EditorComponent, PersonalizationButtonComponent, EntityLateralMenuButtonComponent, SafeDeleteButtonComponent, NavButtonComponent, UiFieldConfigButtonComponent, EntityConfiguredFieldsComponent, AssetUrlPipe, EntityAtlasBackgroundComponent],
   templateUrl: './world-info.component.html',
   styleUrl: './world-info.component.css',
   changeDetection: ChangeDetectionStrategy.Default,
