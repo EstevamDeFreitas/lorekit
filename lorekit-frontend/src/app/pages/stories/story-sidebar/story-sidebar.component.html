@@ -30,10 +30,10 @@
     </form>
   }
 
-  <nav class="story-index-list" aria-label="Histórias disponíveis">
+  <nav class="story-index-list scrollbar-dark" aria-label="Histórias disponíveis">
     @for (story of client.summaries(); track story.id) {
-      <div class="story-index-item" [class.story-index-item--selected]="activeStoryId() === story.id">
-        <a class="story-index-item-main" [routerLink]="['/stories', story.id]" (click)="closeMobileSidebar()">
+      <div class="story-index-item entity-sidebar-card" [class.story-index-item--selected]="activeStoryId() === story.id" [class.entity-sidebar-card--selected]="activeStoryId() === story.id">
+        <a class="story-index-item-main" [attr.aria-current]="activeStoryId() === story.id ? 'page' : null" [routerLink]="['/stories', story.id]" (click)="closeMobileSidebar()">
           <span class="story-index-glyph"><i class="fa-solid fa-book-open" aria-hidden="true"></i></span>
           <span class="story-index-item-copy">
             <span class="story-index-item-type">História principal</span>
@@ -50,7 +50,7 @@
               <button
                 type="button"
                 class="story-scene-item"
-                [class.story-scene-item--selected]="activeSceneId() === scene.id"
+                [class.story-scene-item--selected]="activeSceneId() === scene.id" [attr.aria-current]="activeSceneId() === scene.id ? 'true' : null"
                 (click)="openScene(story.id, scene.id)"
               >
                 <span class="story-scene-glyph">{{ index + 1 }}</span>

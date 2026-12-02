@@ -91,6 +91,6 @@ dialog > img {
   cursor: pointer;
 }
 button:focus-visible {
-  outline: 2px solid var(--color-yellow-400, #facc15);
+  outline: 2px solid var(--action-focus);
   outline-offset: 3px;
 }

@@ -19,7 +19,7 @@
           <img src="assets/lorekit-logo.png" alt="Lorekit">
         </div>
         <div class="activity-navigation__sections">
-          <app-nav-button label="Histórias" [showLabel]="false" icon="fa-solid fa-book-open" size="xl" [fullWidth]="true" direction="right" [active]="layout.activeSidebarSection === 'stories'" activeColor="yellow-400" (click)="tabManager.setActiveSidebarSection('stories')"></app-nav-button>
+          <app-nav-button label="Histórias" [showLabel]="false" icon="fa-solid fa-book-open" size="xl" [fullWidth]="true" direction="right" [active]="layout.activeSidebarSection === 'stories'" activeColor="rose-400" (click)="tabManager.setActiveSidebarSection('stories')"></app-nav-button>
           @if (database.ready()) {
           <app-nav-button [label]="'Mundos'" [showLabel]="false" [icon]="'fa-solid fa-earth'" size="xl" [fullWidth]="true" [direction]="'right'"
             [active]="layout.activeSidebarSection === 'world'"

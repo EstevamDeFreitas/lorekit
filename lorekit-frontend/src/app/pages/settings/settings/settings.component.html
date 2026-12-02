@@ -2,7 +2,7 @@
     <aside class="flex w-full shrink-0 flex-col border-b border-zinc-800 bg-zinc-900 md:w-60 md:border-b-0 md:border-r">
       <header class="border-b border-zinc-800 p-5">
         <div class="flex items-center gap-3">
-          <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-zinc-800 text-yellow-400">
+          <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-zinc-800 text-[color:var(--action-focus)]">
             <i class="fa-solid fa-sliders"></i>
           </div>
           <div>
@@ -45,7 +45,7 @@
             <section class="settings-screen">
               <header class="settings-page-heading">
                 <div class="flex min-w-0 items-center gap-3.5">
-                  <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-zinc-800 text-base text-yellow-400"><i class="fa-solid fa-sliders"></i></span>
+                  <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-zinc-800 text-base text-[color:var(--action-focus)]"><i class="fa-solid fa-sliders"></i></span>
                   <div>
                     <h3>Configurações gerais</h3>
                     <p>Defina como o Lorekit exporta textos, abre o editor e apresenta sua interface.</p>
@@ -63,12 +63,12 @@
                     </div>
                   </div>
                   <div class="grid grid-cols-2 gap-2.5" role="radiogroup" aria-label="Formato de exportação">
-                    <label class="flex min-w-0 items-start gap-2.5 rounded-[0.65rem] border border-zinc-700 bg-zinc-950 p-3 text-zinc-300 transition-colors duration-150 hover:border-zinc-500 hover:bg-zinc-800 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-yellow-300" [class.settings-choice--active]="exportTextFormat === 'txt'" for="txtFormat">
-                      <input class="mt-0.5 shrink-0 accent-yellow-400" type="radio" id="txtFormat" name="exportTextFormat" value="txt" [(ngModel)]="exportTextFormat" (ngModelChange)="globalParameterService.setParameter('exportTextFormat', exportTextFormat)">
+                    <label class="flex min-w-0 items-start gap-2.5 rounded-[0.65rem] border border-zinc-700 bg-zinc-950 p-3 text-zinc-300 transition-colors duration-150 hover:border-zinc-500 hover:bg-zinc-800 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--action-focus)]" [class.settings-choice--active]="exportTextFormat === 'txt'" for="txtFormat">
+                      <input class="mt-0.5 shrink-0 accent-[var(--action-primary-bg)]" type="radio" id="txtFormat" name="exportTextFormat" value="txt" [(ngModel)]="exportTextFormat" (ngModelChange)="globalParameterService.setParameter('exportTextFormat', exportTextFormat)">
                       <span><strong class="block text-[13px] font-semibold text-zinc-100">.txt</strong><small class="mt-0.5 block text-[11px] leading-4 text-zinc-400">Texto simples</small></span>
                     </label>
-                    <label class="flex min-w-0 items-start gap-2.5 rounded-[0.65rem] border border-zinc-700 bg-zinc-950 p-3 text-zinc-300 transition-colors duration-150 hover:border-zinc-500 hover:bg-zinc-800 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-yellow-300" [class.settings-choice--active]="exportTextFormat === 'md'" for="mdFormat">
-                      <input class="mt-0.5 shrink-0 accent-yellow-400" type="radio" id="mdFormat" name="exportTextFormat" value="md" [(ngModel)]="exportTextFormat" (ngModelChange)="globalParameterService.setParameter('exportTextFormat', exportTextFormat)">
+                    <label class="flex min-w-0 items-start gap-2.5 rounded-[0.65rem] border border-zinc-700 bg-zinc-950 p-3 text-zinc-300 transition-colors duration-150 hover:border-zinc-500 hover:bg-zinc-800 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--action-focus)]" [class.settings-choice--active]="exportTextFormat === 'md'" for="mdFormat">
+                      <input class="mt-0.5 shrink-0 accent-[var(--action-primary-bg)]" type="radio" id="mdFormat" name="exportTextFormat" value="md" [(ngModel)]="exportTextFormat" (ngModelChange)="globalParameterService.setParameter('exportTextFormat', exportTextFormat)">
                       <span><strong class="block text-[13px] font-semibold text-zinc-100">.md</strong><small class="mt-0.5 block text-[11px] leading-4 text-zinc-400">Markdown</small></span>
                     </label>
                   </div>
@@ -118,12 +118,12 @@
                   </div>
                   <div>
                     <div class="grid grid-cols-2 gap-2.5" role="radiogroup" aria-label="Editor de texto rico">
-                      <label class="flex min-w-0 items-start gap-2.5 rounded-[0.65rem] border border-zinc-700 bg-zinc-950 p-3 text-zinc-300 transition-colors duration-150 hover:border-zinc-500 hover:bg-zinc-800 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-yellow-300" [class.settings-choice--active]="textEditorEngine === 'editorjs'" for="editorJsEngine">
-                        <input class="mt-0.5 shrink-0 accent-yellow-400" type="radio" id="editorJsEngine" name="textEditorEngine" value="editorjs" [(ngModel)]="textEditorEngine" (ngModelChange)="globalParameterService.setParameter('textEditorEngine', textEditorEngine)">
+                      <label class="flex min-w-0 items-start gap-2.5 rounded-[0.65rem] border border-zinc-700 bg-zinc-950 p-3 text-zinc-300 transition-colors duration-150 hover:border-zinc-500 hover:bg-zinc-800 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--action-focus)]" [class.settings-choice--active]="textEditorEngine === 'editorjs'" for="editorJsEngine">
+                        <input class="mt-0.5 shrink-0 accent-[var(--action-primary-bg)]" type="radio" id="editorJsEngine" name="textEditorEngine" value="editorjs" [(ngModel)]="textEditorEngine" (ngModelChange)="globalParameterService.setParameter('textEditorEngine', textEditorEngine)">
                         <span><strong class="block text-[13px] font-semibold text-zinc-100">Editor.js</strong><small class="mt-0.5 block text-[11px] leading-4 text-zinc-400">Blocos de conteúdo</small></span>
                       </label>
-                      <label class="flex min-w-0 items-start gap-2.5 rounded-[0.65rem] border border-zinc-700 bg-zinc-950 p-3 text-zinc-300 transition-colors duration-150 hover:border-zinc-500 hover:bg-zinc-800 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-yellow-300" [class.settings-choice--active]="textEditorEngine === 'tiptap'" for="tiptapEngine">
-                        <input class="mt-0.5 shrink-0 accent-yellow-400" type="radio" id="tiptapEngine" name="textEditorEngine" value="tiptap" [(ngModel)]="textEditorEngine" (ngModelChange)="globalParameterService.setParameter('textEditorEngine', textEditorEngine)">
+                      <label class="flex min-w-0 items-start gap-2.5 rounded-[0.65rem] border border-zinc-700 bg-zinc-950 p-3 text-zinc-300 transition-colors duration-150 hover:border-zinc-500 hover:bg-zinc-800 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--action-focus)]" [class.settings-choice--active]="textEditorEngine === 'tiptap'" for="tiptapEngine">
+                        <input class="mt-0.5 shrink-0 accent-[var(--action-primary-bg)]" type="radio" id="tiptapEngine" name="textEditorEngine" value="tiptap" [(ngModel)]="textEditorEngine" (ngModelChange)="globalParameterService.setParameter('textEditorEngine', textEditorEngine)">
                         <span><strong class="block text-[13px] font-semibold text-zinc-100">Tiptap</strong><small class="mt-0.5 block text-[11px] leading-4 text-zinc-400">Editor de texto rico</small></span>
                       </label>
                     </div>
@@ -137,7 +137,7 @@
             <section class="settings-screen">
               <header class="settings-page-heading">
                 <div class="flex min-w-0 items-center gap-3.5">
-                  <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-zinc-800 text-base text-yellow-400"><i class="fa-solid fa-map-location-dot"></i></span>
+                  <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-zinc-800 text-base text-[color:var(--action-focus)]"><i class="fa-solid fa-map-location-dot"></i></span>
                   <div>
                     <h3>Categorias de localidade</h3>
                     <p>Organize os tipos de lugar disponíveis no seu mundo.</p>
@@ -176,7 +176,7 @@
             <section class="settings-screen">
               <header class="settings-page-heading">
                 <div class="flex min-w-0 items-center gap-3.5">
-                  <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-zinc-800 text-base text-yellow-400"><i class="fa-solid fa-people-group"></i></span>
+                  <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-zinc-800 text-base text-[color:var(--action-focus)]"><i class="fa-solid fa-people-group"></i></span>
                   <div>
                     <h3>Tipos de organização</h3>
                     <p>Defina classificações para as organizações do seu mundo.</p>
@@ -215,7 +215,7 @@
             <section class="settings-screen">
               <header class="settings-page-heading">
                 <div class="flex min-w-0 items-center gap-3.5">
-                  <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-zinc-800 text-base text-yellow-400"><i class="fa-solid fa-cubes"></i></span>
+                  <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-zinc-800 text-base text-[color:var(--action-focus)]"><i class="fa-solid fa-cubes"></i></span>
                   <div>
                     <h3>Tipos de objeto</h3>
                     <p>Organize os objetos com classificações reutilizáveis.</p>
@@ -254,7 +254,7 @@
             <section class="settings-screen">
               <header class="settings-page-heading">
                 <div class="flex min-w-0 items-center gap-3.5">
-                  <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-zinc-800 text-base text-yellow-400"><i class="fa-solid fa-calendar-days"></i></span>
+                  <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-zinc-800 text-base text-[color:var(--action-focus)]"><i class="fa-solid fa-calendar-days"></i></span>
                   <div>
                     <h3>Tipos de evento</h3>
                     <p>Padronize as categorias usadas nas linhas do tempo.</p>
@@ -315,7 +315,7 @@
                   </div>
 
                   <label class="mt-3 block text-xs text-zinc-200" for="layout-import-json">JSON do layout</label>
-                  <textarea id="layout-import-json" class="mt-1 min-h-32 w-full rounded-lg border border-zinc-700 bg-zinc-950 p-3 font-mono text-xs text-zinc-100 outline-none focus:border-yellow-400" placeholder="Cole aqui o JSON exportado pelo Lorekit" [(ngModel)]="layoutImportSerialized"></textarea>
+                  <textarea id="layout-import-json" class="mt-1 min-h-32 w-full rounded-lg border border-zinc-700 bg-zinc-950 p-3 font-mono text-xs text-zinc-100 outline-none focus:border-[var(--action-focus)]" placeholder="Cole aqui o JSON exportado pelo Lorekit" [(ngModel)]="layoutImportSerialized"></textarea>
 
                   @if (layoutImportError) {
                     <p class="mt-3 rounded-md border border-red-900 bg-red-950/40 p-2 text-xs text-red-200" role="alert">{{ layoutImportError }}</p>
@@ -372,7 +372,7 @@
                   <aside class="settings-layout-sidebar">
                     <section>
                       <div class="mb-3 flex items-center gap-3">
-                        <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-zinc-800 text-yellow-400"><i class="fa-solid fa-cube"></i></div>
+                        <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-zinc-800 text-[color:var(--action-focus)]"><i class="fa-solid fa-cube"></i></div>
                         <div>
                           <h4 class="text-sm font-semibold text-zinc-100">Entidade</h4>
                           <p class="mt-1 text-xs text-zinc-400">Escolha onde aplicar os layouts.</p>
@@ -393,7 +393,7 @@
                       <button type="button" class="settings-layout-choice" [class.settings-layout-choice--active]="!selectedLayoutTemplateId" [attr.aria-pressed]="!selectedLayoutTemplateId" (click)="selectGlobalLayout()">
                         <i class="fa-solid fa-table-cells-large"></i>
                         <span>Layout global</span>
-                        @if (!selectedLayoutTemplateId) { <i class="fa-solid fa-check ms-auto text-yellow-400"></i> }
+                        @if (!selectedLayoutTemplateId) { <i class="fa-solid fa-check ms-auto text-[color:var(--action-focus)]"></i> }
                       </button>
 
                       @if (showNewTemplateForm) {
@@ -409,7 +409,7 @@
                           <button type="button" class="settings-layout-choice" [class.settings-layout-choice--active]="selectedLayoutTemplateId === template.id" [attr.aria-pressed]="selectedLayoutTemplateId === template.id" (click)="selectLayoutTemplate(template)">
                             <i class="fa-regular fa-file-lines"></i>
                             <span class="min-w-0 flex-1 truncate">{{ template.name }}</span>
-                            @if (selectedLayoutTemplateId === template.id) { <i class="fa-solid fa-check text-yellow-400"></i> }
+                            @if (selectedLayoutTemplateId === template.id) { <i class="fa-solid fa-check text-[color:var(--action-focus)]"></i> }
                           </button>
                         } @empty {
                           <p class="px-2 py-3 text-xs text-zinc-500">Ainda não há layouts salvos para esta entidade.</p>
@@ -421,7 +421,7 @@
                   <div class="min-w-0">
                     @if (layoutEditorLoading) {
                       <div class="settings-empty-state h-[66vh] text-sm text-zinc-400" role="status">
-                        <i class="fa-solid fa-spinner animate-spin text-yellow-400"></i>
+                        <i class="fa-solid fa-spinner animate-spin text-[color:var(--action-focus)]"></i>
                         <p class="mt-3">Carregando editor de layouts...</p>
                       </div>
                     }
