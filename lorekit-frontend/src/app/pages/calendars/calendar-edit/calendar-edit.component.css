@@ -5,3 +5,10 @@
 .row-error{grid-column:1/-1;margin:0}
 
 .month-grid:focus-visible{outline:2px solid #facc15;outline-offset:3px}
+
+:host {
+  --calendar-accent: var(--action-focus);
+  --calendar-primary: var(--action-primary-bg);
+  --calendar-primary-hover: var(--color-rose-700);
+  --calendar-primary-text: var(--action-primary-fg);
+}

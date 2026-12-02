@@ -1,4 +1,5 @@
-<div class="story-shell">
+<div class="story-shell atlas-entity-shell">
+  <app-entity-atlas-background [seed]="'Story:' + (client.current()?.story?.id || 'stories')" />
   <header class="story-topbar">
     <span class="story-product-title">Histórias</span>
     <span class="connection" [class.connected]="client.canWrite()" role="status">

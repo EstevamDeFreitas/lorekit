@@ -1,3 +1,4 @@
+import { EntityAtlasBackgroundComponent } from '../../../components/entity-atlas-background/entity-atlas-background.component';
 import {
   AfterViewInit,
   ChangeDetectionStrategy,
@@ -70,7 +71,7 @@ function normalizeSearch(value: string): string {
 
 @Component({
   selector: 'app-story-page',
-  imports: [ReactiveFormsModule, RouterLink, DatePipe, A11yModule, StoryImageComponent, ButtonComponent, IconButtonComponent],
+  imports: [EntityAtlasBackgroundComponent, ReactiveFormsModule, RouterLink, DatePipe, A11yModule, StoryImageComponent, ButtonComponent, IconButtonComponent],
   templateUrl: './story-page.component.html',
   styleUrl: './story-page.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -229,6 +229,47 @@ html[data-lorekit-glass] .entity-properties-panel:focus-within {
   min-height: 100%;
 }
 
+.atlas-entity-shell {
+  position: relative;
+  isolation: isolate;
+  min-height: 100%;
+  --atlas-cover-height: clamp(6rem, 19vh, 12rem);
+}
+
+.atlas-entity-shell > .entity-cover { height: var(--atlas-cover-height); }
+
+.atlas-entity-shell:has(> .entity-cover__portrait) {
+  --atlas-portrait-height: clamp(8rem, 27vh, 19rem);
+  --atlas-cover-height: calc(var(--atlas-portrait-height) + 1.7rem);
+}
+
+.atlas-entity-shell > .entity-cover__portrait { height: var(--atlas-portrait-height); }
+
+@media (max-width: 640px) {
+  .atlas-entity-shell:has(> .entity-cover__portrait) {
+    --atlas-portrait-height: clamp(7rem, 22vh, 12rem);
+  }
+}
+
+.atlas-entity-shell:has(> .entity-cover > .entity-cover__image) {
+  --atlas-start: var(--atlas-cover-height);
+}
+
+.atlas-entity-panel { min-width: 0; }
+.atlas-entity-tabs {
+  display: flex;
+  overflow-x: auto;
+  gap: .4rem;
+  padding: .5rem .75rem 0;
+  border-bottom: 1px solid rgb(161 161 170 / 20%);
+}
+.atlas-entity-tabs > app-nav-button { flex: 0 0 auto; }
+
+html[data-lorekit-glass] .atlas-entity-shell > .entity-titlebar {
+  background-color: rgb(26 20 31 / 78%);
+  backdrop-filter: blur(20px) saturate(125%);
+}
+
 html[data-lorekit-glass] .entity-edit-shell {
   background-color: rgb(9 9 11 / 20%);
   background-image:

@@ -5,7 +5,7 @@
   --sidebar-accent: var(--color-yellow-300);
 }
 
-.sidebar-panel--worlds {
+.sidebar-panel--atlas {
   --sidebar-accent: var(--action-focus);
 }
 

@@ -1,5 +1,6 @@
-<main class="calendar-page entity-edit-shell scrollbar-dark">
+<main class="calendar-page entity-edit-shell atlas-entity-shell scrollbar-dark">
   @if (calendar(); as calendar) {
+    <app-entity-atlas-background [seed]="'Calendar:' + calendar.id" />
     <header class="calendar-header entity-properties-panel">
       <div><h1>{{ calendar.name }}</h1><p>Calendário do mundo · revisão {{ serviceRevisionLabel() }}</p></div>
       <div class="actions"><span role="status">{{ dirty() ? 'Alterações não salvas' : 'Calendário salvo' }}</span><button type="button" (click)="discard()" [disabled]="!dirty() || saving()">Descartar</button><button type="button" class="primary" (click)="save()" [disabled]="!dirty() || saving() || !!preview().error">{{ saving() ? 'Salvando…' : 'Salvar calendário' }}</button></div>

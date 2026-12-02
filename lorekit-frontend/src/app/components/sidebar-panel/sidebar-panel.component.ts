@@ -12,6 +12,14 @@ interface SidebarSectionEntry {
 }
 
 const SIDEBAR_SECTIONS: Record<string, SidebarSectionEntry> = {
+  calendars: {
+    label: 'Calendários',
+    icon: 'fa-solid fa-calendar-days',
+    loader: () =>
+      import('../../pages/calendars/calendar-list/calendar-list.component').then(
+        m => m.CalendarListComponent
+      ),
+  },
   stories: {
     label: 'Histórias',
     icon: 'fa-solid fa-book-open',
@@ -130,6 +138,7 @@ const SIDEBAR_SECTIONS: Record<string, SidebarSectionEntry> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SidebarPanelComponent implements OnInit {
+  protected readonly atlasSections = new Set(['world', 'stories', 'character', 'location', 'document', 'calendars', 'specie', 'culture', 'organization', 'object']);
   private readonly destroyRef = inject(DestroyRef);
   tabManager = inject(TabManagerService);
   readonly componentRefresh = inject(ComponentRefreshService);

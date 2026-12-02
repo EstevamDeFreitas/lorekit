@@ -1,3 +1,4 @@
+import { EntityAtlasBackgroundComponent } from '../../../components/entity-atlas-background/entity-atlas-background.component';
 import { EntityHistoryContextDirective } from '../../../directives/entity-history-context.directive';
 import { HistoryFieldDirective } from '../../../directives/history-field.directive';
 import { inject, DestroyRef, ChangeDetectionStrategy, Component, computed, effect, input } from '@angular/core';
@@ -24,21 +25,22 @@ import { AssetUrlPipe } from '../../../pipes/asset-url.pipe';
 @Component({
   selector: 'app-document-edit',
   standalone: true,
-  imports: [EntityHistoryContextDirective, HistoryFieldDirective, IconButtonComponent, PersonalizationButtonComponent, FormsModule, EditorComponent, SafeDeleteButtonComponent, EntityLateralMenuButtonComponent, AssetUrlPipe],
+  imports: [EntityAtlasBackgroundComponent, EntityHistoryContextDirective, HistoryFieldDirective, IconButtonComponent, PersonalizationButtonComponent, FormsModule, EditorComponent, SafeDeleteButtonComponent, EntityLateralMenuButtonComponent, AssetUrlPipe],
   template: `
-  <div [historyEntity]="{ table: 'Document', id: document.id || '' }" [historyModel]="document" class="flex flex-col relative @container">
+  <div [historyEntity]="{ table: 'Document', id: document.id || '' }" [historyModel]="document" class="flex flex-col entity-edit-shell atlas-entity-shell @container">
+    <app-entity-atlas-background [seed]="'Document:' + (document.id || document.title)" [color]="getPersonalizationValue(document, 'color') || undefined" />
     @if(getImageByUsageKey(document.Images, 'default') != null){
       @let img = getImageByUsageKey(document.Images, 'default');
-      <div class="relative w-full h-[30vh] overflow-hidden">
-        <img [src]="img | assetUrl" class="w-full h-full object-cover">
+      <div class="entity-cover atlas-document-cover">
+        <img [src]="img | assetUrl" class="entity-cover__image" alt="">
         <div class="absolute inset-0 bg-gradient-to-b from-transparent to-zinc-950"></div>
       </div>
     }
     @else{
-      <div class="w-full h-[30vh] object-cover rounded-md bg-gradient-to-b from-transparent to-zinc-950" [style.background-image]="'linear-gradient(to bottom, ' + (getPersonalizationValue(document, 'color') || 'var(--color-zinc-800)') + ', var(--color-zinc-950)'"></div>
+      <div class="entity-cover" [style.background-image]="'linear-gradient(to bottom, ' + (getPersonalizationValue(document, 'color') || 'var(--color-zinc-800)') + ', var(--color-zinc-950)'"></div>
     }
     <br>
-    <div class="flex flex-row flex-wrap items-center gap-y-2 sticky py-2 top-0 z-50 bg-zinc-950">
+    <div class="flex flex-row flex-wrap items-center gap-y-2 entity-titlebar sticky py-2 top-0 z-50">
       @if (isRouteComponent()){
         <app-icon-button class="me-5" buttonType="whiteActive" icon="fa-solid fa-angle-left" size="2xl" title="Voltar" [route]="getReturnUrl()"></app-icon-button>
       }
@@ -57,8 +59,8 @@ import { AssetUrlPipe } from '../../../pipes/asset-url.pipe';
         <app-safe-delete-button [entityName]="document.title" [entityId]="document.id" [entityTable]="'Document'" [size]="'xl'"></app-safe-delete-button>
       </div>
     </div>
-    <div class="flex flex-col @2xl:flex-row gap-4 mt-10">
-      <div class="flex flex-col flex-1">
+    <div class="flex flex-col @2xl:flex-row gap-4 mt-3">
+      <div class="flex flex-col flex-1 entity-properties-panel">
         @if (!isLoading) {
           <app-editor [historyField]="{ column: 'content', label: 'Conteúdo' }" [entityId]="document.id" entityTable="Document" [entityName]="document.title" [document]="document.content || ''" (saveDocument)="saveDocument($event)" class="w-full" style="--tiptap-toolbar-sticky-top: 5rem"></app-editor>
         }

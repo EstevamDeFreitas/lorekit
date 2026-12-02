@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { CalendarService } from '../../../services/calendar.service';
@@ -11,6 +11,7 @@ import { WorldCalendar } from '../../../models/calendar.model';
 
 @Component({ selector: 'app-calendar-list', imports: [FormsModule], templateUrl: './calendar-list.component.html', styleUrls: ['../../../components/calendar-controls.css', './calendar-list.component.css'], changeDetection: ChangeDetectionStrategy.OnPush })
 export class CalendarListComponent {
+  readonly panelMode = input(false);
   private readonly service = inject(CalendarService);
   private readonly tabs = inject(TabManagerService);
   readonly worlds = inject(WorldService).getWorlds();
@@ -37,7 +38,13 @@ export class CalendarListComponent {
     } catch (e) { this.error.set(e instanceof Error ? e.message : 'Não foi possível criar.'); }
     finally { this.busy.set(false); }
   }
-  open(calendar: WorldCalendar): Promise<boolean> { return this.tabs.openTab('Calendar', calendar.id, calendar.name, 'fa-solid fa-calendar-days'); }
+  async open(calendar: WorldCalendar): Promise<boolean> {
+    const opened = await this.tabs.openTab('Calendar', calendar.id, calendar.name, 'fa-solid fa-calendar-days');
+    if (opened && this.panelMode() && window.matchMedia('(max-width: 767px)').matches) {
+      this.tabs.setSidebarVisible(false);
+    }
+    return opened;
+  }
   async remove(id: string): Promise<void> {
     this.busy.set(true); this.error.set('');
     try { await this.service.delete(id); this.deleteId.set(''); this.refresh.update(n => n + 1); }

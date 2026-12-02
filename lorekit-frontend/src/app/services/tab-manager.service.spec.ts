@@ -20,13 +20,15 @@ describe('TabManagerService persistence', () => {
     };
   }
 
-  it('selects only the most recently chosen section after opening a direct view', async () => {
+  it('opens the calendar sidebar without creating a listing tab and highlights it when an editor is selected', async () => {
     const { service } = createService();
     service.setActiveSidebarSection('calendars');
-    await new Promise(resolve => setTimeout(resolve, 0));
     expect(service.snapshot.activeSidebarSection).toBe('calendars');
+    expect(service.snapshot.sidebarVisible).toBeTrue();
+    expect(service.snapshot.panes[0].tabs).toHaveSize(0);
+    await service.openTab('Calendar', 'calendar-1', 'Calendário', 'fa-calendar-days');
     const pane = service.snapshot.panes[0];
-    const calendar = pane.tabs.find(tab => tab.entityId === 'calendars')!;
+    const calendar = pane.tabs.find(tab => tab.entityId === 'calendar-1')!;
 
     service.setActiveSidebarSection('world');
     expect(service.snapshot.activeSidebarSection).toBe('world');

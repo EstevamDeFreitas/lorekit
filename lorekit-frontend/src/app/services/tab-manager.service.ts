@@ -24,7 +24,6 @@ const DEFAULT_SECTION = 'character';
 
 /** Sections that open directly as view-tabs instead of showing a list in the sidebar. */
 const VIEW_SECTIONS: Record<string, { title: string; icon: string }> = {
-  calendars: { title: 'Calendários', icon: 'fa-solid fa-calendar-days' },
   relations: { title: 'Relações', icon: 'fa-solid fa-share-nodes' },
   'content-manager': { title: 'Gerenciador de Conteúdo', icon: 'fa-solid fa-box-open' },
 };
@@ -596,13 +595,16 @@ export class TabManagerService {
       // Resolve components for all tabs
       const resolvedPanes = await Promise.all(
         saved.panes.map(async p => {
+          const retainedTabs = p.tabs.filter(tab => tab.entityType !== 'view' || tab.entityId !== 'calendars');
+          if (retainedTabs.length !== p.tabs.length) this.deferredSave = true;
           const tabs = await Promise.all(
-            p.tabs.map(async t => {
+            retainedTabs.map(async t => {
               const component = await this.registry.getComponent(t.entityType, t.entityId).catch(() => null);
               return { ...t, resolvedComponent: component ?? undefined } as WorkspaceTab;
             })
           );
-          return { ...p, tabs } as WorkspacePane;
+          const activeTabId = tabs.some(tab => tab.id === p.activeTabId) ? p.activeTabId : tabs[0]?.id ?? null;
+          return { ...p, tabs, activeTabId } as WorkspacePane;
         })
       );
 

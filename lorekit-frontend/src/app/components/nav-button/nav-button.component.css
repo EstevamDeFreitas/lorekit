@@ -90,9 +90,12 @@
   filter: none;
 }
 
-.nav-button--section:hover {
-  background-color: var(--color-zinc-800);
+.nav-button--section:hover:not(.nav-button--active) {
   color: var(--color-white);
+}
+
+.nav-button--section:hover:not(.nav-button--active) .nav-button-content {
+  text-shadow: 0 1px 8px rgb(255 255 255 / 55%);
 }
 
 .nav-button--section.nav-button--active,

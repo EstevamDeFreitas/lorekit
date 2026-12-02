@@ -1007,3 +1007,8 @@ textarea,
     scroll-behavior: auto;
   }
 }
+
+:host-context(html[data-lorekit-glass]) .story-topbar {
+  background: rgb(26 20 31 / 78%);
+  backdrop-filter: blur(20px) saturate(125%);
+}

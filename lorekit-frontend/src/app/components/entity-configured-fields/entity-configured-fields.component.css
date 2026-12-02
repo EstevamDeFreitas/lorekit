@@ -1,6 +1,12 @@
 .config-grid-scroll { overflow-x: auto; }
 .config-grid { --config-grid-gap: 1rem; position: relative; display: grid; gap: var(--config-grid-gap); width: 100%; }
 .config-grid-item { box-sizing: border-box; min-width: 0; min-height: 0; max-width: 100%; overflow: hidden; }
+
+/* Keep content in its grid cell while leaving room for the field's focus ring. */
+.config-grid-item:not(:has(.separator)) {
+  overflow: clip;
+  overflow-clip-margin: 4px;
+}
 .config-grid-item > * { box-sizing: border-box; min-width: 0; max-width: 100%; }
 .config-grid-item:has(.separator) { z-index: 2; pointer-events: none; position: relative; }
 .config-grid-item--separator-horizontal { transform: translateY(calc(var(--config-grid-gap) * -0.5)); }
@@ -19,7 +25,8 @@
 @media (max-width: 767px) {
   .config-grid-scroll { overflow-x: visible; }
   .config-grid { display: flex; flex-direction: column; gap: 1rem; min-height: 0 !important; }
-  .config-grid-item { overflow: visible; }
+  .config-grid-item,
+  .config-grid-item:not(:has(.separator)) { overflow: visible; }
   .config-grid-item--large { min-height: 15rem; }
   .config-grid-item--separator-horizontal, .config-grid-item--separator-vertical { transform: none; }
   .separator, .separator--vertical { flex-direction: row; width: 100%; height: auto; min-height: 1.5rem; }
