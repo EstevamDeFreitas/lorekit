@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { IconButtonComponent } from '../../../components/icon-button/icon-button.component';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { CalendarService } from '../../../services/calendar.service';
 import { WorldService } from '../../../services/world.service';
@@ -9,11 +10,17 @@ import { DbProvider } from '../../../database/db-provider.service';
 import { defaultCalendarRules } from '../../../utils/calendar-engine';
 import { WorldCalendar } from '../../../models/calendar.model';
 
-@Component({ selector: 'app-calendar-list', imports: [FormsModule], templateUrl: './calendar-list.component.html', styleUrls: ['../../../components/calendar-controls.css', './calendar-list.component.css'], changeDetection: ChangeDetectionStrategy.OnPush })
+@Component({ selector: 'app-calendar-list', imports: [FormsModule, IconButtonComponent], templateUrl: './calendar-list.component.html', styleUrls: ['../../../components/calendar-controls.css', './calendar-list.component.css'], changeDetection: ChangeDetectionStrategy.OnPush })
 export class CalendarListComponent {
   readonly panelMode = input(false);
   private readonly service = inject(CalendarService);
   private readonly tabs = inject(TabManagerService);
+  private readonly layout = toSignal(this.tabs.layout$);
+  readonly selectedCalendarId = computed(() => {
+    const layout = this.layout();
+    const pane = layout?.panes.find(item => item.id === layout.focusedPaneId);
+    return pane?.tabs.find(tab => tab.id === pane.activeTabId && tab.entityType === 'Calendar')?.entityId;
+  });
   readonly worlds = inject(WorldService).getWorlds();
   readonly worldId = signal('');
   readonly search = signal('');

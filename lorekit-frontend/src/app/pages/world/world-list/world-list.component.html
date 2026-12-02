@@ -54,8 +54,9 @@
           <div class="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto pb-1 scrollbar-dark">
             @for (world of filteredWorlds; track world.id) {
               <article
-                class="world-listing-card overflow-hidden rounded-xl border border-zinc-800 bg-zinc-950/60 transition-colors hover:border-zinc-600 motion-reduce:transition-none"
-                [class.world-listing-card--selected]="selectedEntityId === world.id">
+                class="world-listing-card entity-sidebar-card overflow-hidden rounded-xl border border-zinc-800 bg-zinc-950/60 transition-colors hover:border-zinc-600 motion-reduce:transition-none"
+                [class.world-listing-card--selected]="selectedEntityId === world.id"
+                [class.entity-sidebar-card--selected]="selectedEntityId === world.id">
                 <div class="flex min-w-0 items-center gap-2.5 p-2.5">
                   <button
                     type="button"
@@ -75,7 +76,7 @@
                     <span class="mt-1 line-clamp-2 block text-[11px] leading-relaxed text-zinc-400">{{ world.concept || 'Ainda sem conceito definido.' }}</span>
                   </button>
                 </div>
-                <div class="flex justify-end gap-1 border-t border-zinc-800 px-2 py-1">
+                <div class="entity-sidebar-card-actions flex justify-end gap-1 border-t border-zinc-800 px-2 py-1">
                   <app-icon-button
                     size="sm"
                     [buttonType]="currentWorldId === world.id ? 'primary' : 'secondary'"

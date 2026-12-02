@@ -29,7 +29,7 @@ describe('calendar editor workflow', () => {
   it('shows all sections and validates monthless configuration and partial formats', () => {
     const fixture = TestBed.createComponent(CalendarEditComponent); fixture.detectChanges();
     const component = fixture.componentInstance;
-    expect(fixture.nativeElement.querySelectorAll('.section-nav button').length).toBe(6);
+    expect(fixture.nativeElement.querySelectorAll('.calendar-configuration .atlas-entity-tabs button').length).toBe(6);
     component.monthless(true); component.annualDays(400); fixture.detectChanges();
     expect(component.preview().engine!.daysPerYear).toBe(400);
     component.section.set('Formatos'); fixture.detectChanges();

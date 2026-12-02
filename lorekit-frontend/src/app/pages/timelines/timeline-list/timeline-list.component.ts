@@ -1,10 +1,11 @@
 import { Dialog } from '@angular/cdk/dialog';
 import { CommonModule } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, input, OnInit } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ComboBoxComponent } from '../../../components/combo-box/combo-box.component';
 import { FormField, FormOverlayDirective } from '../../../components/form-overlay/form-overlay.component';
+import { ButtonComponent } from '../../../components/button/button.component';
 import { IconButtonComponent } from '../../../components/icon-button/icon-button.component';
 import { SafeDeleteComponent } from '../../../components/safe-delete/safe-delete.component';
 import { Timeline } from '../../../models/timeline.model';
@@ -17,7 +18,7 @@ import { WorldStateService } from '../../../services/world-state.service';
 @Component({
   selector: 'app-timeline-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, ComboBoxComponent, IconButtonComponent, FormOverlayDirective],
+  imports: [CommonModule, FormsModule, ComboBoxComponent, ButtonComponent, IconButtonComponent, FormOverlayDirective],
   templateUrl: './timeline-list.component.html',
   styleUrl: './timeline-list.component.css',
   changeDetection: ChangeDetectionStrategy.Default,
@@ -36,10 +37,18 @@ export class TimelineListComponent implements OnInit {
   selectedWorldId = '';
   panelMode = input<boolean>(false);
   tabManager = inject(TabManagerService);
+  private readonly workspaceLayout = toSignal(this.tabManager.layout$);
   showsidebar = true;
   selectedTimelineId = '';
   showTimelineEditor = false;
   timelineEditComponent: any = null;
+
+  get activeTimelineId(): string | undefined {
+    if (!this.panelMode()) return this.selectedTimelineId;
+    const layout = this.workspaceLayout();
+    const pane = layout?.panes.find(item => item.id === layout.focusedPaneId);
+    return pane?.tabs.find(tab => tab.id === pane.activeTabId && tab.entityType === 'Timeline')?.entityId;
+  }
 
   ngOnInit() {
     this.availableWorlds = this.worldService.getWorlds();
@@ -124,7 +133,6 @@ export class TimelineListComponent implements OnInit {
     if (this.panelMode()) {
       const timeline = this.timelines.find(item => item.id === timelineId);
       this.tabManager.openTab('Timeline', timelineId, timeline?.name ?? 'Linha do Tempo', 'fa-solid fa-timeline');
-      this.selectedTimelineId = timelineId;
       return;
     }
     if (this.selectedTimelineId === timelineId) {
@@ -149,7 +157,6 @@ export class TimelineListComponent implements OnInit {
     if (this.panelMode()) {
       const timeline = this.timelines.find(item => item.id === timelineId);
       this.tabManager.substituteCurrentTab('Timeline', timelineId, timeline?.name ?? 'Linha do Tempo', 'fa-solid fa-timeline');
-      this.selectedTimelineId = timelineId;
       return;
     }
     if (this.selectedTimelineId === timelineId) {

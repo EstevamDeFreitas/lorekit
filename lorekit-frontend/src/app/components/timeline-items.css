@@ -1,5 +1,5 @@
 .age-bar { touch-action: none; position: absolute; z-index: 20; display: flex; height: 32px; cursor: grab; overflow: visible; border: 1px solid var(--age-color); border-radius: .25rem; background: var(--age-color); box-shadow: 0 3px 12px rgb(0 0 0 / .22); user-select: none; }
-.age-bar:focus-visible, .event-bar:focus-visible, .great-mark:focus-visible { outline: 2px solid rgb(253 224 71); outline-offset: 3px; }
+.age-bar:focus-visible, .event-bar:focus-visible, .great-mark:focus-visible { outline: 2px solid var(--action-focus); outline-offset: 3px; }
 .age-bar:active, .event-bar:active, .great-mark:active { cursor: grabbing; }
 .age-bar::after { display: none; }
 .age-content { position: sticky; left: 8px; min-width: 0; flex: 1; padding: .35rem .7rem; }
