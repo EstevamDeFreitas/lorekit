@@ -1,4 +1,5 @@
 :host {
+  container-type: inline-size;
   display: block;
   height: 100%;
   min-height: 0;
@@ -20,7 +21,7 @@
   gap: .85rem;
   border: 1px solid var(--color-zinc-800);
   border-radius: .75rem;
-  background: linear-gradient(120deg, rgb(250 204 21 / .035), transparent 42%), rgb(24 24 27 / .95);
+  background: rgb(24 24 27 / 95%);
   padding: .5rem .65rem;
 }
 
@@ -39,10 +40,10 @@
   flex: 0 0 auto;
   align-items: center;
   justify-content: center;
-  border: 1px solid rgb(250 204 21 / .22);
+  border: 1px solid color-mix(in srgb, var(--color-rose-500) 22%, transparent);
   border-radius: .7rem;
-  background: rgb(250 204 21 / .1);
-  color: var(--color-yellow-300);
+  background: color-mix(in srgb, var(--color-rose-500) 10%, transparent);
+  color: var(--action-focus);
   font-size: .9rem;
 }
 
@@ -52,10 +53,10 @@
   flex: 1;
 }
 
-.moodboard-title-eyebrow {
+.moodboard-world-name {
   display: block;
   overflow: hidden;
-  color: var(--color-yellow-300);
+  color: var(--action-focus);
   font-size: .59rem;
   font-weight: 750;
   letter-spacing: .09em;
@@ -115,15 +116,26 @@
   transition: background-color 120ms ease, color 120ms ease;
 }
 
-.tool-button:hover,
-.tool-button-active {
-  background: rgb(250 204 21 / .14);
-  color: var(--color-yellow-300);
+.tool-button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-rose-500) 14%, transparent);
+  color: var(--action-focus);
+}
+
+.tool-button-active,
+.tool-button-active:hover:not(:disabled) {
+  background: var(--action-primary-bg);
+  color: var(--action-primary-fg);
+  box-shadow: 0 0 .85rem color-mix(in srgb, var(--action-primary-bg) 42%, transparent);
+}
+
+.tool-button:disabled {
+  opacity: .4;
+  cursor: default;
 }
 
 .tool-button:focus-visible,
 .zoom-label:focus-visible {
-  outline: 2px solid var(--color-yellow-300);
+  outline: 2px solid var(--action-focus);
   outline-offset: 2px;
 }
 
@@ -143,8 +155,8 @@
 }
 
 .zoom-label:hover {
-  background: rgb(250 204 21 / .1);
-  color: var(--color-yellow-300);
+  background: color-mix(in srgb, var(--color-rose-500) 10%, transparent);
+  color: var(--action-focus);
 }
 
 .color-control {
@@ -164,14 +176,14 @@
 }
 
 .color-control-stroke {
-  border-color: var(--color-yellow-300);
+  border-color: var(--action-focus);
 }
 
 .moodboard-workspace {
   display: grid;
   min-height: 0;
   flex: 1;
-  grid-template-columns: 13rem minmax(0, 1fr) 18rem;
+  grid-template-columns: minmax(0, 1fr) minmax(14rem, 17rem);
   gap: .45rem;
   overflow: hidden;
 }
@@ -198,7 +210,7 @@
 
 .moodboard-style-panel p {
   margin-top: .2rem;
-  color: var(--color-zinc-500);
+  color: var(--color-zinc-400);
   font-size: .68rem;
   line-height: 1.35;
 }
@@ -238,7 +250,7 @@
 
 .color-swatch:hover,
 .color-swatch-selected {
-  outline: 2px solid var(--color-yellow-300);
+  outline: 2px solid var(--action-focus);
   outline-offset: 1px;
 }
 
@@ -269,8 +281,8 @@
 
 .text-size-button:hover,
 .text-size-button-active {
-  border-color: var(--color-yellow-300);
-  background: rgb(250 204 21 / .12);
+  border-color: var(--action-focus);
+  background: color-mix(in srgb, var(--color-rose-500) 12%, transparent);
   color: white;
 }
 
@@ -290,7 +302,26 @@
   overflow: hidden;
   border: 1px solid var(--color-zinc-800);
   border-radius: .75rem;
-  background: radial-gradient(circle at 50% 0%, rgb(250 204 21 / .035), transparent 42%), #09090b;
+  background: radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--color-rose-500) 3.5%, transparent), transparent 42%), #09090b;
+}
+
+.moodboard-canvas-empty {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: 50%;
+  width: min(18rem, 80%);
+  transform: translate(-50%, -50%);
+  color: var(--color-zinc-200);
+  text-align: center;
+  pointer-events: none;
+}
+
+.moodboard-canvas-empty p {
+  margin-top: .35rem;
+  color: var(--color-zinc-400);
+  font-size: .8rem;
+  line-height: 1.5;
 }
 
 .moodboard-item-toolbar {
@@ -404,7 +435,7 @@ svg {
 }
 
 .moodboard-item-selected {
-  outline: 1px solid rgb(250 204 21 / 0.3);
+  outline: 1px solid color-mix(in srgb, var(--color-rose-500) 30%, transparent);
 }
 
 .moodboard-anchor-point {
@@ -428,18 +459,18 @@ svg {
 .moodboard-group-selection {
   position: absolute;
   pointer-events: none;
-  border: 1px dashed var(--color-yellow-300);
+  border: 1px dashed var(--action-focus);
 }
 
 .moodboard-selection-marquee {
   z-index: 9100;
-  background: rgb(250 204 21 / 0.1);
-  box-shadow: inset 0 0 0 1px rgb(250 204 21 / 0.08);
+  background: color-mix(in srgb, var(--color-rose-500) 10%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-rose-500) 8%, transparent);
 }
 
 .moodboard-group-selection {
   z-index: 8990;
-  box-shadow: 0 0 0 1px rgb(250 204 21 / 0.12);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-rose-500) 12%, transparent);
 }
 
 .moodboard-text,
@@ -471,7 +502,7 @@ svg {
 }
 
 .moodboard-editable-text:focus {
-  box-shadow: inset 0 0 0 1px rgb(250 204 21 / 0.45);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-rose-500) 45%, transparent);
 }
 
 .moodboard-textarea,
@@ -482,7 +513,7 @@ svg {
 }
 
 .moodboard-textarea:focus {
-  box-shadow: 0 0 0 1px rgb(250 204 21 / 0.6);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-rose-500) 60%, transparent);
 }
 
 .moodboard-shape-textarea {
@@ -656,8 +687,8 @@ svg {
   z-index: 9000;
   transform-origin: center;
   pointer-events: none;
-  border: 1px solid var(--color-yellow-300);
-  box-shadow: 0 0 0 1px rgb(250 204 21 / 0.25);
+  border: 1px solid var(--action-focus);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-rose-500) 25%, transparent);
 }
 
 .moodboard-resize-handle,
@@ -666,7 +697,7 @@ svg {
   position: absolute;
   pointer-events: auto;
   border: 1px solid #09090b;
-  background: var(--color-yellow-300);
+  background: var(--action-focus);
   color: #09090b;
   cursor: pointer;
 }
@@ -788,17 +819,28 @@ svg {
 }
 
 .moodboard-entity-panel {
-  min-height: 0;
-  border: 1px solid var(--color-zinc-800);
-  border-radius: .75rem;
-  background: var(--color-zinc-900);
-  padding: 0.85rem;
-  overflow: hidden;
+  grid-column: 1 / -1;
+  border-top: 1px solid var(--color-zinc-800);
+  padding-top: .75rem;
 }
 
-.moodboard-entity-panel > div {
-  height: 100%;
-  min-height: 0;
+.moodboard-entity-panel > summary {
+  cursor: pointer;
+  font-size: .85rem;
+  font-weight: 650;
+}
+
+.moodboard-entity-panel > summary:focus-visible {
+  outline: 2px solid var(--action-focus);
+  outline-offset: 3px;
+}
+
+.moodboard-entity-panel[open] > summary {
+  margin-bottom: .75rem;
+}
+
+.moodboard-entity-panel .scrollbar-dark {
+  max-height: 16rem;
 }
 
 .entity-search-card {
@@ -848,91 +890,37 @@ svg {
   color: var(--color-zinc-400);
 }
 
-@media (max-width: 1023px) {
-  .moodboard-editor-page {
-    padding: .5rem;
-  }
-
-  .moodboard-toolbar {
-    align-items: flex-start;
-    flex-wrap: wrap;
-  }
-
-  .moodboard-title-group {
-    flex-basis: 100%;
-  }
-
+@container (max-width: 920px) {
+  .moodboard-editor-page { padding: .5rem; }
+  .moodboard-toolbar { align-items: flex-start; flex-wrap: wrap; }
+  .moodboard-title-group { flex-basis: 100%; }
   .moodboard-toolbar-tools {
     width: 100%;
     justify-content: flex-start;
   }
+}
+
+@container (max-width: 680px) {
+  .moodboard-toolbar-tools {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: .15rem .2rem .35rem;
+  }
+
+  .moodboard-tool-group { flex: 0 0 auto; }
 
   .moodboard-workspace {
     grid-template-columns: minmax(0, 1fr);
-    gap: .45rem;
-    grid-template-rows: auto minmax(26rem, 1fr) minmax(16rem, auto);
+    grid-template-rows: minmax(12rem, 1fr);
     overflow-y: auto;
-  }
-
-  .moodboard-style-panel {
-    max-height: 13rem;
-    border-bottom: 1px solid var(--color-zinc-800);
-  }
-
-  .moodboard-stage {
-    min-height: 26rem;
   }
 
   .moodboard-style-panel-content {
     display: grid;
-    grid-template-columns: minmax(11rem, .9fr) minmax(14rem, 1fr) minmax(14rem, 1fr);
-    align-items: start;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
   }
 
-  .style-panel-section {
-    padding-top: 0;
-    border-top: 0;
-  }
-
-  .moodboard-entity-panel {
-    min-height: 16rem;
-    border-top: 1px solid var(--color-zinc-800);
-    border-left: 0;
-  }
-}
-
-@media (max-width: 640px) {
-  .moodboard-toolbar-tools {
-    justify-content: flex-start;
-    overflow-x: auto;
-    padding-bottom: .15rem;
-  }
-
-  .moodboard-tool-group {
-    flex: 0 0 auto;
-  }
-
-  .moodboard-workspace {
-    grid-template-rows: auto minmax(22rem, 1fr) minmax(18rem, auto);
-  }
-
-  .moodboard-style-panel {
-    max-height: none;
-  }
-
-  .moodboard-style-panel-content {
-    grid-template-columns: 1fr;
-    gap: .7rem;
-  }
-
-  .style-panel-section {
-    padding-top: .7rem;
-    border-top: 1px solid var(--color-zinc-800);
-  }
-
-  .color-swatch-grid {
-    grid-template-columns: repeat(11, minmax(0, 1fr));
-  }
+  .moodboard-style-panel-content > div:first-child { grid-column: 1 / -1; }
 }
 
 @media (prefers-reduced-motion: reduce) {

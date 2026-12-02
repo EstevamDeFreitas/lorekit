@@ -1,7 +1,8 @@
 import { Dialog } from '@angular/cdk/dialog';
 import { inject, DestroyRef, ChangeDetectionStrategy, Component, input, OnInit } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { ButtonComponent } from '../../../components/button/button.component';
 import { ComboBoxComponent } from '../../../components/combo-box/combo-box.component';
 import { FormField, FormOverlayDirective } from '../../../components/form-overlay/form-overlay.component';
 import { IconButtonComponent } from '../../../components/icon-button/icon-button.component';
@@ -14,7 +15,7 @@ import { WorldService } from '../../../services/world.service';
 import { WorldStateService } from '../../../services/world-state.service';
 @Component({
   selector: 'app-moodboard-list',
-  imports: [FormsModule, ComboBoxComponent, IconButtonComponent, FormOverlayDirective],
+  imports: [FormsModule, ButtonComponent, ComboBoxComponent, IconButtonComponent, FormOverlayDirective],
   templateUrl: './moodboard-list.component.html',
   styleUrl: './moodboard-list.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -25,6 +26,13 @@ export class MoodboardListComponent implements OnInit {
   private readonly worldService = inject(WorldService);
   private readonly worldStateService = inject(WorldStateService);
   private readonly tabManager = inject(TabManagerService);
+  private readonly workspaceLayout = toSignal(this.tabManager.layout$);
+
+  protected activeMoodboardId(): string | undefined {
+    const layout = this.workspaceLayout();
+    const pane = layout?.panes.find(item => item.id === layout.focusedPaneId);
+    return pane?.tabs.find(tab => tab.id === pane.activeTabId && tab.entityType === 'Moodboard')?.entityId;
+  }
   private readonly safeDeleteDialog = inject(Dialog);
 
   panelMode = input<boolean>(false);
@@ -33,7 +41,6 @@ export class MoodboardListComponent implements OnInit {
   filteredMoodboards: Moodboard[] = [];
   availableWorlds: World[] = [];
   selectedWorldId = '';
-  selectedMoodboardId = '';
   searchTerm = '';
   showsidebar = true;
 
@@ -51,10 +58,6 @@ export class MoodboardListComponent implements OnInit {
   loadMoodboards(): void {
     this.moodboards = this.moodboardService.getMoodboards(this.selectedWorldId || null);
     this.filterMoodboards();
-
-    if (this.selectedMoodboardId && !this.moodboards.some(moodboard => moodboard.id === this.selectedMoodboardId)) {
-      this.selectedMoodboardId = '';
-    }
   }
 
   onWorldSelect(): void {
@@ -102,13 +105,11 @@ export class MoodboardListComponent implements OnInit {
 
   selectMoodboard(moodboardId: string): void {
     const moodboard = this.moodboards.find(item => item.id === moodboardId);
-    this.selectedMoodboardId = moodboardId;
     this.tabManager.substituteCurrentTab('Moodboard', moodboardId, moodboard?.name || 'Moodboard', 'fa-solid fa-table-cells-large');
   }
 
   openMoodboard(moodboardId: string): void {
     const moodboard = this.moodboards.find(item => item.id === moodboardId);
-    this.selectedMoodboardId = moodboardId;
     this.tabManager.openTab('Moodboard', moodboardId, moodboard?.name || 'Moodboard', 'fa-solid fa-table-cells-large');
   }
 

@@ -138,7 +138,7 @@ const SIDEBAR_SECTIONS: Record<string, SidebarSectionEntry> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SidebarPanelComponent implements OnInit {
-  protected readonly atlasSections = new Set(['world', 'stories', 'character', 'location', 'document', 'calendars', 'timeline', 'specie', 'culture', 'organization', 'object']);
+  protected readonly atlasSections = new Set(['world', 'stories', 'character', 'location', 'document', 'calendars', 'timeline', 'moodboard', 'specie', 'culture', 'organization', 'object']);
   private readonly destroyRef = inject(DestroyRef);
   tabManager = inject(TabManagerService);
   readonly componentRefresh = inject(ComponentRefreshService);

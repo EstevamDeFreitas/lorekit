@@ -1,9 +1,12 @@
-<div [historyEntity]="{ table: 'Moodboard', id: moodboard().id }" [historyModel]="moodboard()" (historyRestored)="restoreMoodboardHistory($event)" class="moodboard-editor-page h-full min-h-0 flex flex-col bg-zinc-950 text-white">
-  <header class="moodboard-toolbar">
+<div [historyEntity]="{ table: 'Moodboard', id: moodboard().id }" [historyModel]="moodboard()" (historyRestored)="restoreMoodboardHistory($event)" class="moodboard-editor-page h-full min-h-0 flex flex-col atlas-entity-shell entity-edit-shell text-white">
+  <app-entity-atlas-background [seed]="'Moodboard:' + (moodboard().id || moodboard().name)" [color]="atlasColor()" />
+  <header class="moodboard-toolbar entity-properties-panel">
     <div class="moodboard-title-group">
       <span class="moodboard-title-icon"><i class="fa-solid fa-table-cells-large" aria-hidden="true"></i></span>
       <label class="moodboard-title-field">
-        <span class="moodboard-title-eyebrow">{{ moodboard().ParentWorld?.name || 'Quadro visual' }}</span>
+        @if (moodboard().ParentWorld?.name; as worldName) {
+          <span class="moodboard-world-name">{{ worldName }}</span>
+        }
         <input
           type="text"
           class="moodboard-name-input"
@@ -45,13 +48,13 @@
       </div>
 
       <div class="moodboard-tool-group" role="toolbar" aria-label="Organizar elementos">
-        <button type="button" class="tool-button" title="Trazer para frente" (click)="bringSelectedToFront()">
+        <button type="button" class="tool-button" [disabled]="selectedItemIds().length === 0" title="Trazer para frente" (click)="bringSelectedToFront()">
           <i class="fa-solid fa-up-long" aria-hidden="true"></i>
         </button>
-        <button type="button" class="tool-button" title="Enviar para trás" (click)="sendSelectedToBack()">
+        <button type="button" class="tool-button" [disabled]="selectedItemIds().length === 0" title="Enviar para trás" (click)="sendSelectedToBack()">
           <i class="fa-solid fa-down-long" aria-hidden="true"></i>
         </button>
-        <button type="button" class="tool-button tool-button-danger" title="Excluir" (click)="deleteSelected()">
+        <button type="button" class="tool-button tool-button-danger" [disabled]="selectedItemIds().length === 0" title="Excluir" (click)="deleteSelected()">
           <i class="fa-solid fa-trash" aria-hidden="true"></i>
         </button>
       </div>
@@ -68,57 +71,14 @@
     </div>
   </header>
 
-  <div class="moodboard-workspace">
-    <aside class="moodboard-style-panel scrollbar-dark">
-      <div class="moodboard-style-panel-content">
-        <div>
-          <h3>Personalização</h3>
-          @if (selectedItem(); as selected) {
-            <p>{{ selected.config.kind === 'shape' ? 'Forma selecionada' : 'Elemento selecionado' }}</p>
-          } @else {
-            <p>Selecione um elemento ou defina o próximo estilo.</p>
-          }
-        </div>
-
-        <section class="style-panel-section">
-          <div class="style-panel-heading"><span>Fundo</span><label class="color-control" title="Cor personalizada"><input type="color" [ngModel]="fillColor()" (ngModelChange)="setFillColor($event)" /></label></div>
-          <div class="color-swatch-grid">
-            @for (color of fillPalette; track color) {
-              <button type="button" class="color-swatch" [class.color-swatch-selected]="fillColor() === color" [style.background-color]="color" [attr.aria-label]="'Usar ' + color + ' no fundo'" (click)="setFillColor(color)"></button>
-            }
-          </div>
-          <button type="button" class="style-panel-clear" [class.tool-button-active]="isTransparentFill(selectedItem())" (click)="clearFillColor()"><i class="fa-solid fa-ban"></i> Sem fundo</button>
-        </section>
-
-        <section class="style-panel-section">
-          <div class="style-panel-heading"><span>Contorno e texto</span><label class="color-control color-control-stroke" title="Cor personalizada"><input type="color" [ngModel]="strokeColor()" (ngModelChange)="setStrokeColor($event)" /></label></div>
-          <div class="color-swatch-grid">
-            @for (color of accentPalette; track color) {
-              <button type="button" class="color-swatch" [class.color-swatch-selected]="strokeColor() === color" [style.background-color]="color" [attr.aria-label]="'Usar ' + color + ' no contorno'" (click)="setStrokeColor(color)"></button>
-            }
-          </div>
-        </section>
-
-        <section class="style-panel-section">
-          <span class="style-panel-heading">Texto</span>
-          <div class="text-size-options">
-            @for (size of textSizeOptions; track size.value) {
-              <button type="button" class="text-size-button" [class.text-size-button-active]="selectedItem()?.config?.textSize === size.value" (click)="setTextSize(size.value)">{{ size.label }}</button>
-            }
-          </div>
-          <div class="style-align-grid">
-            <button type="button" class="tool-button" [class.tool-button-active]="selectedItem()?.config?.textAlign === 'left'" title="Alinhar à esquerda" (click)="setTextAlign('left')"><i class="fa-solid fa-align-left"></i></button>
-            <button type="button" class="tool-button" [class.tool-button-active]="selectedItem()?.config?.textAlign === 'center'" title="Centralizar" (click)="setTextAlign('center')"><i class="fa-solid fa-align-center"></i></button>
-            <button type="button" class="tool-button" [class.tool-button-active]="selectedItem()?.config?.textAlign === 'right'" title="Alinhar à direita" (click)="setTextAlign('right')"><i class="fa-solid fa-align-right"></i></button>
-            <button type="button" class="tool-button" [class.tool-button-active]="selectedItem()?.config?.verticalAlign === 'top'" title="Alinhar acima" (click)="setVerticalAlign('top')"><i class="fa-solid fa-arrow-up"></i></button>
-            <button type="button" class="tool-button" [class.tool-button-active]="selectedItem()?.config?.verticalAlign === 'middle'" title="Centralizar verticalmente" (click)="setVerticalAlign('middle')"><i class="fa-solid fa-grip-lines"></i></button>
-            <button type="button" class="tool-button" [class.tool-button-active]="selectedItem()?.config?.verticalAlign === 'bottom'" title="Alinhar abaixo" (click)="setVerticalAlign('bottom')"><i class="fa-solid fa-arrow-down"></i></button>
-          </div>
-        </section>
-      </div>
-    </aside>
-
+  <div class="moodboard-workspace scrollbar-dark">
     <div #stage class="moodboard-stage">
+      @if (items().length === 0 && activeTool() === 'select') {
+        <div class="moodboard-canvas-empty">
+          <strong>Monte seu quadro</strong>
+          <p>Adicione uma imagem, escolha uma ferramenta ou traga uma referência do painel Entidades.</p>
+        </div>
+      }
       @if (activeTool() === 'draw') {
         <div class="moodboard-item-toolbar moodboard-draw-toolbar" (mousedown)="$event.stopPropagation()">
           <label class="color-control color-control-stroke" title="Cor do lápis">
@@ -299,7 +259,7 @@
               @if (view.config.text && editingItemId() !== view.item.id) {
                 <div
                   class="moodboard-shape-label"
-                  [style.color]="readableTextColor(view.config.fill)"
+                  [style.color]="shapeTextColor(view)"
                   [style.text-align]="textAlign(view)"
                   [style.align-items]="alignItems(view)"
                   [style.justify-content]="justifyContent(view)"
@@ -461,7 +421,7 @@
               [style.height.px]="itemHeight(view)"
               [style.transform]="'rotate(' + (view.config.rotation || 0) + 'deg)'"
               [style.z-index]="9020"
-              [style.color]="readableTextColor(view.config.fill)"
+              [style.color]="shapeTextColor(view)"
               [style.text-align]="textAlign(view)"
               [style.align-items]="alignItems(view)"
               [style.justify-content]="justifyContent(view)"
@@ -552,61 +512,109 @@
       </div>
     </div>
 
-    <aside class="moodboard-entity-panel">
-      <div class="flex flex-col gap-3">
+    <aside class="moodboard-style-panel scrollbar-dark entity-properties-panel" aria-label="Estilo do quadro">
+      <div class="moodboard-style-panel-content">
         <div>
-          <h3 class="text-sm font-semibold">Entidades</h3>
-          <p class="text-xs text-zinc-500">Arraste ou clique para adicionar.</p>
+          <h3>Personalização</h3>
+          @if (selectedItem(); as selected) {
+            <p>{{ selected.config.kind === 'shape' ? 'Forma selecionada' : 'Elemento selecionado' }}</p>
+          } @else {
+            <p>Selecione um elemento ou defina o próximo estilo.</p>
+          }
         </div>
 
-        <div class="flex flex-col gap-2">
-          <div class="flex flex-row items-center gap-1 rounded-md bg-zinc-925 border border-zinc-700 text-white focus-within:border-white">
-            <div class="w-8 h-7 flex items-center justify-center">
-              <i class="fa fa-search text-xs"></i>
-            </div>
-            <input
-              type="text"
-              class="w-full bg-transparent border-none outline-none text-xs placeholder:text-white/10"
-              placeholder="Pesquisar..."
-              [ngModel]="entitySearchTerm()"
-              (ngModelChange)="entitySearchTerm.set($event); refreshEntities()" />
+        <section class="style-panel-section">
+          <div class="style-panel-heading"><span>Fundo</span><label class="color-control" title="Cor personalizada"><input type="color" [ngModel]="fillColor()" (ngModelChange)="setFillColor($event)" /></label></div>
+          <div class="color-swatch-grid">
+            @for (color of fillPalette; track color) {
+              <button type="button" class="color-swatch" [class.color-swatch-selected]="fillColor() === color" [style.background-color]="color" [attr.aria-label]="'Usar ' + color + ' no fundo'" (click)="setFillColor(color)"></button>
+            }
           </div>
+          <button type="button" class="style-panel-clear" [class.tool-button-active]="isTransparentFill(selectedItem())" (click)="clearFillColor()"><i class="fa-solid fa-ban"></i> Sem fundo</button>
+        </section>
 
-          <app-combo-box
-            label="Tipo"
-            size="xs"
-            [items]="tableOptions"
-            compareProp="value"
-            displayProp="label"
-            [comboValue]="entityTableFilter()"
-            (comboValueChange)="entityTableFilter.set($event); refreshEntities()">
-          </app-combo-box>
-        </div>
+        <section class="style-panel-section">
+          <div class="style-panel-heading"><span>Contorno e texto</span><label class="color-control color-control-stroke" title="Cor personalizada"><input type="color" [ngModel]="strokeColor()" (ngModelChange)="setStrokeColor($event)" /></label></div>
+          <div class="color-swatch-grid">
+            @for (color of accentPalette; track color) {
+              <button type="button" class="color-swatch" [class.color-swatch-selected]="strokeColor() === color" [style.background-color]="color" [attr.aria-label]="'Usar ' + color + ' no contorno'" (click)="setStrokeColor(color)"></button>
+            }
+          </div>
+        </section>
 
-        <div class="flex flex-col gap-2 overflow-y-auto scrollbar-dark pr-1">
-          @for (entity of entityResults(); track entity.table + ':' + entity.id) {
-            <button
-              type="button"
-              class="entity-search-card"
-              draggable="true"
-              (dragstart)="onEntityDragStart($event, entity)"
-              (click)="addEntity(entity)">
-              @if (entity.imagePath) {
-                <img [src]="buildImageUrl(entity.imagePath)" [alt]="entity.label" />
-              } @else {
-                <span [style.background]="entityColor(entity) || '#3f3f46'"></span>
+        <section class="style-panel-section">
+          <span class="style-panel-heading">Texto</span>
+          <div class="text-size-options">
+            @for (size of textSizeOptions; track size.value) {
+              <button type="button" class="text-size-button" [class.text-size-button-active]="selectedItem()?.config?.textSize === size.value" (click)="setTextSize(size.value)">{{ size.label }}</button>
+            }
+          </div>
+          <div class="style-align-grid">
+            <button type="button" class="tool-button" [class.tool-button-active]="selectedItem()?.config?.textAlign === 'left'" title="Alinhar à esquerda" (click)="setTextAlign('left')"><i class="fa-solid fa-align-left"></i></button>
+            <button type="button" class="tool-button" [class.tool-button-active]="selectedItem()?.config?.textAlign === 'center'" title="Centralizar" (click)="setTextAlign('center')"><i class="fa-solid fa-align-center"></i></button>
+            <button type="button" class="tool-button" [class.tool-button-active]="selectedItem()?.config?.textAlign === 'right'" title="Alinhar à direita" (click)="setTextAlign('right')"><i class="fa-solid fa-align-right"></i></button>
+            <button type="button" class="tool-button" [class.tool-button-active]="selectedItem()?.config?.verticalAlign === 'top'" title="Alinhar acima" (click)="setVerticalAlign('top')"><i class="fa-solid fa-arrow-up"></i></button>
+            <button type="button" class="tool-button" [class.tool-button-active]="selectedItem()?.config?.verticalAlign === 'middle'" title="Centralizar verticalmente" (click)="setVerticalAlign('middle')"><i class="fa-solid fa-grip-lines"></i></button>
+            <button type="button" class="tool-button" [class.tool-button-active]="selectedItem()?.config?.verticalAlign === 'bottom'" title="Alinhar abaixo" (click)="setVerticalAlign('bottom')"><i class="fa-solid fa-arrow-down"></i></button>
+          </div>
+        </section>
+        <details class="moodboard-entity-panel">
+          <summary>Entidades</summary>
+          <div class="flex flex-col gap-3">
+            <div>
+              <p class="text-xs text-zinc-400">Arraste ou clique para adicionar.</p>
+            </div>
+
+            <div class="flex flex-col gap-2">
+              <div class="flex flex-row items-center gap-1 rounded-md bg-zinc-925 border border-zinc-700 text-white focus-within:border-rose-400">
+                <div class="w-8 h-7 flex items-center justify-center">
+                  <i class="fa fa-search text-xs"></i>
+                </div>
+                <input
+                  type="text"
+                  class="w-full bg-transparent border-none outline-none text-xs placeholder:text-zinc-500"
+                  placeholder="Pesquisar entidades" aria-label="Pesquisar entidades"
+                  [ngModel]="entitySearchTerm()"
+                  (ngModelChange)="entitySearchTerm.set($event); refreshEntities()" />
+              </div>
+
+              <app-combo-box
+                label="Tipo"
+                size="xs"
+                [items]="tableOptions"
+                compareProp="value"
+                displayProp="label"
+                [comboValue]="entityTableFilter()"
+                (comboValueChange)="entityTableFilter.set($event); refreshEntities()">
+              </app-combo-box>
+            </div>
+
+            <div class="flex flex-col gap-2 overflow-y-auto scrollbar-dark pr-1">
+              @for (entity of entityResults(); track entity.table + ':' + entity.id) {
+                <button
+                  type="button"
+                  class="entity-search-card"
+                  draggable="true"
+                  (dragstart)="onEntityDragStart($event, entity)"
+                  (click)="addEntity(entity)">
+                  @if (entity.imagePath) {
+                    <img [src]="buildImageUrl(entity.imagePath)" [alt]="entity.label" />
+                  } @else {
+                    <span [style.background]="entityColor(entity) || '#3f3f46'"></span>
+                  }
+                  <span class="min-w-0">
+                    <strong>{{ entity.label }}</strong>
+                    <small>{{ entity.subtitle }}</small>
+                  </span>
+                </button>
               }
-              <span class="min-w-0">
-                <strong>{{ entity.label }}</strong>
-                <small>{{ entity.subtitle }}</small>
-              </span>
-            </button>
-          }
 
-          @if (entityResults().length === 0) {
-            <p class="text-xs text-zinc-500">Nenhuma entidade encontrada.</p>
-          }
-        </div>
+              @if (entityResults().length === 0) {
+                <p class="text-xs text-zinc-400">Nenhuma entidade encontrada.</p>
+              }
+            </div>
+          </div>
+        </details>
       </div>
     </aside>
   </div>
