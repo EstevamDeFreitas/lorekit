@@ -19,7 +19,7 @@
   }
   .shell-tab-header__group {
     display: flex;
-    flex: 0 1 44rem;
+    flex: 1 1 0;
     min-width: 0;
     height: 2rem;
     align-items: center;
@@ -28,10 +28,11 @@
     border-radius: 999px;
     background: #242126;
   }
-  .shell-tab-header__logo { width: 1.5rem; height: 1.5rem; object-fit: contain; }
+  .shell-tab-header__logo { width: 1.5rem; height: 1.5rem; flex: 0 0 auto; object-fit: contain; }
   .shell-tab-header__group--empty { flex: 0 0 auto; padding-right: .3rem; }
   .shell-tab-header app-workspace-tab-bar { flex: 1; min-width: 0; -webkit-app-region: no-drag; }
-  .shell-tab-header__drag { flex: 1 0 4rem; height: 100%; -webkit-app-region: drag; }
+  .shell-tab-header__drag { flex: 0 0 4rem; height: 100%; -webkit-app-region: drag; }
+  .shell-tab-header__group--empty + .shell-tab-header__drag { flex-grow: 1; }
   .shell-tab-header ::ng-deep .workspace-tab-bar {
     height: 2rem;
     background: transparent !important;

@@ -1,21 +1,19 @@
-<div class="content-manager entity-edit-shell">
+<div class="content-manager entity-edit-shell atlas-entity-shell">
+  <app-entity-atlas-background [seed]="'Ironpaw:' + (contentTab === 'items' && selectedItem ? selectedItem.id || selectedItem.name || 'draft' : contentTab)"
+    [color]="contentTab === 'items' ? selectedItem?.definition?.color || undefined : undefined" />
   <header class="page-header entity-titlebar">
     <div>
       <h1>Gerenciador de Conteúdo</h1>
-      <p class="muted">
-        Cadastre itens reutilizáveis para as fichas e mantenha seus efeitos
-        narrativos explícitos.
-      </p>
     </div>
     <div class="header-actions" [hidden]="contentTab !== 'items'">
-      <app-button
+      <app-button nativeType="button"
         size="xs"
         buttonType="secondary"
         label="Exportar catálogo"
         icon="fa-file-export"
         (click)="exportCatalog()"
       ></app-button
-      ><app-button
+      ><app-button nativeType="button"
         size="xs"
         buttonType="secondary"
         label="Exportar sem imagens"
@@ -28,14 +26,14 @@
         hidden
         accept=".json,application/json"
         (change)="onImportFile($event)"
-      /><app-button
+      /><app-button nativeType="button"
         size="xs"
         label="Importar"
         icon="fa-file-import"
         buttonType="secondary"
         (click)="importFile.click()"
       ></app-button
-      ><app-button
+      ><app-button nativeType="button"
         size="xs"
         buttonType="primary"
         label="Novo item"
@@ -44,7 +42,15 @@
       ></app-button>
     </div>
   </header>
-  <nav class="content-tabs" aria-label="Tipo de conteúdo"><app-nav-button label="Itens" icon="fa-solid fa-box" size="sm" [active]="contentTab === 'items'" (click)="contentTab = 'items'"></app-nav-button><app-nav-button label="Dinheiro" icon="fa-solid fa-coins" size="sm" [active]="contentTab === 'money'" (click)="contentTab = 'money'"></app-nav-button><app-nav-button label="PNJs" icon="fa-solid fa-masks-theater" size="sm" [active]="contentTab === 'npcs'" (click)="contentTab = 'npcs'; npcTabOpened = true"></app-nav-button></nav>
+  <nav class="content-tabs atlas-entity-tabs scrollbar-dark entity-properties-panel" aria-label="Tipo de conteúdo">
+    <app-nav-button label="Itens" icon="fa-solid fa-box" size="sm" [active]="contentTab === 'items'" (click)="contentTab = 'items'" />
+    <app-nav-button label="Dinheiro" icon="fa-solid fa-coins" size="sm" [active]="contentTab === 'money'" (click)="contentTab = 'money'" />
+    <app-nav-button label="PNJs" icon="fa-solid fa-masks-theater" size="sm" [active]="contentTab === 'npcs'" (click)="contentTab = 'npcs'; npcTabOpened = true" />
+    <app-nav-button label="Vocações" icon="fa-solid fa-hat-wizard" size="sm" [active]="contentTab === 'vocations'" (click)="contentTab = 'vocations'; vocationsTabOpened = true" />
+  </nav>
+  @if (vocationsTabOpened) {
+    <div [hidden]="contentTab !== 'vocations'"><irpw-vocations [catalogMode]="true" /></div>
+  }
   @if (contentTab === 'npcs' || npcTabOpened) {
     <div [hidden]="contentTab !== 'npcs'"><irpw-npc-catalog></irpw-npc-catalog></div>
   }
@@ -61,7 +67,7 @@
     </p>
   }
   @if (importPlan; as plan) {
-    <section class="import-preview" aria-label="Revisar importação">
+    <section class="import-preview entity-properties-panel" aria-label="Revisar importação">
       <div>
         <h3>Prévia da importação</h3>
         <p>
@@ -86,13 +92,13 @@
         </select></label
       >
       <div class="actions">
-        <app-button
+        <app-button nativeType="button"
           size="xs"
           buttonType="secondary"
           label="Cancelar"
           (click)="importPlan = null"
         ></app-button
-        ><app-button
+        ><app-button nativeType="button"
           size="xs"
           buttonType="primary"
           label="Aplicar importação"
@@ -192,21 +198,26 @@
     <main class="editor-panel entity-properties-panel">
       @if (selectedItem; as item) {
         <div class="editor-header">
-          <button type="button" class="back-link" (click)="selectedItem = null">
+          <button type="button" class="back-link" (click)="returnToCatalog()">
             <i class="fa-solid fa-arrow-left"></i> Catálogo
           </button>
           <div>
             <h2>{{ item.name || "Novo item" }}</h2>
+            <p class="muted" role="status">{{ itemSavePending ? 'Salvando…' : !item.id ? 'Item ainda não salvo' : '' }}</p>
           </div>
           <div class="actions">
-            <app-button
+            <button type="button" class="preview-toggle" [attr.aria-expanded]="previewOpen" (click)="previewOpen = !previewOpen">
+              <i class="fa-solid fa-eye" aria-hidden="true"></i>
+              {{ previewOpen ? 'Ocultar prévia' : 'Ver prévia' }}
+            </button>
+            <app-button nativeType="button"
               size="xs"
               buttonType="secondary"
               label="Duplicar"
               (click)="duplicate()"
               [disabled]="!item.id"
             ></app-button
-            ><app-button
+            ><app-button nativeType="button"
               size="xs"
               buttonType="primary"
               label="Salvar item"
@@ -215,11 +226,11 @@
             ></app-button>
           </div>
         </div>
-        <nav class="editor-tabs" aria-label="Seções do editor"><app-nav-button label="Base" icon="fa-solid fa-sliders" size="sm" [active]="editorSection === 'general'" (click)="editorSection = 'general'"></app-nav-button>
+        <nav class="editor-tabs atlas-entity-tabs scrollbar-dark" aria-label="Seções do editor"><app-nav-button label="Base" icon="fa-solid fa-sliders" size="sm" [active]="editorSection === 'general'" (click)="editorSection = 'general'"></app-nav-button>
 <app-nav-button label="Efeitos" icon="fa-solid fa-wand-magic-sparkles" size="sm" [active]="editorSection === 'rules'" (click)="editorSection = 'rules'"></app-nav-button>
 <app-nav-button label="Aparência" icon="fa-solid fa-palette" size="sm" [active]="editorSection === 'appearance'" (click)="editorSection = 'appearance'"></app-nav-button>
 <app-nav-button label="Equipamento" icon="fa-solid fa-shield-halved" size="sm" [active]="editorSection === 'equipment'" (click)="editorSection = 'equipment'"></app-nav-button></nav>
-        <div class="editor-layout">
+        <div class="editor-layout" [class.editor-layout--with-preview]="previewOpen">
           <div class="editor-fields">
             <section
               class="section-card"
@@ -483,7 +494,7 @@
                 Arquivar oculta o item do catálogo ativo e preserva as posses
                 dos personagens.
               </p>
-              <app-button
+              <app-button nativeType="button"
                 size="xs"
                 buttonType="secondary"
                 label="Arquivar"
@@ -492,8 +503,9 @@
               ></app-button>
             </details>
           </div>
-          <aside class="preview-panel" aria-label="Prévia do item">
-            <p class="eyebrow">PRÉVIA NO INVENTÁRIO</p>
+          @if (previewOpen) {
+          <aside class="preview-panel entity-properties-panel" aria-label="Prévia do item">
+            <h4 class="preview-label">Prévia no inventário</h4>
             <div class="preview-icon" [style.background-color]="item.definition.backgroundColor || null" [style.border-left-color]="item.definition.color || null">
               @if ((item.definition.imageReference | assetUrl); as imageUrl) {
                 <img [src]="imageUrl" alt="Prévia da imagem do item" />
@@ -535,6 +547,7 @@
               </div>
             </dl>
           </aside>
+          }
         </div>
       } @else {
         <div class="empty editor-empty">
@@ -544,7 +557,7 @@
             Selecione um item para editar ou crie uma definição para usar nas
             fichas.
           </p>
-          <app-button
+          <app-button nativeType="button"
             label="Criar item"
             icon="fa-plus"
             size="xs"

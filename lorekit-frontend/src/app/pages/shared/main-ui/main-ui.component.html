@@ -70,9 +70,6 @@
           <app-nav-button [label]="'Fichas de Personagem'" buttonType="pink" [showLabel]="false" [icon]="'fa-solid fa-address-card'" size="xl" [fullWidth]="true" [direction]="'right'"
             [active]="layout.activeSidebarSection === 'character-sheet'"
             (click)="tabManager.setActiveSidebarSection('character-sheet')"></app-nav-button>
-          <app-nav-button [label]="'Vocações'" buttonType="pink" [showLabel]="false" [icon]="'fa-solid fa-hat-wizard'" size="xl" [fullWidth]="true" [direction]="'right'"
-            [active]="layout.activeSidebarSection === 'vocations'"
-            (click)="tabManager.setActiveSidebarSection('vocations')"></app-nav-button>
           <app-nav-button [label]="'Gerenciador de Conteúdo'" buttonType="pink" [showLabel]="false" [icon]="'fa-solid fa-box-open'" size="xl" [fullWidth]="true" [direction]="'right'"
             [active]="isCurrentView(layout, 'content-manager')"
             (click)="tabManager.setActiveSidebarSection('content-manager')"></app-nav-button>

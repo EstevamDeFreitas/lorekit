@@ -1,3 +1,4 @@
+import { EntityAtlasBackgroundComponent } from '../../../components/entity-atlas-background/entity-atlas-background.component';
 ﻿import { buildRollPreview, buildRollFormula, executeRoll, parseRollFormula, parseConditionImpact, getRollStatus, normalizeRollInteger, signedValue, type RollModifier, type RollPreview, type RollResult, type RollStatus, type ConditionImpact as ParsedConditionImpact } from '@lorekit/ironpaw';
 import { HexColorPickerComponent } from '../../../components/hex-color-picker/hex-color-picker.component';
 import { IconSelectorComponent } from '../../../components/icon-selector/icon-selector.component';
@@ -27,7 +28,7 @@ import { IrpwCharacterSheetService } from '../../../services/irpw-character-shee
 import { IrpwItemCatalogService } from '../../../services/irpw-item-catalog.service';
 import { WorldService } from '../../../services/world.service';
 import { WorldStateService } from '../../../services/world-state.service';
-import { getPersonalizationValue, getTextColorStyle, getTextClass } from '../../../models/personalization.model';
+import { getPersonalizationValue, getTextColorStyle } from '../../../models/personalization.model';
 import { ATTRIBUTE_GROUP_SKILLS, ATTRIBUTE_GROUP_LABEL, ATTRIBUTE_GROUP_ICON, SKILL, SKILL_LABEL, AttributeGroupCode, SkillCode } from '../../../models/irpw-attributes-skills.model';
 import { ComboBoxComponent } from '../../../components/combo-box/combo-box.component';
 import { getImageByUsageKey } from '../../../models/image.model';
@@ -142,7 +143,7 @@ interface ResourceValueState {
 
 @Component({
   selector: 'irpw-character-sheet',
-  imports: [HexColorPickerComponent, IconSelectorComponent, IconButtonComponent, EntityHistoryContextDirective, HistoryFieldDirective, CommonModule, NgClass, FormsModule, OverlayModule, EditorComponent, ComboBoxComponent, NavButtonComponent, AssetUrlPipe, IrpwInventoryComponent, IrpwAbilityMechanicsComponent],
+  imports: [EntityAtlasBackgroundComponent, HexColorPickerComponent, IconSelectorComponent, IconButtonComponent, EntityHistoryContextDirective, HistoryFieldDirective, CommonModule, NgClass, FormsModule, OverlayModule, EditorComponent, ComboBoxComponent, NavButtonComponent, AssetUrlPipe, IrpwInventoryComponent, IrpwAbilityMechanicsComponent],
   templateUrl: './irpw-character-sheet.component.html',
   styleUrl: './irpw-character-sheet.component.css',
 })
@@ -340,8 +341,11 @@ export class IrpwCharacterSheetComponent implements OnInit {
   get temporaryResistanceSegments(): number[] { return Array.from({ length: this.defensepointsData.temporaryPoints ?? 0 }, (_, i) => i + 1); }
 
   public getPersonalizationValue = getPersonalizationValue;
+
+  protected get characterAtlasColor(): string | undefined {
+    return this.selectedCharacter ? getPersonalizationValue(this.selectedCharacter, 'color') || undefined : undefined;
+  }
   public getTextColorStyle = getTextColorStyle;
-  public getTextClass = getTextClass;
   public getImageByUsageKey = getImageByUsageKey;
 
   isRollPanelOpen = false;

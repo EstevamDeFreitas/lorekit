@@ -217,3 +217,30 @@
 .vocation-editor-layout { display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); gap:1.5rem; }
 .vocation-editor-layout .config-section + .config-section { margin:0; padding:0 0 0 1.5rem; border-top:0; border-left:1px solid rgb(161 161 170 / 18%); }
 @container (max-width:700px) { .vocation-editor-layout { grid-template-columns:minmax(0,1fr); } .vocation-editor-layout .config-section + .config-section { border-left:0; padding:1.25rem 0 0; border-top:1px solid rgb(161 161 170 / 18%); } }
+
+.vocation-library { container-type: inline-size; }
+.vocation-library .vocation-catalog-panel { width: auto; height: auto; position: static; }
+.vocation-library .vocation-catalog { width: min(30%, 18rem); }
+.vocation-library .vocation-editor { padding: 0; }
+.vocation-editor-panel { min-width: 0; }
+.vocation-back { display: none; }
+
+.vocation-library .vocation-catalog button[aria-current="true"] {
+  background: color-mix(in srgb, var(--action-primary-bg) 12%, transparent);
+  border-radius: .5rem;
+}
+
+@container (max-width: 700px) {
+  .vocation-library .vocation-workspace { display: block; }
+  .vocation-library .vocation-catalog { width: 100%; }
+  .vocation-library--editing .vocation-catalog,
+  .vocation-library:not(.vocation-library--editing) .vocation-editor { display: none; }
+  .vocation-back {
+    display: block;
+    align-self: start;
+    margin-bottom: .5rem;
+    padding: .4rem .65rem;
+    color: var(--action-focus);
+    cursor: pointer;
+  }
+}

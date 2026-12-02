@@ -1,9 +1,9 @@
 
-    <div [historyEntity]="{ table: 'IRPWVocation', id: selectedVocationId }" [historyModel]="currentVocation" (historyRestored)="restoreVocationHistory()" class="vocation-page flex flex-col relative" [style.--entity-glass-color]="currentVocation ? (getPersonalizationValue(currentVocation, 'color') || '#a1a1aa') : '#a1a1aa'">
-      <div class="flex flex-row gap-4 relative">
+    <div [historyEntity]="{ table: 'IRPWVocation', id: selectedVocationId }" [historyModel]="currentVocation" (historyRestored)="restoreVocationHistory()" class="vocation-page flex flex-col relative" [class.vocation-library]="catalogMode()" [class.vocation-library--editing]="mobileEditorOpen && !!currentVocation" [style.--entity-glass-color]="currentVocation ? (getPersonalizationValue(currentVocation, 'color') || '#a1a1aa') : '#a1a1aa'">
+      <div class="vocation-workspace flex flex-row gap-4 relative">
         @if (!vocationIdInput()) {
-          <div class="transition-all duration-300 overflow-clip shrink-0" [ngClass]="showSidebar ? 'w-80' : 'w-0'">
-            <div class="w-80 entity-properties-panel bg-zinc-925 p-3 sticky top-0 h-[calc(100vh-2.5rem)] overflow-y-auto scrollbar-dark border-r border-zinc-800">
+          <div class="vocation-catalog transition-all duration-300 overflow-clip shrink-0" [ngClass]="showSidebar ? 'w-80' : 'w-0'">
+            <div class="vocation-catalog-panel w-80 entity-properties-panel bg-zinc-925 p-3 sticky top-0 h-[calc(100vh-2.5rem)] overflow-y-auto scrollbar-dark border-r border-zinc-800">
               <div class="flex items-center justify-between gap-2 mb-4">
                 <h2 class="text-base">Vocações</h2>
                 <app-icon-button
@@ -30,8 +30,8 @@
                   <button
                     type="button"
                     class="cursor-pointer whitespace-nowrap overflow-hidden overflow-ellipsis flex flex-row hover:font-bold items-center gap-2 text-left"
-                    [ngClass]="selectedVocationId === vocation.id ? 'text-yellow-300' : 'text-zinc-400'"
-                    [ngStyle]="{'color': getTextColorStyle(getPersonalizationValue(vocation, 'color'))}"
+                    [attr.aria-current]="selectedVocationId === vocation.id ? 'true' : null"
+                    [style.color]="selectedVocationId === vocation.id ? 'var(--action-focus)' : getTextColorStyle(getPersonalizationValue(vocation, 'color'))"
                     (click)="selectVocation(vocation.id)">
                     <div class="flex flex-row items-center">
                       <i class="fa-solid" [ngClass]="getPersonalizationValue(vocation, 'icon') || 'fa-hat-wizard'"></i>
@@ -47,16 +47,23 @@
             </div>
           </div>
 
+          @if (!catalogMode()) {
           <small
             class="border fixed z-10 rounded-2xl transition-all duration-300 border-zinc-700 bg-zinc-900 px-1 py-0.25 top-12 hover:bg-zinc-800 hover:cursor-pointer"
             [ngClass]="showSidebar ? 'start-92' : 'start-12'"
             (click)="showSidebar = !showSidebar">
             <i class="fa-solid text-zinc-400" [ngClass]="showSidebar ? 'fa-angles-left' : 'fa-angles-right'"></i>
           </small>
+          }
         }
 
-        <div class="flex-1 min-h-[60vh] p-4 flex flex-col">
+        <div class="vocation-editor flex-1 min-w-0 min-h-[60vh] p-4 flex flex-col">
           @if (currentVocation) {
+            @if (catalogMode()) {
+              <button type="button" class="vocation-back" (click)="mobileEditorOpen = false">
+                <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Vocações
+              </button>
+            }
             <div class="config-header entity-properties-panel">
               <div>
                 <h1 class="text-lg">{{ currentVocation.name || 'Nova vocação' }}</h1>
@@ -73,7 +80,7 @@
               </div>
             </div>
 
-            <nav class="config-tabs" aria-label="Seções da vocação"><app-nav-button label="Base" icon="fa-solid fa-sliders" size="sm" [active]="editorTab() === 'base'" (click)="editorTab.set('base')"></app-nav-button><app-nav-button label="Atributos e perícias" icon="fa-solid fa-dice-d10" size="sm" [active]="editorTab() === 'attributes'" (click)="editorTab.set('attributes')"></app-nav-button><app-nav-button [label]="'Repertório (' + habilitiesData.length + ')'" icon="fa-solid fa-book-open" size="sm" [active]="editorTab() === 'repertoire'" (click)="editorTab.set('repertoire')"></app-nav-button></nav><div class="config-content entity-properties-panel">
+            <div class="vocation-editor-panel entity-properties-panel"><nav class="config-tabs atlas-entity-tabs scrollbar-dark" aria-label="Seções da vocação"><app-nav-button label="Base" icon="fa-solid fa-sliders" size="sm" [active]="editorTab() === 'base'" (click)="editorTab.set('base')"></app-nav-button><app-nav-button label="Atributos e perícias" icon="fa-solid fa-dice-d10" size="sm" [active]="editorTab() === 'attributes'" (click)="editorTab.set('attributes')"></app-nav-button><app-nav-button [label]="'Repertório (' + habilitiesData.length + ')'" icon="fa-solid fa-book-open" size="sm" [active]="editorTab() === 'repertoire'" (click)="editorTab.set('repertoire')"></app-nav-button></nav><div class="config-content">
 @if (editorTab() === 'base') { <div class="vocation-editor-layout">
               <div class="config-section">
                 <div class="grid grid-cols-2 gap-3">
@@ -179,7 +186,7 @@
         </div>
       </section> }
 @if (editorTab() === 'repertoire') { <div><irpw-repertoire-editor [historyRead]="readHabilitiesHistory" [abilities]="habilitiesData" (changed)="updateRepertoire($event)"></irpw-repertoire-editor></div> }
-</div>
+</div></div>
           } @else {
             <div class="h-full rounded-md flex items-center justify-center text-zinc-500">
               Selecione uma vocação para editar

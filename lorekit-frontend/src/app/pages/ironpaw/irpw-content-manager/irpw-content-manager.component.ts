@@ -1,3 +1,5 @@
+import { EntityAtlasBackgroundComponent } from '../../../components/entity-atlas-background/entity-atlas-background.component';
+import { IrpwVocationsComponent } from '../irpw-vocations/irpw-vocations.component';
 import { NavButtonComponent } from '../../../components/nav-button/nav-button.component';
 import { IrpwNpcCatalogComponent } from '../irpw-npc-catalog/irpw-npc-catalog.component';
 import { IrpwCurrenciesComponent } from '../irpw-currencies/irpw-currencies.component';
@@ -49,6 +51,8 @@ import { SKILL, SKILL_LABEL } from '../../../models/irpw-attributes-skills.model
 @Component({
   selector: 'irpw-content-manager',
   imports: [
+    EntityAtlasBackgroundComponent,
+    IrpwVocationsComponent,
     IrpwNpcCatalogComponent,
     FormsModule,
     NavButtonComponent,
@@ -68,8 +72,16 @@ import { SKILL, SKILL_LABEL } from '../../../models/irpw-attributes-skills.model
 })
 export class IrpwContentManagerComponent implements OnInit, OnDestroy {
   private readonly cdr = inject(ChangeDetectorRef);
-  contentTab: 'items' | 'money' | 'npcs' = 'items';
+  contentTab: 'items' | 'money' | 'npcs' | 'vocations' = 'items';
   npcTabOpened = false;
+  vocationsTabOpened = false;
+  previewOpen = false;
+
+  returnToCatalog(): void {
+    this.flushAutoSave();
+    this.selectedItem = null;
+    this.previewOpen = false;
+  }
   editorSection: 'general' | 'appearance' | 'equipment' | 'rules' = 'general';
   readonly categoryOptions = IRPW_ITEM_CATEGORIES.map((value) => ({
     value,
@@ -113,6 +125,9 @@ export class IrpwContentManagerComponent implements OnInit, OnDestroy {
   importPlan: IrpwItemImportPlan | null = null;
   importChoice: 'keep' | 'update' | 'copy' = 'update';
   private autoSaveTimer: ReturnType<typeof setTimeout> | null = null;
+  protected get itemSavePending(): boolean {
+    return this.autoSaveTimer !== null;
+  }
   ngOnDestroy(): void {
     this.flushAutoSave();
   }
@@ -138,6 +153,7 @@ export class IrpwContentManagerComponent implements OnInit, OnDestroy {
     );
   }
   selectItem(item: IrpwCatalogItem): void {
+    this.previewOpen = false;
     this.flushAutoSave();
     this.selectedItem = {
       ...item,
@@ -146,6 +162,7 @@ export class IrpwContentManagerComponent implements OnInit, OnDestroy {
     this.notice = '';
   }
   newItem(): void {
+    this.previewOpen = false;
     this.flushAutoSave();
     this.editorSection = 'general';
     this.selectedItem = this.catalog.createDraft();
@@ -179,6 +196,7 @@ export class IrpwContentManagerComponent implements OnInit, OnDestroy {
         error instanceof Error
           ? error.message
           : 'Não foi possível salvar o item.';
+      this.cdr.markForCheck();
     }
   }
   duplicate(): void {

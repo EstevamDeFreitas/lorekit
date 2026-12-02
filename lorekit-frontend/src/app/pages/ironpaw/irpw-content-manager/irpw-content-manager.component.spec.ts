@@ -46,9 +46,10 @@ describe('Ironpaw content manager UI', () => {
     expect(
       fixture.nativeElement.querySelector('app-icon-selector'),
     ).toBeTruthy();
-    expect(
-      fixture.nativeElement.querySelector('.preview-panel').textContent,
-    ).toContain('Espada');
+    expect(fixture.nativeElement.querySelector('.preview-panel')).toBeNull();
+    fixture.nativeElement.querySelector('.preview-toggle').click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.preview-panel').textContent).toContain('Espada');
     expect(
       fixture.nativeElement
         .querySelector('.manager-grid')
