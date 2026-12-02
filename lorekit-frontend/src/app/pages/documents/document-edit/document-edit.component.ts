@@ -62,7 +62,7 @@ import { AssetUrlPipe } from '../../../pipes/asset-url.pipe';
     <div class="flex flex-col @2xl:flex-row gap-4 mt-3">
       <div class="flex flex-col flex-1 entity-properties-panel">
         @if (!isLoading) {
-          <app-editor [historyField]="{ column: 'content', label: 'Conteúdo' }" [entityId]="document.id" entityTable="Document" [entityName]="document.title" [document]="document.content || ''" (saveDocument)="saveDocument($event)" class="w-full" style="--tiptap-toolbar-sticky-top: 5rem"></app-editor>
+          <app-editor [historyField]="{ column: 'content', label: 'Conteúdo' }" [entityId]="document.id" entityTable="Document" [entityName]="document.title" [document]="document.content || ''" (saveDocument)="saveDocument($event)" class="w-full editor-in-page-flow"></app-editor>
         }
       </div>
     </div>

@@ -79,8 +79,7 @@
                 entityTable="World"
                 [entityName]="currentWorld.name"
                 [document]="currentWorld.description || ''"
-                (saveDocument)="onDocumentSave($event)"
-                style="--tiptap-toolbar-sticky-top: 5rem">
+                (saveDocument)="onDocumentSave($event)" class="editor-in-page-flow">
               </app-editor>
             </div>
           }

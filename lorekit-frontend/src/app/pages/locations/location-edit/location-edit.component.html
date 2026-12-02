@@ -54,7 +54,7 @@
               @switch (currentTab) {
                 @case ('details') {
                   <div class="w-full ">
-                    <app-editor [historyField]="{ column: 'description', label: 'Descrição' }" [entityId]="location.id" docTitle="Descrição" entityTable="Location" [entityName]="location.name" [document]="location.description || ''" (saveDocument)="onDocumentSave($event)" class="w-full" style="--tiptap-toolbar-sticky-top: 5rem"></app-editor>
+                    <app-editor [historyField]="{ column: 'description', label: 'Descrição' }" [entityId]="location.id" docTitle="Descrição" entityTable="Location" [entityName]="location.name" [document]="location.description || ''" (saveDocument)="onDocumentSave($event)" class="w-full editor-in-page-flow"></app-editor>
                   </div>
                 }
                 <!-- @case ('localities') {

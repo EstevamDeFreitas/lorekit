@@ -56,12 +56,12 @@
               @switch (currentTab) {
                 <!-- @case ('properties') {
                   <div class="w-full">
-                    <app-editor [historyField]="{ column: 'properties', label: 'Propriedades' }" [entityId]="object.id" docTitle="Propriedades" entityTable="Object" [entityName]="object.name" [document]="object.properties || ''" (saveDocument)="onEditorSave($event, 'properties')" class="w-full" style="--tiptap-toolbar-sticky-top: 5rem"></app-editor>
+                    <app-editor [historyField]="{ column: 'properties', label: 'Propriedades' }" [entityId]="object.id" docTitle="Propriedades" entityTable="Object" [entityName]="object.name" [document]="object.properties || ''" (saveDocument)="onEditorSave($event, 'properties')" class="w-full editor-in-page-flow"></app-editor>
                   </div>
                 } -->
                 @case ('history') {
                   <div class="w-full">
-                    <app-editor [historyField]="{ column: 'history', label: 'História' }" [entityId]="object.id + '_history'" docTitle="História" entityTable="Object" [entityName]="object.name" [document]="object.history || ''" (saveDocument)="onEditorSave($event, 'history')" class="w-full" style="--tiptap-toolbar-sticky-top: 5rem"></app-editor>
+                    <app-editor [historyField]="{ column: 'history', label: 'História' }" [entityId]="object.id + '_history'" docTitle="História" entityTable="Object" [entityName]="object.name" [document]="object.history || ''" (saveDocument)="onEditorSave($event, 'history')" class="w-full editor-in-page-flow"></app-editor>
                   </div>
                 }
                 @default {

@@ -56,7 +56,7 @@
               @switch (currentTab) {
                 @case ('description') {
                   <div class="w-full ">
-                    <app-editor [historyField]="{ column: 'description', label: 'Descrição' }" [entityId]="organization.id" docTitle="Descrição" entityTable="Organization" [entityName]="organization.name" [document]="organization.description || ''" (saveDocument)="onEditorSave($event, 'description')" class="w-full" style="--tiptap-toolbar-sticky-top: 5rem"></app-editor>
+                    <app-editor [historyField]="{ column: 'description', label: 'Descrição' }" [entityId]="organization.id" docTitle="Descrição" entityTable="Organization" [entityName]="organization.name" [document]="organization.description || ''" (saveDocument)="onEditorSave($event, 'description')" class="w-full editor-in-page-flow"></app-editor>
                   </div>
                 }
                 @default {

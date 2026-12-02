@@ -69,7 +69,7 @@
             }
             @case ('backstory') {
               <div class="w-full">
-                <app-editor [historyField]="{ column: 'background', label: 'História' }" [entityId]="character.id" docTitle="Backstory" entityTable="Character" [entityName]="character.name" [document]="character.background || ''" (saveDocument)="onEditorSave($event, 'background')" class="w-full" style="--tiptap-toolbar-sticky-top: 5rem"></app-editor>
+                <app-editor [historyField]="{ column: 'background', label: 'História' }" [entityId]="character.id" docTitle="Backstory" entityTable="Character" [entityName]="character.name" [document]="character.background || ''" (saveDocument)="onEditorSave($event, 'background')" class="w-full editor-in-page-flow"></app-editor>
               </div>
             }
           }
