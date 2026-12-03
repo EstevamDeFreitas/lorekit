@@ -24,6 +24,7 @@
         <div class="flex flex-row flex-wrap gap-2 ms-auto">
           <!-- <app-entity-transfer-button [entityId]="specie.id" [entityTable]="'Species'" [size]="'xl'"></app-entity-transfer-button> -->
           <app-ui-field-config-button
+            (layoutChanged)="refreshFieldLayout()"
             [entityTable]="'Species'"
             [entityId]="specie.id"
             [parentEntityTable]="selectedWorldId ? 'World' : null"

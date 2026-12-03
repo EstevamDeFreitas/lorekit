@@ -23,6 +23,7 @@
         <input [historyField]="{ column: 'name', label: 'Nome' }" type="text" (blur)="saveObject()" class="min-w-0 flex-5 text-2xl font-bold bg-transparent border-0 focus:ring-0 focus:outline-0" [(ngModel)]="object.name" />
         <div class="flex flex-row flex-wrap gap-2 ms-auto">
           <app-ui-field-config-button
+            (layoutChanged)="refreshFieldLayout()"
             [entityTable]="'Object'"
             [entityId]="object.id"
             [parentEntityTable]="selectedWorldId ? 'World' : null"

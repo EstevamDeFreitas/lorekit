@@ -58,13 +58,17 @@ export class EntityConfiguredFieldsComponent {
   dynamicValuesByFieldId: Record<string, DynamicFieldValue> = {};
   entityOptionsByFieldId: Record<string, { value: string; label: string }[]> = {};
   private stateKey = '';
+  private currentLayout?: UiConfigPayload;
 
   ngDoCheck(): void {
     const nextKey = `${this.entityTable()}:${this.entity().id}`;
     if (nextKey !== this.stateKey) {
       this.stateKey = nextKey;
       this.loadState();
+    } else if (this.currentLayout !== this.layout()) {
+      this.loadFieldDefinitions();
     }
+    this.currentLayout = this.layout();
   }
 
   visibleItems(): UiFieldLayoutItem[] {
@@ -160,7 +164,7 @@ export class EntityConfiguredFieldsComponent {
     return Object.values(this.catalogByToken).some(item => item.source === 'schema' && item.key === key);
   }
 
-  private loadState(): void {
+  private loadFieldDefinitions(): void {
     const table = this.entityTable();
     this.catalogByToken = Object.fromEntries(this.configs.getCatalog(table).map(item => [item.token, item]));
     this.dynamicTemplatesById = Object.fromEntries(this.dynamicFields.getDynamicFields(table).map(field => [field.id, field]));
@@ -168,6 +172,11 @@ export class EntityConfiguredFieldsComponent {
     Object.values(this.dynamicTemplatesById).forEach(field => {
       if (field.fieldType === 'entity' && field.targetEntityTable) this.entityOptionsByFieldId[field.id] = this.configs.getEntityItemsForTable(field.targetEntityTable);
     });
+  }
+
+  private loadState(): void {
+    this.loadFieldDefinitions();
+    const table = this.entityTable();
     this.dynamicValuesByFieldId = {};
     if (!this.entity().id) return;
     this.dynamicFields.getEntityDynamicFieldsValues(table, this.entity().id).forEach(value => {

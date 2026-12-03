@@ -46,55 +46,39 @@ export class UiFieldConfigService {
   }
 
   getResolvedConfig(entityTable: string, entityId: string | null): UiConfigPayload {
+    const entity = entityId ? this.getEntityLayoutConfig(entityTable, entityId) : undefined;
+    return entity ? this.resolveLayoutRow(entityTable, entity) : this.getInheritedLayout(entityTable, entityId);
+  }
+
+  getEntityLayoutConfig(entityTable: string, entityId: string): UiFieldConfig | undefined {
+    return this.getRowsForEntityTable(entityTable).find(row => row.entityId === entityId);
+  }
+
+  getInheritedLayout(entityTable: string, entityId: string | null): UiConfigPayload {
+    return this.resolveLayoutRow(entityTable, this.getInheritedLayoutConfig(entityTable, entityId));
+  }
+
+  getInheritedLayoutConfig(entityTable: string, entityId: string | null): UiFieldConfig | undefined {
     const rows = this.getRowsForEntityTable(entityTable);
-    const entityRow = entityId
-      ? rows.find((row) => row.entityId === entityId)
-      : undefined;
+    const parents = entityId ? this.getParentRelationships(entityTable, entityId) : [];
+    const parentRow = rows.find(row => parents.some(parent => (
+      parent.parentTable === row.parentEntityTable && parent.parentId === row.parentEntityId
+    )));
+    const globalRow = rows.find(row => !row.entityId && !row.parentEntityTable && !row.parentEntityId);
+    return parentRow ?? globalRow;
+  }
 
-    if (entityRow) {
-      if (entityRow.templateId) {
-        const tpl = this.getTemplates(entityTable).find((t) => t.id === entityRow.templateId);
-        if (tpl) return this.parseTemplateConfig(tpl);
-      }
-      return this.parseConfigOrDefault(entityTable, entityRow.uiConfig);
-    }
+  getParentLayout(entityTable: string, parentEntityTable: string, parentEntityId: string): UiConfigPayload {
+    const row = this.findExistingByScope(this.buildScopeRow({
+      entityTable, scopeMode: 'parent', parentEntityTable, parentEntityId,
+    }));
+    return row ? this.resolveLayoutRow(entityTable, row) : this.getInheritedLayout(entityTable, null);
+  }
 
-    if (entityId) {
-      const parents = this.getParentRelationships(entityTable, entityId);
-      const parentRow = rows.find((row) => {
-        if (!row.parentEntityTable || !row.parentEntityId) {
-          return false;
-        }
-        return parents.some((parent) => (
-          parent.parentTable === row.parentEntityTable &&
-          parent.parentId === row.parentEntityId
-        ));
-      });
-
-      if (parentRow) {
-        if (parentRow.templateId) {
-          const tpl = this.getTemplates(entityTable).find((t) => t.id === parentRow.templateId);
-          if (tpl) return this.parseTemplateConfig(tpl);
-        }
-        return this.parseConfigOrDefault(entityTable, parentRow.uiConfig);
-      }
-    }
-
-    const globalRow = rows.find((row) => (
-      !row.entityId &&
-      !row.parentEntityTable &&
-      !row.parentEntityId
-    ));
-
-    if (globalRow) {
-      if (globalRow.templateId) {
-        const tpl = this.getTemplates(entityTable).find((t) => t.id === globalRow.templateId);
-        if (tpl) return this.parseTemplateConfig(tpl);
-      }
-      return this.parseConfigOrDefault(entityTable, globalRow.uiConfig);
-    }
-
-    return getSystemDefaultConfig(entityTable);
+  private resolveLayoutRow(entityTable: string, row?: UiFieldConfig): UiConfigPayload {
+    if (!row) return getSystemDefaultConfig(entityTable);
+    const template = row.templateId && this.getTemplates(entityTable).find(item => item.id === row.templateId);
+    return template ? this.parseTemplateConfig(template) : this.parseConfigOrDefault(entityTable, row.uiConfig);
   }
 
   hasEntityConfig(entityTable: string, entityId: string): boolean {

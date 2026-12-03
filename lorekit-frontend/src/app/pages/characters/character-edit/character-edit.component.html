@@ -30,6 +30,7 @@
       <app-icon-button buttonType="secondary" icon="fa-solid fa-scroll" size="xl" title="Abrir ficha Ironpaw" (click)="openIronpawSheet()"></app-icon-button>
       <!-- <app-entity-transfer-button [entityId]="character.id" [entityTable]="'Character'" [size]="'xl'"></app-entity-transfer-button> -->
       <app-ui-field-config-button
+        (layoutChanged)="refreshFieldLayout()"
         [entityTable]="'Character'"
         [entityId]="character.id"
         [parentEntityTable]="selectedWorldId ? 'World' : null"

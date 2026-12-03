@@ -57,6 +57,11 @@ export class LocationEditComponent implements OnInit {
   fieldLayout: UiConfigPayload = getSystemDefaultConfig('Location');
   readonly layoutTabStateId = layoutTabStateId;
   activeLayoutTabId = () => activeLayoutTabId(this.currentTab, this.fieldLayout);
+
+  refreshFieldLayout(): void {
+    this.fieldLayout = this.uiFieldConfigService.getResolvedConfig('Location', this.locationId());
+    this.currentTab = resolveEntityTab(this.currentTab, this.fieldLayout, ['details']);
+  }
   locationListComponent: any = null;
 
   protected readonly isRouteComponent = computed(() => {
@@ -113,8 +118,7 @@ export class LocationEditComponent implements OnInit {
 
   getLocation(){
     this.location = this.locationService.getLocationById(this.locationId());
-    this.fieldLayout = this.uiFieldConfigService.getResolvedConfig('Location', this.locationId());
-    this.currentTab = resolveEntityTab(this.currentTab, this.fieldLayout, ['details']);
+    this.refreshFieldLayout();
     this.selectedCategoryId = this.location.LocationCategory ? this.location.LocationCategory.id : '';
     this.selectedParentLocationId = this.location.ParentLocation ? this.location.ParentLocation.id : undefined;
     this.selectedWorldId = this.location.ParentWorld ? this.location.ParentWorld.id : undefined;

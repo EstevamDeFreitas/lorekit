@@ -59,6 +59,11 @@ export class OrganizationEditComponent implements OnInit{
   readonly layoutTabStateId = layoutTabStateId;
   activeLayoutTabId = () => activeLayoutTabId(this.currentTab, this.fieldLayout);
 
+  refreshFieldLayout(): void {
+    this.fieldLayout = this.uiFieldConfigService.getResolvedConfig('Organization', this.organizationId());
+    this.currentTab = resolveEntityTab(this.currentTab, this.fieldLayout, ['description']);
+  }
+
   isInDialog = computed(() => !!this.dialogref);
 
   protected readonly isRouteComponent = computed(() => {
@@ -113,8 +118,7 @@ export class OrganizationEditComponent implements OnInit{
 
   getOrganization(){
     this.organization = this.organizationService.getOrganization(this.organizationId());
-    this.fieldLayout = this.uiFieldConfigService.getResolvedConfig('Organization', this.organizationId());
-    this.currentTab = resolveEntityTab(this.currentTab, this.fieldLayout, ['description']);
+    this.refreshFieldLayout();
 
     this.selectedLocationId = this.organization.ParentLocation ? this.organization.ParentLocation.id : null;
     this.selectedWorldId = this.organization.ParentWorld ? this.organization.ParentWorld.id : null;

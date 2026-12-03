@@ -57,6 +57,11 @@ export class ObjectEditComponent implements OnInit {
   readonly layoutTabStateId = layoutTabStateId;
   activeLayoutTabId = () => activeLayoutTabId(this.currentTab, this.fieldLayout);
 
+  refreshFieldLayout(): void {
+    this.fieldLayout = this.uiFieldConfigService.getResolvedConfig('Object', this.objectId());
+    this.currentTab = resolveEntityTab(this.currentTab, this.fieldLayout, ['history']);
+  }
+
   isInDialog = computed(() => !!this.dialogref);
 
   protected readonly isRouteComponent = computed(() => {
@@ -111,8 +116,7 @@ export class ObjectEditComponent implements OnInit {
 
   getObject() {
     this.object = this.objectService.getObject(this.objectId());
-    this.fieldLayout = this.uiFieldConfigService.getResolvedConfig('Object', this.objectId());
-    this.currentTab = resolveEntityTab(this.currentTab, this.fieldLayout, ['history']);
+    this.refreshFieldLayout();
 
     this.selectedLocationId = this.object.ParentLocation ? this.object.ParentLocation.id : null;
     this.selectedWorldId = this.object.ParentWorld ? this.object.ParentWorld.id : null;

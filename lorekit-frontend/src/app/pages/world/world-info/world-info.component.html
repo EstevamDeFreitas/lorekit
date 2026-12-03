@@ -34,6 +34,7 @@
     </label>
     <div class="world-info-actions">
       <app-ui-field-config-button
+        (layoutChanged)="refreshFieldLayout()"
         [entityTable]="'World'"
         [entityId]="currentWorld.id"
         [backRoute]="'/app/world/info/' + currentWorld.id">

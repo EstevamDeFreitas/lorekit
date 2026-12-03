@@ -59,6 +59,11 @@ export class CharacterEditComponent implements OnInit {
   readonly layoutTabStateId = layoutTabStateId;
   activeLayoutTabId(): string { return activeLayoutTabId(this.currentTab, this.fieldLayout); }
 
+  refreshFieldLayout(): void {
+    this.fieldLayout = this.uiFieldConfigService.getResolvedConfig('Character', this.character.id);
+    this.currentTab = resolveEntityTab(this.currentTab, this.fieldLayout, ['backstory']);
+  }
+
   isInDialog = computed(() => !!this.dialogref);
 
   protected readonly isRouteComponent = computed(() => {
@@ -119,8 +124,7 @@ export class CharacterEditComponent implements OnInit {
 
   getCharacter(){
     this.character = this.characterService.getCharacter(this.characterId());
-    this.fieldLayout = this.uiFieldConfigService.getResolvedConfig('Character', this.character.id);
-    this.currentTab = resolveEntityTab(this.currentTab, this.fieldLayout, ['backstory']);
+    this.refreshFieldLayout();
 
     this.selectedSpecieId = this.character.ParentSpecies ? this.character.ParentSpecies.id : null;
     this.selectedWorldId = this.character.ParentWorld ? this.character.ParentWorld.id : null;

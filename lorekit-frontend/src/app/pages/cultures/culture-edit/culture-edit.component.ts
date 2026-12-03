@@ -55,6 +55,11 @@ export class CultureEditComponent {
   readonly layoutTabStateId = layoutTabStateId;
   activeLayoutTabId(): string { return activeLayoutTabId(this.currentTab, this.fieldLayout); }
 
+  refreshFieldLayout(): void {
+    this.fieldLayout = this.uiFieldConfigService.getResolvedConfig('Culture', this.culture.id);
+    this.currentTab = resolveEntityTab(this.currentTab, this.fieldLayout, ['description']);
+  }
+
   isInDialog = computed(() => !!this.dialogref);
 
   protected readonly isRouteComponent = computed(() => {
@@ -107,8 +112,7 @@ export class CultureEditComponent {
 
   getCulture(){
     this.culture = this.cultureService.getCulture(this.cultureId());
-    this.fieldLayout = this.uiFieldConfigService.getResolvedConfig('Culture', this.culture.id);
-    this.currentTab = resolveEntityTab(this.currentTab, this.fieldLayout, ['description']);
+    this.refreshFieldLayout();
 
     this.selectedLocationId = this.culture.ParentLocation ? this.culture.ParentLocation.id : null;
     this.selectedWorldId = this.culture.ParentWorld ? this.culture.ParentWorld.id : null;

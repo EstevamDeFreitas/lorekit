@@ -13,11 +13,36 @@
         }
       </div>
 
+      @if (entityId && !embeddedMode()) {
+        <section class="rounded-lg border border-zinc-800 bg-zinc-925 p-3" aria-labelledby="entity-layout-source">
+          <h2 id="entity-layout-source" class="text-sm font-semibold text-zinc-100">Layout desta entidade</h2>
+          <p class="mt-1 text-sm text-zinc-400" role="status">Em uso · {{ appliedSourceLabel }}</p>
+          <div class="mt-3 flex flex-wrap items-end gap-3">
+            <app-combo-box
+              class="min-w-0 md:min-w-72"
+              label="Layout a aplicar"
+              [items]="layoutSources"
+              compareProp="value"
+              displayProp="label"
+              [comboValue]="layoutSource"
+              (comboValueChange)="onLayoutSourceChange($event)">
+            </app-combo-box>
+            <app-button label="Aplicar nesta entidade" nativeType="button" size="xs"
+              [disabled]="!canApplyLayout" (click)="applyLayoutToEntity()"></app-button>
+          </div>
+          <p class="mt-2 text-xs text-zinc-400">
+            O layout herdado segue a configuração da entidade pai, quando houver, ou a global do tipo.
+            O exclusivo começa com uma cópia do layout em uso.
+          </p>
+          <p class="text-sm text-zinc-200 empty:hidden" role="status">{{ layoutApplicationMessage }}</p>
+        </section>
+      }
+
       @if (!embeddedMode()) {
       <div class="flex flex-wrap gap-4 items-end bg-zinc-925 p-3 rounded-lg border border-zinc-800">
         <app-combo-box
           class="min-w-0 md:min-w-56"
-          label="Escopo"
+          label="Layout a editar"
           [items]="scopeModeItems"
           compareProp="value"
           displayProp="label"
@@ -45,7 +70,8 @@
             [items]="parentScopeItems"
             compareProp="value"
             displayProp="label"
-            [(comboValue)]="selectedParentScopeKey">
+            [comboValue]="selectedParentScopeKey"
+            (comboValueChange)="onParentScopeChange($event)">
           </app-combo-box>
         }
 
@@ -156,12 +182,12 @@
                   <div class="flex h-9 w-9 items-center justify-center rounded-lg bg-zinc-800 text-yellow-400"><i class="fa-solid fa-bookmark"></i></div>
                   <div>
                     <h2 class="text-sm font-semibold text-zinc-100">Layout selecionado</h2>
-                    <p class="mt-1 text-xs text-zinc-400">Nome e ações deste layout</p>
+                    <p class="mt-1 text-xs text-zinc-400">Salvar o template atualiza as entidades que o utilizam.</p>
                   </div>
                 </div>
                 <app-input label="Nome do layout" [placeholder]="'Ex.: Ficha de combate'" [(value)]="activeTemplateName"></app-input>
                 <div class="mt-3 flex justify-end gap-2">
-                  <app-icon-button title="Salvar layout" icon="fa-solid fa-floppy-disk" buttonType="primary" size="base" (click)="save()"></app-icon-button>
+                  <app-button label="Salvar template" nativeType="button" size="xs" (click)="save()"></app-button>
                   <app-icon-button title="Exportar layout" icon="fa-solid fa-download" buttonType="secondary" size="base" (click)="exportLayout()"></app-icon-button>
                   <app-icon-button title="Excluir layout" icon="fa-solid fa-trash" buttonType="danger" size="base" (click)="deleteActiveTemplate()"></app-icon-button>
                 </div>
@@ -181,15 +207,20 @@
                 <div class="flex h-9 w-9 items-center justify-center rounded-lg bg-zinc-800 text-yellow-400"><i class="fa-solid fa-table-cells-large"></i></div>
                 <div>
                   <h2 class="text-sm font-semibold text-zinc-100">{{ scopeMode === 'global' ? 'Layout global' : 'Layout deste escopo' }}</h2>
-                  <p class="mt-1 text-xs text-zinc-400">Salve, exporte ou crie uma cópia.</p>
+                  <p class="mt-1 text-xs text-zinc-400">{{ scopeMode === 'global' ? 'Usado pelas entidades que herdam o layout global do tipo.' : scopeMode === 'parent' ? 'Compartilhado pelas entidades vinculadas à entidade pai.' : 'A estrutura é exclusiva desta entidade.' }}</p>
                 </div>
               </div>
               <div class="flex items-center justify-end gap-2">
-                <app-icon-button title="Restaurar padrão do sistema" icon="fa-solid fa-rotate-left" buttonType="secondary" size="base" (click)="confirmResetToDefault()"></app-icon-button>
+                @if (canSaveLayout) {
+                  <app-icon-button [title]="scopeMode === 'entity' ? 'Restaurar estrutura herdada' : 'Restaurar padrão do sistema'" icon="fa-solid fa-rotate-left" buttonType="secondary" size="base" (click)="confirmResetToDefault()"></app-icon-button>
+                }
                 <app-icon-button title="Criar layout nomeado" icon="fa-solid fa-bookmark" buttonType="secondary" size="base" (click)="toggleCreateTemplateForm()"></app-icon-button>
                 <app-icon-button title="Exportar layout" icon="fa-solid fa-download" buttonType="secondary" size="base" (click)="exportLayout()"></app-icon-button>
-                <app-icon-button title="Salvar layout" icon="fa-solid fa-floppy-disk" buttonType="primary" size="base" (click)="save()"></app-icon-button>
+                <app-button label="Salvar estrutura" nativeType="button" size="xs" [disabled]="!canSaveLayout" (click)="save()"></app-button>
               </div>
+              @if (!canSaveLayout) {
+                <p class="mt-2 text-xs text-zinc-400">Aplique o layout exclusivo nesta entidade para salvar sua estrutura.</p>
+              }
 
               @if (showCreateTemplateForm) {
                 <div class="mt-3 flex items-end gap-2 rounded-lg border border-zinc-700 bg-zinc-950/60 p-3">

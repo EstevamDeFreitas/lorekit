@@ -56,6 +56,11 @@ export class SpecieEditComponent implements OnInit {
   readonly layoutTabStateId = layoutTabStateId;
   activeLayoutTabId(): string { return activeLayoutTabId(this.currentTab, this.fieldLayout); }
 
+  refreshFieldLayout(): void {
+    this.fieldLayout = this.uiFieldConfigService.getResolvedConfig('Species', this.specie.id);
+    this.currentTab = resolveEntityTab(this.currentTab, this.fieldLayout, ['details', 'subspecies']);
+  }
+
   isInDialog = computed(() => !!this.dialogref);
 
   protected readonly isRouteComponent = computed(() => {
@@ -106,8 +111,7 @@ export class SpecieEditComponent implements OnInit {
 
   getSpecie(){
     this.specie = this.specieService.getSpecie(this.specieId());
-    this.fieldLayout = this.uiFieldConfigService.getResolvedConfig('Species', this.specie.id);
-    this.currentTab = resolveEntityTab(this.currentTab, this.fieldLayout, ['details', 'subspecies']);
+    this.refreshFieldLayout();
 
     this.selectedParentLocationId = this.specie.ParentLocation ? this.specie.ParentLocation.id : '';
     this.selectedWorldId = this.specie.ParentWorld ? this.specie.ParentWorld.id : '';

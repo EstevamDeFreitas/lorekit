@@ -32,6 +32,18 @@ describe('UiFieldConfigService', () => {
     expect(service.getResolvedConfig('Character', 'character-1')).toEqual(getSystemDefaultConfig('Character'));
   });
 
+  it('loads shared layouts for editing independently of the entity override', () => {
+    rows = [
+      config('global', layout('Global')),
+      config('parent', layout('Pai'), { parentEntityTable: 'World', parentEntityId: 'world-1' }),
+      config('entity', layout('Exclusivo'), { entityId: 'character-1' }),
+    ];
+
+    expect(service.getResolvedConfig('Character', 'character-1').tabs[0].name).toBe('Exclusivo');
+    expect(service.getInheritedLayout('Character', 'character-1').tabs[0].name).toBe('Pai');
+    expect(service.getParentLayout('Character', 'World', 'world-2').tabs[0].name).toBe('Global');
+  });
+
   it('normalizes legacy layouts from entity, parent, global and template sources', () => {
     const legacy = JSON.stringify({ version: 1, columns: 12, rowHeight: 56, items: [{ token: 'schema:age', col: 2, row: 3, width: 4, height: 1 }] });
     for (const row of [

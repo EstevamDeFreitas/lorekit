@@ -1,5 +1,4 @@
-import { Component, computed, inject, input } from '@angular/core';
-import { Params, Router } from '@angular/router';
+import { Component, inject, input, output } from '@angular/core';
 import { IconButtonComponent } from '../icon-button/icon-button.component';
 import { Dialog } from '@angular/cdk/dialog';
 import { UiFieldConfigEditorComponent } from '../../pages/ui-field-config/ui-field-config-editor/ui-field-config-editor.component';
@@ -19,7 +18,6 @@ import { UiFieldConfigEditorComponent } from '../../pages/ui-field-config/ui-fie
   styleUrl: './ui-field-config-button.component.css',
 })
 export class UiFieldConfigButtonComponent {
-  private router = inject(Router);
   private dialog = inject(Dialog);
 
   entityTable = input.required<string>();
@@ -29,54 +27,23 @@ export class UiFieldConfigButtonComponent {
   parentLabel = input<string | null>(null);
   backRoute = input<string>('/app/culture/list');
 
-  queryParams = computed<Params>(() => {
-    const params: Params = {
-      entityTable: this.entityTable(),
-      backRoute: this.backRoute(),
-    };
-
-    if (this.entityId()) {
-      params['entityId'] = this.entityId();
-    }
-
-    if (this.parentEntityTable() && this.parentEntityId()) {
-      params['parentEntityTable'] = this.parentEntityTable();
-      params['parentEntityId'] = this.parentEntityId();
-    }
-
-    if (this.parentLabel()) {
-      params['parentLabel'] = this.parentLabel();
-    }
-
-    return params;
-  });
+  readonly layoutChanged = output<void>();
 
   goToConfig(): void {
-
     const ref = this.dialog.open(UiFieldConfigEditorComponent, {
-          panelClass: ['screen-dialog', 'overflow-y-auto',  'scrollbar-dark'],
-          width: '95vw',
-          maxWidth: '1400px',
-          height: '90vh',
-          data: {
-            entityTable: this.entityTable(),
-            entityId: this.entityId(),
-            parentEntityTable: this.parentEntityTable(),
-            parentEntityId: this.parentEntityId(),
-            scopeMode: 'entity',
-            allowParentSelection: false,
-          },
-        });
-        ref.closed.subscribe((result) => {
-          if (isReloadRequest(result)) window.location.reload();
-        });
-    // this.router.navigate(['/app/ui-field-config/edit'], {
-    //   queryParams: this.queryParams(),
-    // });
+      panelClass: ['screen-dialog', 'overflow-y-auto', 'scrollbar-dark'],
+      width: '95vw',
+      maxWidth: '1400px',
+      height: '90vh',
+      data: {
+        entityTable: this.entityTable(),
+        entityId: this.entityId(),
+        parentEntityTable: this.parentEntityTable(),
+        parentEntityId: this.parentEntityId(),
+        parentLabel: this.parentLabel(),
+        allowParentSelection: false,
+      },
+    });
+    ref.closed.subscribe(() => this.layoutChanged.emit());
   }
-}
-
-function isReloadRequest(value: unknown): value is { reload: true } {
-  return typeof value === 'object' && value !== null &&
-    'reload' in value && value.reload === true;
 }
