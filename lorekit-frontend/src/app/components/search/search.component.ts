@@ -1,5 +1,5 @@
-import { Component, inject, input, OnDestroy, OnInit } from '@angular/core';
-import { OverlayModule } from '@angular/cdk/overlay';
+import { afterNextRender, Component, DestroyRef, inject, input, OnDestroy, OnInit, signal, viewChild } from '@angular/core';
+import { CdkOverlayOrigin, OverlayModule } from '@angular/cdk/overlay';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { debounceTime, distinctUntilChanged, Subject, Subscription } from 'rxjs';
@@ -71,7 +71,7 @@ const SEARCHABLE_TABLES: Partial<Record<string, SearchableTabEntityType>> = {
       cdkConnectedOverlay
       [cdkConnectedOverlayOrigin]="trigger"
       [cdkConnectedOverlayOpen]="isOpen"
-      [cdkConnectedOverlayWidth]="trigger.elementRef.nativeElement.offsetWidth"
+      [cdkConnectedOverlayWidth]="overlayWidth()"
       [cdkConnectedOverlayOffsetY]="4"
       (overlayOutsideClick)="isOpen = false"
     >
@@ -118,6 +118,8 @@ export class SearchComponent implements OnInit, OnDestroy {
   isOpen = false;
   focused = false;
   readonly locationLabel = input('Pesquisar no Lorekit');
+  protected readonly overlayWidth = signal<number | 'auto'>('auto');
+  private readonly overlayOrigin = viewChild.required(CdkOverlayOrigin);
 
   searchTerm: string = '';
 
@@ -136,6 +138,20 @@ export class SearchComponent implements OnInit, OnDestroy {
 
   constructor(private dbProvider : DbProvider) {
     this.crud = this.dbProvider.getCrudHelper();
+    const destroyRef = inject(DestroyRef);
+
+    afterNextRender({
+      read: () => {
+        const origin = this.overlayOrigin().elementRef.nativeElement;
+        const updateWidth = () => this.overlayWidth.set(origin.offsetWidth);
+        updateWidth();
+
+        if (typeof ResizeObserver === 'undefined') return;
+        const observer = new ResizeObserver(updateWidth);
+        observer.observe(origin, { box: 'border-box' });
+        destroyRef.onDestroy(() => observer.disconnect());
+      },
+    });
   }
 
   private readonly tabManager = inject(TabManagerService);
