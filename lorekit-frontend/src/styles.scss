@@ -606,6 +606,23 @@ html[data-lorekit-glass] .screen-dialog {
   -webkit-backdrop-filter: blur(32px) saturate(150%);
 }
 
+.settings-global-fields,
+app-ui-field-config-editor {
+  --field-layout-surface: color-mix(in srgb, var(--color-zinc-800) 42%, transparent);
+  --field-layout-inset: color-mix(in srgb, var(--color-zinc-950) 52%, transparent);
+  --field-layout-hover: color-mix(in srgb, var(--color-zinc-700) 42%, transparent);
+  --field-layout-overlay: color-mix(in srgb, var(--color-zinc-900) 94%, transparent);
+  --entity-field-bg: var(--field-layout-surface);
+  --entity-field-outline: rgb(255 255 255 / 20%);
+}
+
+.screen-dialog.field-layout-dialog,
+html[data-lorekit-glass] .screen-dialog.field-layout-dialog {
+  border-color: color-mix(in srgb, var(--action-focus) 25%, transparent);
+  background-color: rgb(25 19 27 / 90%);
+  backdrop-filter: blur(24px);
+}
+
 .screen-dialog.ironpaw-dialog {
   padding: 0;
   overflow: hidden;

@@ -40,22 +40,12 @@ button{cursor:pointer}button:hover{background:#3c3040}button:disabled{opacity:.4
 .catalog select,.inspector input{width:100%}
 .inspector{border-top:1px solid var(--line);grid-column:1/-1}
 .inspector .row{margin-top:8px}.danger{color:#fda4af}
-[data-style=inspetor] .work{grid-template-columns:225px minmax(0,1fr) 235px}
-[data-style=inspetor] .catalog{grid-area:1/1;border-inline:0 1px;border-inline-style:solid;border-color:var(--line)}
-[data-style=inspetor] .canvas{grid-area:1/2}
-[data-style=inspetor] .inspector{grid-area:1/3;border-top:0}
 [data-style=foco] .work{grid-template-columns:1fr}
 [data-style=foco] .canvas{max-width:900px;width:100%;margin:auto}
 [data-style=foco] .catalog,[data-style=foco] .inspector{border-inline:0;border-top:1px solid var(--line)}
 [data-style=foco] .catalog[open] .catalog-form{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
 summary{min-height:44px;cursor:pointer;padding-block:10px;font-weight:650}
 .status{padding:10px 16px;border-top:1px solid var(--line);min-height:44px}
-@container(max-width:880px){
-  [data-style=inspetor] .work{grid-template-columns:minmax(0,1fr) 230px}
-  [data-style=inspetor] .canvas{grid-area:1/1}
-  [data-style=inspetor] .catalog{grid-area:1/2}
-  [data-style=inspetor] .inspector{grid-area:2/1/3/-1;border-top:1px solid var(--line)}
-}
 @container(max-width:580px){
   .work,[data-style=inspetor] .work{display:block}
   .bar,.settings,.tabs,.canvas,.catalog,.inspector{padding-inline:12px}
@@ -64,18 +54,34 @@ summary{min-height:44px;cursor:pointer;padding-block:10px;font-weight:650}
   .catalog,.inspector{border-inline:0;border-top:1px solid var(--line)}
   .bar .row{margin-top:8px}
 }
+[hidden]{display:none!important}
+[data-style=estudio] .work:has(.catalog:not([open])){grid-template-columns:minmax(0,1fr) auto}
+[data-style=inspetor] .work{grid-template-columns:minmax(0,1fr) 270px}
+[data-style=inspetor] .canvas{grid-area:1/1}
+[data-style=inspetor] .catalog,[data-style=inspetor] .inspector{grid-area:1/2;border:0;border-inline-start:1px solid var(--line)}
+[data-style=inspetor][data-selected=false] .inspector,[data-style=inspetor][data-selected=true] .catalog{display:none}
+.preview-field,.preview-separator{min-width:0;padding:12px}
+.preview-field{background:rgb(39 39 42 / 42%);border:1px solid rgb(255 255 255 / 20%);border-radius:8px}
+.preview-field p{margin-top:4px;overflow-wrap:anywhere}
+.preview-separator{border-bottom:1px solid var(--line)}
+#preview{min-height:350px}
+@container (max-width: 680px) {
+ [data-style=inspetor] .work,[data-style=estudio] .work:has(.catalog:not([open])){display:block}
+ [data-style=inspetor] .catalog,[data-style=inspetor] .inspector{border-inline:0;border-top:1px solid var(--line)}
+ .preview-field,.preview-separator{grid-column:1/-1!important}
+}
 </style>
 <main>
  <h1>Editor de layout do Lorekit</h1>
  <div class="row spread review">
   <div class="row" aria-label="Propostas">
-   <button data-option="estudio" aria-pressed="true">Estúdio</button>
-   <button data-option="inspetor" aria-pressed="false">Com inspetor</button>
-   <button data-option="foco" aria-pressed="false">Em foco</button>
+   <button data-option="estudio" aria-pressed="true">Grade em primeiro plano</button>
+   <button data-option="inspetor" aria-pressed="false">Catálogo e propriedades</button>
+   <button data-option="foco" aria-pressed="false">Editar e pré-visualizar</button>
   </div>
   <button id="phone" aria-pressed="false">Simular mobile · 390 px</button>
  </div>
- <p class="intro" id="intro">Grid central e catálogo à direita. O vidro separa o cabeçalho e as ferramentas da área de montagem.</p>
+ <p class="intro" id="intro">Entidade, layout e abas no topo. Recolha o catálogo para ampliar a grade.</p>
  <div class="viewport">
   <div class="app" data-style="estudio">
    <header class="bar glass row spread">
@@ -87,6 +93,14 @@ summary{min-height:44px;cursor:pointer;padding-block:10px;font-weight:650}
     <label id="template-label" hidden>Template <select><option>Atlas de campanha</option></select></label>
    </div>
    <nav class="tabs glass row" aria-label="Abas do layout"></nav>
+   <div id="view-switch" class="glass settings row" hidden>
+    <button id="edit-view" aria-pressed="true">Editar</button>
+    <button id="preview-view" aria-pressed="false">Pré-visualizar ficha</button>
+   </div>
+   <div id="preview" class="canvas" hidden>
+    <div class="heading"><h3>Arquipélago de Sal</h3><p id="preview-source"></p></div>
+    <div id="preview-fields" class="board"></div>
+   </div>
    <div class="work">
     <section class="canvas" aria-label="Grid de visualização">
      <div class="heading row spread"><h3>Grid de visualização</h3><button id="new-tab">Nova aba</button></div>
@@ -101,7 +115,7 @@ summary{min-height:44px;cursor:pointer;padding-block:10px;font-weight:650}
      </div>
     </details>
     <section class="inspector glass" aria-label="Propriedades">
-     <h3>Propriedades</h3>
+     <div class="row spread"><h3>Propriedades</h3><button id="back-catalog" hidden>Voltar ao catálogo</button></div>
      <label>Nome da aba <input id="tab-name"></label>
      <div class="row"><button id="tab-left">Mover aba à esquerda</button><button id="tab-right">Mover aba à direita</button><button id="tab-delete" class="danger">Excluir aba</button></div>
      <p id="selected">Selecione um item do grid para ajustar sua posição e largura.</p>
@@ -115,9 +129,9 @@ summary{min-height:44px;cursor:pointer;padding-block:10px;font-weight:650}
 <script>
 const $ = selector => document.querySelector(selector);
 const variants = {
- estudio:'Grid central e catálogo à direita. O vidro separa o cabeçalho e as ferramentas da área de montagem.',
- inspetor:'Catálogo, grid e propriedades em três colunas. Os painéis de vidro mantêm os controles à vista durante ajustes.',
- foco:'Grid em primeiro plano. O catálogo recolhível e as propriedades ficam abaixo, na mesma ordem usada no celular.'
+ estudio:'Entidade, layout e abas no topo. Recolha o catálogo para ampliar a grade.',
+ inspetor:'Um painel lateral alterna entre o catálogo e as propriedades do campo selecionado.',
+ foco:'Alterne entre a grade de edição e a prévia da ficha para conferir o layout em uso.'
 };
 const original = [
  {name:'Visão geral',items:[{name:'Nome',width:3},{name:'Organização relacionada',width:3},{name:'Contexto narrativo',width:6,separator:true},{name:'Descrição',width:6},{name:'Mapa do arquipélago',width:4},{name:'Calendário de navegação',width:2}]},
@@ -126,7 +140,7 @@ const original = [
  {name:'Documentos e referências',items:[]}
 ];
 const layouts = new Map();
-let tab = 0, current = -1;
+let tab = 0, current = -1, preview = false;
 const scopeKey = () => $('#scope').selectedIndex;
 function getTabs(){
  if(!layouts.has(scopeKey())) layouts.set(scopeKey(),structuredClone(original));
@@ -148,9 +162,48 @@ function moveItem(from,to){
  render();
  $('.board').children[current].focus();
 }
+function renderPreview(fields){
+ const samples = {
+  'Nome':'Arquipélago de Sal',
+  'Organização relacionada':'Liga dos Navegantes',
+  'Descrição':'Ilhas de calcário ligadas por rotas de comércio e protegidas por faróis de maré.',
+  'Mapa do arquipélago':'Mapa de navegação',
+  'Calendário de navegação':'Dia 14 · Maré Alta',
+  'Rotas comerciais':'Porto da Bruma · Ilha do Farol',
+  'Influência das facções':'Liga dos Navegantes · Alta'
+ };
+ $('#preview-source').textContent = 'Layout em uso · ' + $('#scope').selectedOptions[0].textContent;
+ $('#preview-fields').replaceChildren(...fields.map(item => {
+  const card = document.createElement('article');
+  card.className = item.separator ? 'preview-separator' : 'preview-field';
+  card.style.gridColumn = 'span ' + item.width;
+  const label = document.createElement('h3');
+  label.textContent = item.name;
+  card.append(label);
+  if (!item.separator) {
+   const value = document.createElement('p');
+   value.textContent = samples[item.name] || 'Sem valor preenchido';
+   card.append(value);
+  }
+  return card;
+ }));
+ if (!fields.length) $('#preview-fields').textContent = 'Esta aba ainda não tem elementos.';
+}
+
+function setPreview(enabled){
+ preview = enabled;
+ $('.work').hidden = enabled;
+ $('#preview').hidden = !enabled;
+ $('#edit-view').setAttribute('aria-pressed', String(!enabled));
+ $('#preview-view').setAttribute('aria-pressed', String(enabled));
+ render();
+}
+
 function render(){
  const tabs = getTabs();
  const active = tabs[tab];
+ $('.app').dataset.selected = String(current >= 0);
+ if (preview) renderPreview(active.items);
  $('.tabs').replaceChildren(...tabs.map((entry,index)=>makeButton(entry.name || 'Aba sem nome',tab===index,()=>{
   tab=index; current=-1; render(); $('.tabs').children[index].focus();
  })));
@@ -179,10 +232,20 @@ function render(){
 document.querySelectorAll('[data-option]').forEach(button=>button.onclick=()=>{
  const style=button.dataset.option;
  $('.app').dataset.style=style;
- $('.catalog').open=style!=='foco';
+ $('.catalog').open=true;
+ $('#view-switch').hidden = style !== 'foco';
+ $('#back-catalog').hidden = style !== 'inspetor';
+ setPreview(false);
  $('#intro').textContent=variants[style];
  document.querySelectorAll('[data-option]').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));
 });
+$('#edit-view').onclick = () => setPreview(false);
+$('#preview-view').onclick = () => setPreview(true);
+$('#back-catalog').onclick = () => {
+ current = -1;
+ render();
+ $('.catalog summary').focus();
+};
 $('#phone').onclick=()=>{
  const narrow=$('.viewport').classList.toggle('phone');
  $('#phone').setAttribute('aria-pressed',String(narrow));

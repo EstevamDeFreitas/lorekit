@@ -300,7 +300,7 @@
               </header>
 
               @if (showLayoutImportForm) {
-                <section class="mt-4 rounded-lg border border-zinc-700 bg-zinc-900 p-4">
+                <section class="mt-4 rounded-lg border border-zinc-700 bg-[var(--field-layout-surface)] p-4">
                   <div class="mb-3 flex items-center justify-between gap-3">
                     <div>
                       <h4 class="text-sm font-semibold text-zinc-100">Importar layout</h4>
@@ -315,7 +315,7 @@
                   </div>
 
                   <label class="mt-3 block text-xs text-zinc-200" for="layout-import-json">JSON do layout</label>
-                  <textarea id="layout-import-json" class="mt-1 min-h-32 w-full rounded-lg border border-zinc-700 bg-zinc-950 p-3 font-mono text-xs text-zinc-100 outline-none focus:border-[var(--action-focus)]" placeholder="Cole aqui o JSON exportado pelo Lorekit" [(ngModel)]="layoutImportSerialized"></textarea>
+                  <textarea id="layout-import-json" class="mt-1 min-h-32 w-full rounded-lg border border-zinc-700 bg-[var(--field-layout-inset)] p-3 font-mono text-xs text-zinc-100 outline-none focus:border-[var(--action-focus)]" placeholder="Cole aqui o JSON exportado pelo Lorekit" [(ngModel)]="layoutImportSerialized"></textarea>
 
                   @if (layoutImportError) {
                     <p class="mt-3 rounded-md border border-red-900 bg-red-950/40 p-2 text-xs text-red-200" role="alert">{{ layoutImportError }}</p>
@@ -323,7 +323,7 @@
 
                   @if (layoutImportPlan) {
                     @if (layoutImportPlan.document.calendarReferences?.length) {<app-calendar-layout-associations [plan]="layoutImportPlan" (planChange)="layoutImportPlan = $event"></app-calendar-layout-associations>}
-                    <div class="mt-3 rounded-md border border-zinc-700 bg-zinc-950 p-3 text-sm">
+                    <div class="mt-3 rounded-md border border-zinc-700 bg-[var(--field-layout-inset)] p-3 text-sm">
                       <p><span class="text-zinc-400">Entidade detectada:</span> {{ layoutImportPlan.document.entityTable }}</p>
                       <p class="mt-1"><span class="text-zinc-400">Campos dinâmicos:</span> {{ layoutImportPlan.fieldsToCreate.length }} a criar, {{ layoutImportPlan.reusedFields.length }} a reutilizar.</p>
                       @if (layoutImportPlan.fieldsToCreate.length > 0) {
@@ -372,7 +372,7 @@
                   <aside class="settings-layout-sidebar">
                     <section>
                       <div class="mb-3 flex items-center gap-3">
-                        <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-zinc-800 text-[color:var(--action-focus)]"><i class="fa-solid fa-cube"></i></div>
+                        <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--field-layout-hover)] text-[color:var(--action-focus)]"><i class="fa-solid fa-cube"></i></div>
                         <div>
                           <h4 class="text-sm font-semibold text-zinc-100">Entidade</h4>
                           <p class="mt-1 text-xs text-zinc-400">Escolha onde aplicar os layouts.</p>
@@ -397,7 +397,7 @@
                       </button>
 
                       @if (showNewTemplateForm) {
-                        <div class="mt-3 flex items-end gap-2 rounded-lg border border-zinc-700 bg-zinc-950/60 p-3">
+                        <div class="mt-3 flex items-end gap-2 rounded-lg border border-zinc-700 bg-[var(--field-layout-inset)] p-3">
                           <app-input class="min-w-0 flex-1" label="Nome do layout" [placeholder]="'Ex.: Ficha de combate'" [(value)]="newTemplateNameInline"></app-input>
                           <app-icon-button title="Criar layout e editar" icon="fa-solid fa-check" buttonType="primary" size="base" (click)="confirmNewTemplate()"></app-icon-button>
                           <app-icon-button title="Cancelar criação" icon="fa-solid fa-xmark" buttonType="secondary" size="base" (click)="showNewTemplateForm = false; newTemplateNameInline = ''"></app-icon-button>
