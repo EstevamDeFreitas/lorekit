@@ -1,10 +1,6 @@
 <div class="history-actions" role="group" aria-label="Histórico da entidade">
-  <button type="button" [disabled]="!history.canUndo()" [title]="undoLabel()" [attr.aria-label]="undoLabel()" (click)="history.undo()">
-    <i class="fa-solid fa-arrow-rotate-left" aria-hidden="true"></i>
-  </button>
-  <button type="button" [disabled]="!history.canRedo()" [title]="redoLabel()" [attr.aria-label]="redoLabel()" (click)="history.redo()">
-    <i class="fa-solid fa-arrow-rotate-right" aria-hidden="true"></i>
-  </button>
+  <app-icon-button nativeType="button" buttonType="secondary" [disabled]="!history.canUndo()" [title]="undoLabel()" icon="fa-solid fa-arrow-rotate-left" (click)="history.undo()" />
+  <app-icon-button nativeType="button" buttonType="secondary" [disabled]="!history.canRedo()" [title]="redoLabel()" icon="fa-solid fa-arrow-rotate-right" (click)="history.redo()" />
 </div>
 @if (history.message()) {
   <div class="history-message" role="status">

@@ -1,4 +1,4 @@
-<section class="dynamic-list flex h-full min-h-0 flex-col gap-2 rounded-lg bg-zinc-950/20 p-2" [attr.aria-label]="label()">
+<section class="dynamic-list flex h-full min-h-0 flex-col gap-2 rounded-lg bg-[var(--entity-field-bg,color-mix(in_srgb,var(--color-zinc-950)_20%,transparent))] p-2" [attr.aria-label]="label()">
       <div class="flex items-center justify-between gap-2">
         <h3 class="truncate text-xs font-medium" [style.color]="labelColor() || null">{{ label() }}</h3>
         @if (mode() === 'table') {

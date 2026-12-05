@@ -466,8 +466,8 @@ html[data-lorekit-glass] :where(.moodboard-directory, .timeline-directory) {
 
 html[data-lorekit-glass] app-input input,
 html[data-lorekit-glass] app-text-area textarea,
-html[data-lorekit-glass] app-combo-box [class~="bg-zinc-940"] {
-  background-color: var(--color-zinc-940) !important;
+html[data-lorekit-glass] app-combo-box .combo-control {
+  background-color: var(--entity-field-bg, var(--color-zinc-940)) !important;
   backdrop-filter: blur(20px) saturate(135%);
   -webkit-backdrop-filter: blur(20px) saturate(135%);
 }
@@ -783,11 +783,11 @@ body:has(app-main-ui) #titlebar { pointer-events: none; }
   place-items: center;
   border: 0;
   border-radius: .45rem;
-  background: #373039;
+  background: transparent;
   color: #f4f4f5;
   font-size: .7rem;
   cursor: pointer;
 }
-.window-control:hover { background: #55434d; color: #fff; }
+.window-control:hover { background: var(--color-zinc-800); color: #fff; }
 .window-control--close:hover { background: #be123c; }
 .window-control:focus-visible { outline: 2px solid #fda4af; outline-offset: 1px; }

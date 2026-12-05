@@ -24,7 +24,7 @@ import { HistoryField } from '../../models/entity-history.model';
         (blur)="markAsTouched()"
         [placeholder]="placeholder()"
         [ngClass]="{'!ring-red-500':errorMessage() != ''}"
-        class="rounded-lg px-3 py-2 ring-1 bg-zinc-940 text-{{size()}} ring-zinc-900 transition focus:outline-none focus:ring-zinc-100 focus:ring-1 placeholder:text-white/10"
+        class="rounded-lg px-3 py-2 ring-1 bg-[var(--entity-field-bg,var(--color-zinc-940))] text-{{size()}} ring-[color:var(--entity-field-outline,var(--color-zinc-900))] transition focus:outline-none focus:ring-zinc-100 focus:ring-1 placeholder:text-white/10"
       />
       @if (errorMessage() != '') {
         <span class="text-red-500 text-xs mt-1">

@@ -13,7 +13,7 @@
   </header>
 
   <div
-    class="group relative min-h-0 flex-1 overflow-hidden rounded-lg bg-zinc-940 ring-1 ring-zinc-900">
+    class="group relative min-h-0 flex-1 overflow-hidden rounded-lg bg-[var(--entity-field-bg,var(--color-zinc-940))] border border-[color:var(--entity-field-outline,var(--color-zinc-900))]">
     @if (activeImage(); as image) {
       <img
         [src]="imageUrl(image)"

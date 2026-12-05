@@ -5,8 +5,9 @@ import { RouterLink } from '@angular/router';
 @Component({
   selector: 'app-icon-button',
   imports: [NgClass, RouterLink],
-  template: `<button [ngClass]="buttonClasses" [routerLink]="this.route()" [title]="title()" [attr.aria-label]="title()" [disabled]="disabled()">
-  <i [ngClass]="icon()"></i>
+  template: `<button [attr.type]="nativeType()" [attr.aria-expanded]="expanded()" [ngClass]="buttonClasses" [routerLink]="this.route()" [title]="title()" [attr.aria-label]="title()" [disabled]="disabled()">
+  <i [ngClass]="icon()" aria-hidden="true"></i>
+  <ng-content />
   </button>`,
   styleUrl: './icon-button.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -18,6 +19,8 @@ export class IconButtonComponent {
   title = input<string>('Adicionar');
   disabled = input<boolean>(false);
   route = input<string>();
+  nativeType = input<'button' | 'submit' | 'reset'>();
+  expanded = input<boolean>();
 
   get buttonClasses(): string {
     const base = 'rounded-md relative font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--action-focus,var(--color-yellow-300))] focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950 transition text-' + this.size();

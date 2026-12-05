@@ -1,21 +1,19 @@
 <div class="relative">
-  <button
-    type="button"
-    class="relative flex h-7 w-7 items-center justify-center rounded-md border border-zinc-700 bg-zinc-925 text-white transition-colors hover:border-white"
-    [class.border-white]="isOpen"
-    [attr.title]="auth.indicatorLabel()"
-    [attr.aria-label]="auth.indicatorLabel()"
-    [attr.aria-expanded]="isOpen"
+  <app-icon-button
+    nativeType="button"
+    buttonType="secondary"
+    [title]="auth.indicatorLabel()"
+    [expanded]="isOpen"
+    [icon]="auth.busy() ? 'fa-solid fa-cloud fa-beat-fade' : 'fa-solid fa-cloud'"
     (click)="onTriggerClick()"
   >
-    <i class="fa-solid fa-cloud text-xs" [class.fa-beat-fade]="auth.busy()"></i>
     <span
       class="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-zinc-925"
       [class.bg-yellow-400]="auth.indicatorColor() === 'yellow'"
       [class.bg-emerald-400]="auth.indicatorColor() === 'green'"
       [class.bg-red-500]="auth.indicatorColor() === 'red'"
     ></span>
-  </button>
+  </app-icon-button>
 
   @if (isOpen && auth.user(); as user) {
     <div class="absolute right-0 top-full z-[20010] mt-1 w-[32rem] max-w-[calc(100vw-1rem)] overflow-hidden rounded-md border border-zinc-700 bg-zinc-900 shadow-xl">

@@ -1,9 +1,11 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { IconButtonComponent } from '../icon-button/icon-button.component';
 import { EntityHistoryService } from '../../services/entity-history.service';
 import { EntityHistoryShortcutsService } from '../../services/entity-history-shortcuts.service';
 
 @Component({
   selector: 'app-entity-history-buttons',
+  imports: [IconButtonComponent],
   templateUrl: './entity-history-buttons.component.html',
   styleUrl: './entity-history-buttons.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

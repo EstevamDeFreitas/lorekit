@@ -7,6 +7,10 @@
   overflow: clip;
   overflow-clip-margin: 4px;
 }
+:host {
+  --entity-field-bg: color-mix(in srgb, var(--color-zinc-800) 42%, transparent);
+  --entity-field-outline: rgb(255 255 255 / 20%);
+}
 .config-grid-item > * { box-sizing: border-box; min-width: 0; max-width: 100%; }
 .config-grid-item:has(.separator) { z-index: 2; pointer-events: none; position: relative; }
 .config-grid-item--separator-horizontal { transform: translateY(calc(var(--config-grid-gap) * -0.5)); }
