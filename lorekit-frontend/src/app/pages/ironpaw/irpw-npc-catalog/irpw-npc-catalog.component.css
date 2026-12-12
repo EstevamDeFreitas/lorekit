@@ -205,6 +205,34 @@ button:disabled {
 .fields-grid {
   margin-top: 0.9rem;
 }
+.identity-grid > div:first-child {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.identity-grid app-hex-color-picker {
+  width: fit-content;
+  max-width: 100%;
+  overflow-x: auto;
+}
+.resource-boxes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 0.5rem;
+}
+.life-square {
+  width: 28px;
+  height: 28px;
+  border: 1px solid #71717a;
+  border-radius: 5px;
+  background: linear-gradient(to right, #f43f5e 48%, #3f3f46 48% 52%, #f43f5e 52%);
+}
+.resistance-square {
+  width: 30px;
+  height: 32px;
+  clip-path: polygon(0 0, 100% 0, 100% 55%, 85% 80%, 50% 100%, 15% 80%, 0 55%);
+  background: #3b82f6;
+}
 .portrait-block {
   display: flex;
   flex-direction: column;

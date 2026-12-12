@@ -14,6 +14,7 @@ import {
   storyInvites,
   storyScenes,
   storySpeakers,
+  storyNpcStates,
   storySpeakerRevisions,
   storyMessages,
   storyMessageAssets,
@@ -27,14 +28,16 @@ import { contractRecord, mergeReadRanges } from '../shared/ironpaw';
 import { npcRollActions } from '../shared/ironpaw';
 import {
   buildNpcRoll,
+  calculateNpc,
   buildRollFormula,
-  buildRollPreview,
+  buildTacticalRollPreview,
   executeRoll,
   parseRollFormula,
   IRONPAW_RULES_VERSION,
   parseCreateStoryInput,
   parseStoryMessageEditInput,
   parseStoryMessageInput,
+  parseStoryNpcStateInput,
   parseStoryRollInput,
   parseStorySceneInput,
   parseStorySpeakerInput,
@@ -49,6 +52,7 @@ import {
   type StoryMessage,
   type StorySpeakerRevision,
   type StoryRollRecord,
+  type StorySheetField,
 } from '../shared/ironpaw';
 
 type Transaction = Parameters<
@@ -78,6 +82,8 @@ function asStory(row: StoryRow): Story {
     version: 1,
     id: row.id,
     title: row.title,
+    color: row.color,
+    sidebarAssetId: row.sidebarAssetId,
     ownerUserId: row.ownerUserId,
     sequence: String(row.sequence),
     createdAt: row.createdAt.toISOString(),
@@ -205,6 +211,9 @@ export class StoriesService {
         ),
       )
       .where(and(eq(storySpeakers.storyId, storyId), isNull(storySpeakers.removedAt)));
+    const npcStates = await this.database.db.select().from(storyNpcStates)
+      .innerJoin(storySpeakers, eq(storyNpcStates.speakerId, storySpeakers.id))
+      .where(and(eq(storyNpcStates.storyId, storyId), isNull(storySpeakers.removedAt)));
     return {
       story: asStory(story),
       member: {
@@ -216,6 +225,9 @@ export class StoriesService {
         ...scene,
         position: String(scene.position),
         createdAt: scene.createdAt.toISOString(),
+      })),
+      npcStates: npcStates.map(({ story_npc_states: row }) => ({
+        sceneId: row.sceneId, speakerId: row.speakerId, ...row.state,
       })),
       speakers: speakers.map(({ speaker, revision }) => ({
         id: speaker.id,
@@ -459,6 +471,81 @@ export class StoriesService {
     );
   }
 
+  async updateAppearance(storyId: string, userId: string, value: unknown) {
+    const input = storyContract(() => {
+      const body = contractRecord(value, ['version', 'operationId', 'color', 'sidebarAssetId', 'sceneId']);
+      if (body['version'] !== 1) throw new StoryContractError('Versão inválida.');
+      const color = body['color'] === null ? null : contractString(body['color'], 'Cor', 7);
+      if (color && !/^#[0-9a-f]{6}$/i.test(color)) throw new StoryContractError('Use uma cor hexadecimal.');
+      const sceneId = body['sceneId'] === undefined ? null : contractId(body['sceneId']);
+      const sidebarAssetId = body['sidebarAssetId'] === undefined || body['sidebarAssetId'] === null
+        ? body['sidebarAssetId'] : contractId(body['sidebarAssetId']);
+      if (sceneId && sidebarAssetId !== undefined) throw new StoryContractError('O fundo lateral pertence à história.');
+      return { operationId: contractId(body['operationId']), color, sceneId, sidebarAssetId };
+    });
+    return this.operation(storyId, userId, input.operationId, { type: 'appearance', ...input }, async tx => {
+      if (input.sceneId) {
+        await this.requireScene(tx, storyId, input.sceneId);
+        await tx.update(storyScenes).set({ color: input.color }).where(and(
+          eq(storyScenes.storyId, storyId), eq(storyScenes.id, input.sceneId),
+        ));
+        await this.event(tx, storyId, 'scene.updated', input.sceneId);
+      } else {
+        const [story] = await tx.select({ owner: stories.ownerUserId }).from(stories).where(eq(stories.id, storyId));
+        if (story?.owner !== userId) throw new ForbiddenException('Somente o proprietário pode personalizar a história.');
+        if (input.sidebarAssetId) await this.readyAssets(tx, storyId, [input.sidebarAssetId], userId);
+        await tx.update(stories).set({ color: input.color,
+          ...(input.sidebarAssetId !== undefined ? { sidebarAssetId: input.sidebarAssetId } : {}),
+        }).where(eq(stories.id, storyId));
+        await this.event(tx, storyId, 'story.updated', storyId);
+      }
+      return { saved: true };
+    });
+  }
+
+  async updateNpcState(storyId: string, userId: string, sceneId: string, speakerId: string, value: unknown) {
+    const { operationId, revision, version, ...patch } = storyContract(() => parseStoryNpcStateInput(value));
+    return this.operation(storyId, userId, operationId, { type: 'npc.state', sceneId, speakerId, revision, version, ...patch }, async tx => {
+      await this.requireScene(tx, storyId, sceneId);
+      const [npc] = await tx.select({ speaker: storySpeakers, mechanics: storySpeakerRevisions.mechanics })
+        .from(storySpeakers)
+        .innerJoin(storySpeakerRevisions, and(
+          eq(storySpeakerRevisions.speakerId, storySpeakers.id),
+          eq(storySpeakerRevisions.number, storySpeakers.revision),
+        ))
+        .where(and(eq(storySpeakers.storyId, storyId), eq(storySpeakers.id, speakerId),
+          eq(storySpeakers.kind, 'npc'), isNull(storySpeakers.removedAt)));
+      if (!npc || (npc.speaker.sceneId && npc.speaker.sceneId !== sceneId))
+        throw new NotFoundException('PNJ indisponível nesta cena.');
+      const [saved] = await tx.select().from(storyNpcStates).where(and(
+        eq(storyNpcStates.storyId, storyId), eq(storyNpcStates.sceneId, sceneId),
+        eq(storyNpcStates.speakerId, speakerId),
+      ));
+      const definition = npc.mechanics?.kind === 'npc' ? npc.mechanics.definition : null;
+      const base = definition ? calculateNpc(definition) : null;
+      const state = saved?.state ?? {
+        revision: 0,
+        current: base?.life ?? null,
+        resistancePoints: base?.resistance ?? null,
+        conditions: [],
+        resistances: definition?.resistances ?? '',
+      };
+      if (state.revision !== revision)
+        throw new ConflictException({
+          message: 'O estado do PNJ mudou. Confira os valores atuais.',
+          state: { sceneId, speakerId, ...state },
+        });
+      const updated = { ...state, ...patch, revision: revision + 1 };
+      await tx.insert(storyNpcStates).values({ storyId, sceneId, speakerId, state: updated })
+        .onConflictDoUpdate({
+          target: [storyNpcStates.storyId, storyNpcStates.sceneId, storyNpcStates.speakerId],
+          set: { state: updated },
+        });
+      await this.event(tx, storyId, 'speaker.updated', speakerId);
+      return { sceneId, speakerId, ...updated };
+    });
+  }
+
   async removeSpeaker(storyId: string, userId: string, speakerId: string) {
     storyContract(() => contractId(speakerId));
     return this.locked(storyId, userId, async (tx, _story, role) => {
@@ -597,6 +684,8 @@ export class StoriesService {
         const member = await this.member(storyId, userId, tx);
         if (message.authorUserId !== userId && member.role !== 'owner')
           throw new ForbiddenException('Você não pode editar esta mensagem.');
+        if (message.sheetField)
+          throw new BadRequestException('Recortes publicados são imutáveis.');
         if (message.roll)
           throw new BadRequestException('Rolagens registradas são imutáveis.');
         if (!input.text.trim()) {
@@ -700,7 +789,9 @@ export class StoriesService {
           );
         const action =
           mechanics.kind === 'character'
-            ? mechanics.actions.find((entry) => entry.id === input.actionId)
+            ? input.actionId === 'no-skill'
+              ? { id: 'no-skill', name: 'Sem perícia', skillLevel: 0, sourceLabel: '', sourceValue: 0, impacts: [], perceptionImpacts: undefined }
+              : mechanics.actions.find((entry) => entry.id === input.actionId)
             : npcRollActions(mechanics.definition).find(
                 (entry) => entry.id === input.actionId,
               );
@@ -708,7 +799,7 @@ export class StoriesService {
           throw new BadRequestException(
             'Ação não disponível na revisão compartilhada.',
           );
-        const preview = storyContract(() => {
+        const automaticPreview = storyContract(() => {
           if (mechanics.kind === 'npc')
             return buildNpcRoll(
               mechanics.definition,
@@ -721,34 +812,31 @@ export class StoriesService {
             throw new Error(
               'Personagens não usam Tags de Competência de PNJs.',
             );
-          const selected = mechanics.actions.find(
-            (entry) => entry.id === input.actionId,
-          )!;
-          return buildRollPreview(
-            Math.max(1, selected.skillLevel),
-            [
-              {
-                key: 'skill',
-                label: 'Treino da perícia',
-                value: selected.skillLevel >= 1 ? 1 : 0,
-                category: 'skill',
-              },
-              {
-                key: 'source',
-                label: selected.sourceLabel,
-                value: selected.sourceValue,
-                category: 'source',
-              },
-              {
-                key: 'manual',
-                label: 'Ajuste manual',
-                value: input.manualModifier,
-                category: 'manual',
-              },
-            ],
-            [...selected.impacts, ...input.conditionImpacts],
+          const selected = action as import('../shared/ironpaw').StoryCharacterAction;
+          const source = input.bonusSource === 'perception'
+            ? mechanics.actions.find(entry => entry.id === input.perceptionId && entry.id.startsWith('perception:'))
+            : selected.id === 'no-skill' ? null : selected;
+          if (input.bonusSource === 'perception' && input.perceptionId && !source)
+            throw new Error('Percepção indisponível na revisão compartilhada.');
+          return buildTacticalRollPreview(
+            selected.skillLevel,
+            source ? { key: 'source', label: source.sourceLabel, value: source.sourceValue, category: 'source' } : null,
+            input.manualModifier,
+            [...(input.bonusSource === 'perception' ? selected.perceptionImpacts ?? selected.impacts : selected.impacts),
+              ...input.conditionImpacts],
           );
         });
+        let preview = automaticPreview;
+        if (input.customFormula !== undefined) {
+          const parsed = parseRollFormula(input.customFormula);
+          if (mechanics.kind !== 'character' || !parsed || Math.abs(parsed.modifier) > 1000)
+            throw new BadRequestException('Fórmula personalizada inválida.');
+          preview = {
+            attempts: parsed.attempts, sides: parsed.sides, totalModifier: parsed.modifier,
+            resolutionMode: 'normal',
+            modifiers: [{ key: 'manual-formula', label: 'Fórmula manual', value: parsed.modifier, category: 'manual' }],
+          };
+        }
         const record: StoryRollRecord = {
           version: 1,
           rulesVersion: IRONPAW_RULES_VERSION,
@@ -756,6 +844,7 @@ export class StoriesService {
           actionId: action.id,
           actionName: action.name,
           formula: buildRollFormula(preview),
+          formulaMode: input.customFormula === undefined ? 'auto' : 'manual',
           preview,
           results: executeRoll(
             preview,
@@ -788,6 +877,8 @@ export class StoriesService {
       revisionId: string;
       text: string;
       assetIds: string[];
+      backgroundAssetIds?: string[];
+      sheetField?: StorySheetField;
     },
     roll: StoryRollRecord | null,
   ) {
@@ -808,6 +899,7 @@ export class StoriesService {
       authorUserId: userId,
       authorName: author?.name || 'Participante',
       text: input.text,
+      sheetField: input.sheetField,
       roll,
     });
     if (input.assetIds.length)
@@ -817,6 +909,7 @@ export class StoriesService {
           messageId: id,
           assetId,
           position,
+          useAsBackground: input.backgroundAssetIds?.includes(assetId) ?? false,
         })),
       );
     return (await this.messagesFrom(tx, storyId, [id]))[0]!;
@@ -840,7 +933,7 @@ export class StoriesService {
       )
       .orderBy(asc(storyMessages.sequence));
     const attachments = await executor
-      .select({ messageId: storyMessageAssets.messageId, asset: storyAssets })
+      .select({ messageId: storyMessageAssets.messageId, asset: storyAssets, useAsBackground: storyMessageAssets.useAsBackground })
       .from(storyMessageAssets)
       .innerJoin(storyAssets, eq(storyAssets.id, storyMessageAssets.assetId))
       .where(
@@ -859,7 +952,7 @@ export class StoriesService {
       speaker: asRevision(revision),
       assets: attachments
         .filter((entry) => entry.messageId === message.id)
-        .map(({ asset }) => ({
+        .map(({ asset, useAsBackground }) => ({
           id: asset.id,
           storyId,
           name: asset.name,
@@ -867,6 +960,7 @@ export class StoriesService {
           sizeBytes: asset.sizeBytes,
           sha256: asset.sha256,
           state: asset.state,
+          ...(useAsBackground ? { useAsBackground } : {}),
           createdAt: asset.createdAt.toISOString(),
         })),
     }));

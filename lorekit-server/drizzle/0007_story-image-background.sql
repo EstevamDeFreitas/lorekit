@@ -1,0 +1,1 @@
+ALTER TABLE "app"."story_message_assets" ADD COLUMN "use_as_background" boolean DEFAULT false NOT NULL;

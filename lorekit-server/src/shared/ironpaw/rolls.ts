@@ -73,6 +73,21 @@ export function buildRollFormula(preview: RollPreview): string {
     : `${preview.attempts}d${preview.sides}${modifier}`;
 }
 
+export function buildTacticalRollPreview(
+  skillLevel: number,
+  source: RollModifier | null,
+  manualModifier: number,
+  impacts: readonly ConditionImpact[],
+): RollPreview {
+  const modifiers: RollModifier[] = [];
+  if (skillLevel >= 1)
+    modifiers.push({ key: 'skill-training', label: 'Treino da perícia', value: 1, category: 'skill' });
+  if (source) modifiers.push(source);
+  if (manualModifier)
+    modifiers.push({ key: 'manual-adjustment', label: 'Ajuste manual', value: manualModifier, category: 'manual' });
+  return buildRollPreview(Math.max(1, skillLevel), modifiers, impacts);
+}
+
 export function buildRollPreview(
   baseAttempts: number,
   initialModifiers: readonly RollModifier[],

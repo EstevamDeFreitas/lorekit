@@ -1,3 +1,5 @@
+import { DynamicListFieldComponent } from '../../../components/dynamic-list-field/dynamic-list-field.component';
+import { ListFieldOptions, parseListValue, serializeListValue } from '../../../models/dynamicfields.model';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -42,7 +44,7 @@ import { AssetUrlPipe } from '../../../pipes/asset-url.pipe';
 
 @Component({
   selector: 'irpw-npc-catalog',
-  imports: [ReactiveFormsModule, AssetUrlPipe, NavButtonComponent, ButtonComponent, InputComponent, TextAreaComponent, ComboBoxComponent, HexColorPickerComponent],
+  imports: [ReactiveFormsModule, AssetUrlPipe, NavButtonComponent, ButtonComponent, InputComponent, TextAreaComponent, DynamicListFieldComponent, ComboBoxComponent, HexColorPickerComponent],
   templateUrl: './irpw-npc-catalog.component.html',
   styleUrl: './irpw-npc-catalog.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -124,10 +126,25 @@ export class IrpwNpcCatalogComponent {
     this.version();
     return validateNpcDefinition(this.definition());
   });
+  readonly listOptions: ListFieldOptions = { version: 1, kind: 'list', mode: 'headless', columns: [] };
+
+  listValue(text: string): string {
+    return serializeListValue({ items: text.split(/\r?\n/) });
+  }
+
+  listText(value: string): string {
+    return parseListValue(value, this.listOptions).items.join('\n');
+  }
+
   readonly preview = computed(() => {
     this.version();
     try {
-      return calculateNpc(this.definition());
+      const values = calculateNpc(this.definition());
+      return values && {
+        ...values,
+        lifeBoxes: Array.from({ length: values.life }),
+        resistanceBoxes: Array.from({ length: values.resistance }),
+      };
     } catch {
       return null;
     }

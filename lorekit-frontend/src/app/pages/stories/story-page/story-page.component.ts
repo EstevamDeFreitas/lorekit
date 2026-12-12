@@ -1,4 +1,8 @@
 import { EntityAtlasBackgroundComponent } from '../../../components/entity-atlas-background/entity-atlas-background.component';
+import { ComboBoxComponent } from '../../../components/combo-box/combo-box.component';
+import { Dialog } from '@angular/cdk/dialog';
+import { PersonalizationComponent, type SharedPersonalization } from '../../../components/personalization/personalization.component';
+import { getIrpwLifeStatus } from '../../../models/irpw-rules.model';
 import {
   AfterViewInit,
   ChangeDetectionStrategy,
@@ -18,7 +22,7 @@ import { MOODBOARD_ACCENT_PALETTE } from '../../../theme/moodboard-color-palette
 import { StoryNavigationService } from '../../../services/story-navigation.service';
 import { WORKSPACE_TAB_CONTEXT } from '../../../models/workspace-tab-context';
 import { FLUSH_PENDING_SAVES_EVENT, pendingSaveEventMatchesTab, type PendingSaveEventDetail } from '../../../utils/pending-save-event';
-import { DatePipe } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { A11yModule } from '@angular/cdk/a11y';
 import {
   FormControl,
@@ -31,13 +35,14 @@ import {
   buildNpcRoll,
   calculateNpc,
   buildRollFormula,
-  buildRollPreview,
+  buildTacticalRollPreview,
   parseRollFormula,
   npcRollActions,
   renderStoryText,
   type ConditionImpact,
   type StoryMessage,
   type StoryMessageInput,
+  type StorySheetField,
   type StoryRollInput,
   type StoryRollKind,
   type StorySpeaker,
@@ -52,6 +57,7 @@ import {
   StorySharingService,
   type StorySharingPreview,
   type StorySharingSource,
+  type StorySheetFieldSelection,
 } from '../../../services/story-sharing.service';
 import { AuthService } from '../../../services/auth.service';
 import { StoryImageComponent } from '../story-image/story-image.component';
@@ -71,7 +77,7 @@ function normalizeSearch(value: string): string {
 
 @Component({
   selector: 'app-story-page',
-  imports: [EntityAtlasBackgroundComponent, ReactiveFormsModule, RouterLink, DatePipe, A11yModule, StoryImageComponent, ButtonComponent, IconButtonComponent],
+  imports: [EntityAtlasBackgroundComponent, ReactiveFormsModule, RouterLink, DatePipe, NgTemplateOutlet, A11yModule, StoryImageComponent, ButtonComponent, IconButtonComponent, ComboBoxComponent],
   templateUrl: './story-page.component.html',
   styleUrl: './story-page.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -100,9 +106,166 @@ export class StoryPageComponent implements AfterViewInit {
   readonly busy = signal(false);
   readonly sending = signal(false);
   readonly panel = signal<
-    'none' | 'scene' | 'locutors' | 'share' | 'members' | 'preferences' | 'roll'
+    'none' | 'scene' | 'locutors' | 'share' | 'members' | 'preferences' | 'roll' | 'sheet-field'
   >('none');
   readonly sceneId = signal('');
+  private readonly sheetSources = signal<StorySharingSource[]>([]);
+  readonly sheetCharacterId = signal<string | null>(null);
+  readonly sheetCharacters = computed(() => {
+    const storyId = this.client.current()?.story.id;
+    if (!storyId || !this.sceneId()) return [];
+    const sources = new Map(this.sheetSources().map(source => [source.id, source]));
+    return this.visibleSpeakers().flatMap(speaker => {
+      if (speaker.kind !== 'character') return [];
+      try {
+        const source = sources.get(localStorage.getItem(`story-sheet:${storyId}:${speaker.id}`) ?? '');
+        return source ? [{ speaker, source }] : [];
+      } catch {
+        return [];
+      }
+    });
+  });
+  readonly selectedSheetCharacter = computed(() =>
+    this.sheetCharacters().find(entry => entry.speaker.id === this.sheetCharacterId()),
+  );
+  readonly sheetFields = signal<StorySheetFieldSelection[]>([]);
+  readonly sheetFieldPreview = signal<StorySheetField | null>(null);
+  readonly sheetFieldMedia = signal<Array<StoryDraftAttachment & { url: string }>>([]);
+  readonly sheetFieldLoading = signal(false);
+  readonly sheetFieldIndex = signal('');
+  readonly sheetFieldOptions = computed(() => this.sheetFields().map((field, index) => ({
+    id: String(index), label: field.label,
+  })));
+  private sheetSelection = 0;
+  private readonly disposeSheetMedia = effect(onCleanup => {
+    const media = this.sheetFieldMedia();
+    onCleanup(() => media.forEach(entry => URL.revokeObjectURL(entry.url)));
+  });
+  private sheetFieldOperation: StoryMessageInput | null = null;
+
+  async openSheetSharing(): Promise<void> {
+    const storyId = this.client.current()?.story.id;
+    const account = this.auth.user()?.id;
+    await this.act(async () => {
+      const sources = await this.sharing.sheetSources();
+      if (storyId !== this.client.current()?.story.id || account !== this.auth.user()?.id) return;
+      this.sheetSources.set(sources);
+      this.sheetCharacterId.set(null);
+      this.sheetFields.set([]);
+      this.selectSheetField(null);
+      this.panel.set('sheet-field');
+    });
+  }
+
+  selectSheetCharacter(id: string): void {
+    this.sheetCharacterId.set(id);
+    const source = this.selectedSheetCharacter()?.source;
+    this.sheetFields.set([]);
+    this.selectSheetField(null);
+    if (source) {
+      try { this.sheetFields.set(this.sharing.sheetFields(source)); }
+      catch (error) { this.fail(error); }
+    }
+  }
+
+  selectSheetField(field: StorySheetFieldSelection | null, index = ''): void {
+    const selection = ++this.sheetSelection;
+    this.sheetFieldMedia.set([]);
+    this.sheetFieldLoading.set(false);
+    this.sheetFieldIndex.set(index);
+    this.sheetFieldPreview.set(field ? { character: field.character, label: field.label, value: field.value } : null);
+    this.sheetFieldOperation = null;
+    if (!field?.images?.length || field.images.length > 4) return;
+    this.sheetFieldLoading.set(true);
+    void this.sharing.sheetFieldImages(field.images).then(files => {
+      if (selection !== this.sheetSelection) return;
+      this.sheetFieldMedia.set(files.map(file => ({
+        file, id: crypto.randomUUID(), uploaded: false, url: URL.createObjectURL(file),
+      })));
+    }).catch(error => {
+      if (selection === this.sheetSelection) {
+        this.sheetFieldPreview.set(null);
+        this.fail(error);
+      }
+    }).finally(() => {
+      if (selection === this.sheetSelection) this.sheetFieldLoading.set(false);
+    });
+  }
+
+  selectSheetFieldIndex(index: string | null): void {
+    this.selectSheetField(index ? this.sheetFields().at(Number(index)) ?? null : null, index ?? '');
+  }
+
+  async shareSheetField(): Promise<void> {
+    const storyId = this.client.current()?.story.id;
+    const sceneId = this.sceneId();
+    const account = this.auth.user()?.id;
+    const speaker = this.selectedSpeaker();
+    const field = this.sheetFieldPreview();
+    if (!storyId || !speaker || !field || !this.sceneId() || this.busy() || this.sheetFieldLoading() || !this.client.canWrite()) return;
+    await this.act(async () => {
+      const assetIds = this.sheetFieldOperation?.assetIds ?? await this.uploadAttachments(storyId, this.sheetFieldMedia());
+      if (storyId !== this.client.current()?.story.id || account !== this.auth.user()?.id || sceneId !== this.sceneId()) return;
+      const input = this.sheetFieldOperation ??= {
+        version: 1, operationId: crypto.randomUUID(), sceneId,
+        speakerId: speaker.id, revisionId: speaker.revision.id, text: '', assetIds, sheetField: field,
+      };
+      const message = await this.client.send(input, false);
+      if (storyId !== this.client.current()?.story.id || account !== this.auth.user()?.id) return;
+      this.selectSheetField(null);
+      this.closePanel();
+      this.scrollToMessage(message.id);
+    });
+  }
+  private readonly dialog = inject(Dialog);
+  readonly sidebarUrl = signal<string | null>(null);
+  readonly appearanceAccent = computed(() => {
+    const detail = this.client.current();
+    return detail?.scenes.find(scene => scene.id === this.sceneId())?.color || detail?.story.color || null;
+  });
+
+  private readonly sidebarImageEffect = effect(onCleanup => {
+    const story = this.client.current()?.story;
+    this.sidebarUrl.set(null);
+    if (!story?.sidebarAssetId) return;
+    let active = true;
+    const release = this.client.retainImage(story.id, story.sidebarAssetId);
+    onCleanup(() => { active = false; release(); });
+    void this.client.imageUrl(story.id, story.sidebarAssetId).then(url => {
+      if (active) this.sidebarUrl.set(url);
+    }).catch(() => undefined);
+  });
+
+  openAppearance(scene = false): void {
+    const detail = this.client.current();
+    if (!detail || !this.client.canWrite() || (!scene && detail.member.role !== 'owner')) return;
+    const storyId = detail.story.id;
+    const account = this.auth.user()?.id;
+    const sceneId = scene ? this.sceneId() : null;
+    if (scene && !sceneId) return;
+    let image: StoryDraftAttachment | null = null;
+    const data: SharedPersonalization = {
+      title: scene ? 'Personalização da cena' : 'Personalização da história',
+      color: (sceneId ? detail.scenes.find(item => item.id === sceneId)?.color : detail.story.color) ?? null,
+      ...(scene ? {} : { background: { url: this.sidebarUrl(), exists: !!detail.story.sidebarAssetId } }),
+      save: async ({ color, background }) => {
+        if (this.client.current()?.story.id !== storyId || this.auth.user()?.id !== account || !this.client.canWrite())
+          throw new Error('Reabra a história para salvar a personalização.');
+        if (background && image?.file !== background)
+          image = { id: crypto.randomUUID(), file: background, uploaded: false };
+        if (background && image) await this.uploadAttachments(storyId, [image]);
+        await this.client.api.updateAppearance(storyId, {
+          version: 1, operationId: crypto.randomUUID(), color,
+          ...(sceneId ? { sceneId } : background === null ? { sidebarAssetId: null }
+            : background && image ? { sidebarAssetId: image.id } : {}),
+        });
+        await this.client.refreshCurrent();
+      },
+    };
+    this.dialog.open(PersonalizationComponent, {
+      data, ariaLabel: data.title,
+    });
+  }
   readonly speakerId = signal('');
   readonly speakerPickerOpen = signal(false);
   readonly editingDraftId = signal<string | null>(null);
@@ -122,6 +285,17 @@ export class StoryPageComponent implements AfterViewInit {
   readonly sharedActions = signal<Set<string>>(new Set());
   readonly sharePortrait = signal(true);
   readonly attachments = signal<Attachment[]>([]);
+  setBackgroundAttachment(id: string, event: Event): void {
+    const checked = (event.target as HTMLInputElement).checked;
+    this.attachments.update(attachments => attachments.map(attachment =>
+      attachment.id === id ? { ...attachment, useAsBackground: checked } : attachment,
+    ));
+    this.rememberDraft(this.text.value);
+  }
+
+  backgroundForMessage(message: StoryMessage): string | null {
+    return [...message.assets].reverse().find(asset => asset.useAsBackground)?.id ?? null;
+  }
   readonly queuedMessages = signal<StoryDraftLine[]>([]);
   private draftEditOrigin: { sceneId: string; speakerId: string } | null = null;
   private restoredDraftStoryId: string | null = null;
@@ -144,6 +318,8 @@ export class StoryPageComponent implements AfterViewInit {
   readonly existingSpeakerId = new FormControl('', { nonNullable: true });
   readonly removingSpeakerId = signal('');
   readonly rollForm = this.fb.group({
+    bonusSource: this.fb.control<'attribute' | 'perception'>('attribute'),
+    perceptionId: '',
     kind: this.fb.control<Exclude<StoryRollKind, 'free'>>('test'),
     actionId: '',
     manualModifier: 0,
@@ -158,6 +334,21 @@ export class StoryPageComponent implements AfterViewInit {
     conditionValue: 0,
   });
   readonly rollSpeakerId = signal<string | null>(null);
+  readonly rollBonusOptions = [
+    { id: 'attribute', name: 'Atributo da perícia' },
+    { id: 'perception', name: 'Percepção' },
+  ];
+  readonly rollCustomFormula = signal<string | null>(null);
+  readonly validCharacterFormula = computed(() => {
+    const formula = this.rollCustomFormula();
+    if (formula === null) return true;
+    const parsed = parseRollFormula(formula);
+    return !!parsed && Math.abs(parsed.modifier) <= 1000;
+  });
+  readonly rollPerceptions = computed(() => {
+    const mechanics = this.rollSpeaker()?.revision.mechanics;
+    return mechanics?.kind === 'character' ? mechanics.actions.filter(action => action.id.startsWith('perception:')) : [];
+  });
   readonly freeRollForm = this.fb.group({ name: '', formula: '1d10' });
   readonly validFreeFormula = computed(() => {
     this.rollRevision();
@@ -179,17 +370,81 @@ export class StoryPageComponent implements AfterViewInit {
         ) ?? [],
   );
   readonly sceneCombatants = computed(() => {
+    const sceneId = this.sceneId();
+    const npcStates = new Map(this.client.current()?.npcStates
+      ?.filter(state => state.sceneId === sceneId).map(state => [state.speakerId, state]));
     return this.visibleSpeakers().filter(speaker => speaker.kind === 'character' || speaker.kind === 'npc').map((speaker) => {
       const mechanics = speaker.revision.mechanics;
       const vitals = mechanics?.kind === 'character' ? mechanics.vitals : undefined;
-      let npcMaximum: number | null = null;
+      const npcState = npcStates.get(speaker.id);
+      let npcBase: ReturnType<typeof calculateNpc> = null;
       if (mechanics?.kind === 'npc') {
-        try { npcMaximum = calculateNpc(mechanics.definition)?.life ?? null; } catch { /* Invalid older revision. */ }
+        try { npcBase = calculateNpc(mechanics.definition); } catch { /* Invalid older revision. */ }
       }
-      return { speaker, current: vitals?.current ?? null, maximum: vitals?.maximum ?? npcMaximum,
-        temporary: vitals?.temporary ?? null, conditions: vitals?.conditions ?? [], hasConditions: !!vitals };
+      const current = npcState ? npcState.current : vitals?.current ?? npcBase?.life ?? null;
+      const maximum = vitals?.maximum ?? npcBase?.life ?? null;
+      return {
+        speaker, npcState,
+        current,
+        maximum,
+        lifeStatus: getIrpwLifeStatus(current, maximum),
+        mana: vitals?.mana,
+        vigor: vitals?.vigor,
+        temporary: vitals?.temporary ?? null,
+        conditions: npcState?.conditions ?? vitals?.conditions ?? [],
+        hasConditions: !!vitals || speaker.kind === 'npc',
+        resistancePoints: vitals?.resistance,
+        npcResistancePoints: npcState?.resistancePoints === undefined ? npcBase?.resistance ?? null : npcState.resistancePoints,
+        npcMaximumResistance: npcBase?.resistance ?? null,
+        resistances: npcState?.resistances ?? (mechanics?.kind === 'npc' ? mechanics.definition.resistances : ''),
+      };
     });
   });
+  readonly characterCombatants = computed(() => this.sceneCombatants().filter(entry => entry.speaker.kind === 'character'));
+  readonly npcCombatants = computed(() => this.sceneCombatants().filter(entry => entry.speaker.kind === 'npc'));
+  readonly combatantDetailsId = signal<string | null>(null);
+  readonly lifeStatusLabels = {
+    healthy: 'Saudável', injured: 'Ferido', critical: 'Crítico',
+    'critically-injured': 'Criticamente ferido', undefined: 'Sem vida definida',
+  } as const;
+  readonly npcEdit = signal<{ storyId: string; sceneId: string; speakerId: string; revision: number } | null>(null);
+  readonly npcLife = new FormControl<number | null>(null);
+  readonly npcResistancePoints = new FormControl<number | null>(null);
+  readonly npcConditions = new FormControl('', { nonNullable: true });
+  readonly npcResistances = new FormControl('', { nonNullable: true });
+
+  editNpc(entry: ReturnType<StoryPageComponent['npcCombatants']>[number]): void {
+    const storyId = this.client.current()?.story.id;
+    const sceneId = this.sceneId();
+    if (!storyId || !sceneId || !this.client.canWrite()) return;
+    this.npcLife.setValue(entry.current);
+    this.npcResistancePoints.setValue(entry.npcResistancePoints);
+    this.npcConditions.setValue(entry.conditions.join('\n'));
+    this.npcResistances.setValue(entry.resistances);
+    this.npcEdit.set({ storyId, sceneId, speakerId: entry.speaker.id, revision: entry.npcState?.revision ?? 0 });
+  }
+
+  async saveNpc(): Promise<void> {
+    const edit = this.npcEdit();
+    if (!edit || edit.storyId !== this.client.current()?.story.id || edit.sceneId !== this.sceneId() ||
+      this.busy() || !this.client.canWrite()) return;
+    await this.act(async () => {
+      try {
+        await this.client.api.updateNpcState(edit.storyId, edit.sceneId, edit.speakerId, {
+          version: 1, operationId: crypto.randomUUID(), revision: edit.revision,
+          current: this.npcLife.value,
+          resistancePoints: this.npcResistancePoints.value,
+          conditions: this.npcConditions.value.split('\n').map(value => value.trim()).filter(Boolean),
+          resistances: this.npcResistances.value,
+        });
+      } catch (error) {
+        if (error instanceof HttpErrorResponse && error.status === 409) await this.client.refreshCurrent();
+        throw error;
+      }
+      this.npcEdit.set(null);
+      await this.client.refreshCurrent();
+    });
+  }
   openCombatantSheet(speakerId: string, name: string): void {
     const storyId = this.client.current()?.story.id;
     let characterId: string | null = null;
@@ -223,6 +478,9 @@ export class StoryPageComponent implements AfterViewInit {
         ? npcRollActions(mechanics.definition)
         : [];
   });
+  readonly characterRollActions = computed(() => [
+    { id: 'no-skill', name: 'Sem perícia' }, ...this.rollActions(),
+  ]);
   readonly competencies = computed(() => {
     this.rollRevision();
     const mechanics = this.rollSpeaker()?.revision.mechanics;
@@ -250,33 +508,19 @@ export class StoryPageComponent implements AfterViewInit {
           input.manualModifier,
         );
       if (mechanics?.kind !== 'character') return null;
-      const action = mechanics.actions.find(
-        (action) => action.id === input.actionId,
-      );
+      const action = input.actionId === 'no-skill'
+        ? { id: 'no-skill', skillLevel: 0, sourceLabel: '', sourceValue: 0, impacts: [], perceptionImpacts: undefined }
+        : mechanics.actions.find(action => action.id === input.actionId);
       if (!action) return null;
-      return buildRollPreview(
-        Math.max(1, action.skillLevel),
-        [
-          {
-            key: 'skill',
-            label: 'Treino da perícia',
-            value: action.skillLevel >= 1 ? 1 : 0,
-            category: 'skill',
-          },
-          {
-            key: 'source',
-            label: action.sourceLabel,
-            value: action.sourceValue,
-            category: 'source',
-          },
-          {
-            key: 'manual',
-            label: 'Ajuste manual',
-            value: input.manualModifier,
-            category: 'manual',
-          },
-        ],
-        [...action.impacts, ...this.conditionImpacts()],
+      const source = input.bonusSource === 'perception'
+        ? this.rollPerceptions().find(perception => perception.id === input.perceptionId)
+        : action.id === 'no-skill' ? null : action;
+      return buildTacticalRollPreview(
+        action.skillLevel,
+        source ? { key: 'source', label: source.sourceLabel, value: source.sourceValue, category: 'source' } : null,
+        input.manualModifier,
+        [...(input.bonusSource === 'perception' ? action.perceptionImpacts ?? action.impacts : action.impacts),
+          ...this.conditionImpacts()],
       );
     } catch {
       return null;
@@ -345,6 +589,12 @@ export class StoryPageComponent implements AfterViewInit {
       this.sceneId.set('');
       this.speakerId.set('');
       this.speakerPickerOpen.set(false);
+      this.panel.set('none');
+      this.selectSheetField(null);
+      this.sheetFields.set([]);
+      this.sheetSources.set([]);
+      this.sheetCharacterId.set(null);
+      this.npcEdit.set(null);
       this.editingDraftId.set(null);
       this.editingMessageId.set(null);
       this.pending = null;
@@ -413,7 +663,8 @@ export class StoryPageComponent implements AfterViewInit {
           (action) => action.id === this.rollForm.controls.actionId.value,
         )
       )
-        this.rollForm.controls.actionId.setValue(actions[0]?.id ?? '');
+        if (this.rollSpeaker()?.kind !== 'character' || this.rollForm.controls.actionId.value !== 'no-skill')
+          this.rollForm.controls.actionId.setValue(actions[0]?.id ?? '');
     });
     effect(() => {
       const messages = this.client.messages();
@@ -479,16 +730,21 @@ export class StoryPageComponent implements AfterViewInit {
   }
   closePanel(): void {
     const rollWasOpen = this.panel() === 'roll';
+    if (this.panel() === 'sheet-field') this.selectSheetField(null);
     this.panel.set('none');
     if (rollWasOpen && this.storyRollTrigger?.isConnected) this.storyRollTrigger.focus();
   }
   openRoll(speakerId: string | null, target: EventTarget | null): void {
-    if (speakerId !== this.rollSpeakerId()) this.rollForm.reset();
+    if (speakerId !== this.rollSpeakerId()) {
+      this.rollForm.reset();
+      this.rollCustomFormula.set(null);
+    }
     this.rollSpeakerId.set(speakerId);
     this.storyRollTrigger = target instanceof HTMLElement ? (target.querySelector('button') ?? target) : null;
     this.panel.set('roll');
   }
   private async open(id: string, preferredSceneId: string | null = null): Promise<void> {
+    if (this.client.current()?.story.id !== id && this.panel() === 'sheet-field') this.closePanel();
     this.cancelMessageEdit();
     await this.client.initialize();
     if (this.destroy.destroyed || this.requestedStory() !== id) return;
@@ -577,6 +833,7 @@ export class StoryPageComponent implements AfterViewInit {
     });
   }
   selectScene(id: string): void {
+    if (this.panel() === 'sheet-field' && this.sceneId() !== id) this.closePanel();
     this.sceneId.set(id);
     if (
       !this.visibleSpeakers().some((speaker) => speaker.id === this.speakerId())
@@ -700,7 +957,7 @@ export class StoryPageComponent implements AfterViewInit {
   canEditMessage(message: StoryMessage): boolean {
     const userId = this.auth.user()?.id;
     return (
-      !message.roll &&
+      !message.roll && !message.sheetField &&
       Boolean(userId) &&
       (message.authorUserId === userId ||
         this.client.current()?.story.ownerUserId === userId)
@@ -910,6 +1167,8 @@ export class StoryPageComponent implements AfterViewInit {
           } else {
             if (!speaker) throw new Error('Locutor indisponível nesta cena.');
             const values = this.rollForm.getRawValue();
+            const customFormula = this.rollCustomFormula();
+            if (!this.validCharacterFormula()) throw new Error('Informe uma fórmula válida.');
             this.pending = {
               roll: true,
               input: {
@@ -926,6 +1185,11 @@ export class StoryPageComponent implements AfterViewInit {
                 targetSpeakerId: values.targetSpeakerId || null,
                 relatedRollMessageId: values.relatedRollMessageId || null,
                 conditionImpacts: this.conditionImpacts(),
+                ...(speaker.kind === 'character' ? {
+                  bonusSource: values.bonusSource,
+                  perceptionId: values.bonusSource === 'perception' ? values.perceptionId || null : null,
+                  ...(customFormula === null ? {} : { customFormula: customFormula.trim() }),
+                } : {}),
               },
             };
           }
@@ -1000,6 +1264,10 @@ export class StoryPageComponent implements AfterViewInit {
               revisionId: draft.revisionId,
               text: draft.text,
               assetIds,
+              ...(draft.attachments.some(attachment => attachment.useAsBackground) ? {
+                backgroundAssetIds: draft.attachments.filter(attachment => attachment.useAsBackground)
+                  .map(attachment => attachment.id),
+              } : {}),
             },
           };
           this.pending = pending;

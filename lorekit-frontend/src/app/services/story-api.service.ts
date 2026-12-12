@@ -9,6 +9,8 @@ import type {
   StoryHistoryWindow,
   StoryMessage,
   StoryMessageInput,
+  StoryNpcState,
+  StoryNpcStateInput,
   StoryPage,
   StoryRollInput,
   StoryScene,
@@ -101,6 +103,14 @@ export class StoryApiService {
             .pipe(timeout(15_000)),
         )
       : this.post<StorySpeaker>(`stories/${id}/speakers`, input);
+  }
+  updateAppearance(id: string, input: { version: 1; operationId: string; color: string | null; sceneId?: string; sidebarAssetId?: string | null }) {
+    return firstValueFrom(this.http.patch<{ saved: boolean }>(`${this.base}/stories/${id}/appearance`, input).pipe(timeout(15_000)));
+  }
+  updateNpcState(id: string, sceneId: string, speakerId: string, input: StoryNpcStateInput) {
+    return firstValueFrom(this.http.patch<StoryNpcState>(
+      `${this.base}/stories/${id}/scenes/${sceneId}/npcs/${speakerId}`, input,
+    ).pipe(timeout(15_000)));
   }
   removeSpeaker(id: string, speakerId: string) {
     return firstValueFrom(this.http.delete<{ removed: boolean }>(`${this.base}/stories/${id}/speakers/${speakerId}`).pipe(timeout(15_000)));

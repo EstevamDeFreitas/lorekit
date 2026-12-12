@@ -73,6 +73,7 @@
         <div class="identity-grid">
           <div>
             <app-input label="Nome" [required]="true" [maxLength]="120" [value]="form.controls.name.value" (valueChange)="updateControl(form.controls.name, $event)" />
+            <app-hex-color-picker label="Cor do nome" [value]="form.controls.color.value" (valueChange)="updateControl(form.controls.color, $event ?? '#a1a1aa')" />
             <app-text-area label="Descrição / Conceito" height="h-24" placeholder="Identidade, papel narrativo e comportamento" [value]="form.controls.concept.value" (valueChange)="updateControl(form.controls.concept, $event)" />
           </div>
           <div class="portrait-block">
@@ -91,7 +92,6 @@
                 : "Salve as alterações antes de trocar o retrato."
             }}</small
             >
-            <app-hex-color-picker label="Cor do nome" [value]="form.controls.color.value" (valueChange)="updateControl(form.controls.color, $event ?? '#a1a1aa')" />
           </div>
         </div>
         <section class="form-section">
@@ -114,6 +114,11 @@
                   {{ values.lifeBase }} + ({{
                     form.controls.lifeAdjustment.value
                   }}) = {{ values.life }}
+                  <span class="resource-boxes" aria-hidden="true">
+                    @for (box of values.lifeBoxes; track $index) {
+                      <span class="life-square"></span>
+                    }
+                  </span>
                 </dd>
               </div>
               <div>
@@ -122,6 +127,11 @@
                   {{ values.resistanceBase }} + ({{
                     form.controls.resistanceAdjustment.value
                   }}) = {{ values.resistance }}
+                  <span class="resource-boxes" aria-hidden="true">
+                    @for (box of values.resistanceBoxes; track $index) {
+                      <span class="resistance-square"></span>
+                    }
+                  </span>
                 </dd>
               </div>
               <div>
@@ -237,8 +247,8 @@
         <section class="form-section" [hidden]="editorSection() !== 'base'">
           <h3>Detalhes narrativos</h3>
           <div class="fields-grid">
-            <app-text-area label="Resistências" height="h-24" [value]="form.controls.resistances.value" (valueChange)="updateControl(form.controls.resistances, $event)" />
-            <app-text-area label="Fraquezas" height="h-24" [value]="form.controls.weaknesses.value" (valueChange)="updateControl(form.controls.weaknesses, $event)" />
+            <app-dynamic-list-field label="Resistências" [config]="listOptions" [value]="listValue(form.controls.resistances.value)" (valueChange)="updateControl(form.controls.resistances, listText($event))" />
+            <app-dynamic-list-field label="Fraquezas" [config]="listOptions" [value]="listValue(form.controls.weaknesses.value)" (valueChange)="updateControl(form.controls.weaknesses, listText($event))" />
           </div>
           <app-text-area label="Observações" height="h-24" [value]="form.controls.notes.value" (valueChange)="updateControl(form.controls.notes, $event)" />
           <p class="hint">

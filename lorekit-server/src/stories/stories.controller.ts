@@ -134,6 +134,22 @@ export class StoriesController {
   ) {
     return this.stories.speaker(id, auth.userId, body, speakerId);
   }
+  @Patch('stories/:id/appearance') updateAppearance(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentAuth() auth: AuthenticatedRequest,
+    @Body() body: unknown,
+  ) {
+    return this.stories.updateAppearance(id, auth.userId, body);
+  }
+  @Patch('stories/:id/scenes/:sceneId/npcs/:speakerId') updateNpcState(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('sceneId', ParseUUIDPipe) sceneId: string,
+    @Param('speakerId', ParseUUIDPipe) speakerId: string,
+    @CurrentAuth() auth: AuthenticatedRequest,
+    @Body() body: unknown,
+  ) {
+    return this.stories.updateNpcState(id, auth.userId, sceneId, speakerId, body);
+  }
   @Post('stories/:id/messages') send(
     @Param('id', ParseUUIDPipe) id: string,
     @CurrentAuth() auth: AuthenticatedRequest,

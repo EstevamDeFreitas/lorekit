@@ -121,3 +121,11 @@ export function getIronpawLifeMinimum(
   const speciesValue = Math.max(0, normalizeIrpwInteger(speciesBaseHealth) ?? 0);
   return 1 + vocationValue + speciesValue;
 }
+export function getIrpwLifeStatus(current: number | null, maximum: number | null) {
+  if (current == null || !Number.isFinite(current)) return 'undefined';
+  if (current <= 0) return 'critically-injured';
+  if (maximum == null) return 'undefined';
+  if (current <= 1 && current < maximum) return 'critical';
+  if (current <= maximum / 2) return 'injured';
+  return 'healthy';
+}

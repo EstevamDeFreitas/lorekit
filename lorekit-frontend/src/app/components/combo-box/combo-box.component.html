@@ -5,6 +5,7 @@
   <div
     cdkOverlayOrigin #trigger="cdkOverlayOrigin"
     class="combo-control rounded-lg px-3 py-2 text-sm bg-[var(--entity-field-bg,var(--color-zinc-940))] ring-1 ring-[color:var(--entity-field-outline,var(--color-zinc-900))] focus:outline-none transition focus-within:ring-zinc-100 cursor-pointer flex items-center gap-2"
+    [class.combo-translucent]="translucent()"
     (click)="openDropdown()"
   >
     <input
@@ -49,7 +50,8 @@
     [cdkConnectedOverlayViewportMargin]="8"
     (overlayOutsideClick)="onOutsideClick($event)"
     (detach)="closeDropdown()">
-    <div class="w-full text-white rounded-lg bg-zinc-900 border border-zinc-700 shadow-xl max-h-56 overflow-y-auto scrollbar-dark">
+    <div class="w-full text-white rounded-lg bg-zinc-900 border border-zinc-700 shadow-xl max-h-56 overflow-y-auto scrollbar-dark"
+      [class.combo-translucent-menu]="translucent()">
       <!-- None option -->
       <div
         class="px-3 py-2 text-sm text-zinc-400 hover:bg-zinc-800 cursor-pointer transition"
