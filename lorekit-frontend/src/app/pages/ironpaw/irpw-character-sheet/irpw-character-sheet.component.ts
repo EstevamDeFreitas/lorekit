@@ -939,10 +939,11 @@ export class IrpwCharacterSheetComponent implements OnInit {
   }
 
   onHabilitiesChange() {
-    this.habilitiesData = this.habilitiesData.map((hability, index) => this.normalizeHability(hability, `character:${this.selectedCharacterId}:ability:${index}`));
-
     if (this.currentSheet) {
-      this.currentSheet.habilities = this.habilitiesData.length ? JSON.stringify(this.habilitiesData) : null;
+      // The open dialog keeps editing the original object across keystrokes.
+      const abilities = this.habilitiesData.map((ability, index) =>
+        this.normalizeHability(ability, `character:${this.selectedCharacterId}:ability:${index}`));
+      this.currentSheet.habilities = abilities.length ? JSON.stringify(abilities) : null;
       this.scheduleAutoSave();
     }
   }
@@ -953,7 +954,9 @@ export class IrpwCharacterSheetComponent implements OnInit {
   }
 
   setHabilityType(index: number, type: IrpwHabilityType): void {
-    this.habilitiesData = this.habilitiesData.map((ability, i) => i === index ? changeAbilityType(ability, type) : ability);
+    const ability = this.habilitiesData[index];
+    if (!ability) return;
+    Object.assign(ability, changeAbilityType(ability, type));
     this.onHabilitiesChange();
   }
 
@@ -2027,10 +2030,9 @@ export class IrpwCharacterSheetComponent implements OnInit {
   }
 
   onMarksChange() {
-    this.marksData = this.marksData.map(mark => this.normalizeMark(mark));
-
     if (this.currentSheet) {
-      this.currentSheet.marks = this.marksData.length ? JSON.stringify(this.marksData) : null;
+      const marks = this.marksData.map(mark => this.normalizeMark(mark));
+      this.currentSheet.marks = marks.length ? JSON.stringify(marks) : null;
       this.scheduleAutoSave();
     }
   }

@@ -1,6 +1,43 @@
 import { ATTRIBUTE_GROUP_SKILLS, SKILL } from '../../../models/irpw-attributes-skills.model';
 import { IrpwCharacterSheetComponent } from './irpw-character-sheet.component';
 
+describe('Ironpaw sheet dialog edits', () => {
+  it('keeps successive edits through serialization and reopening', () => {
+    const sheet = Object.create(IrpwCharacterSheetComponent.prototype);
+    sheet.currentSheet = {};
+    sheet.scheduleAutoSave = () => {};
+    sheet.entityHistory = { invalidate: () => {} };
+    sheet.expandedMarkIndexes = new Set();
+    sheet.attributeGroupEntries = Object.entries(ATTRIBUTE_GROUP_SKILLS);
+    sheet.parseMarks();
+    sheet.parseHabilities();
+    sheet.addMark();
+    const mark = sheet.marksData[0];
+    sheet.addMarkHability(0);
+    const nested = mark.habilities[0];
+    sheet.addHability();
+    const ability = sheet.habilitiesData[0];
+    for (const text of ['L', 'Luz', 'Luz lunar']) {
+      mark.name = text;
+      sheet.onMarksChange();
+      nested.description = text;
+      sheet.onMarksChange();
+      ability.name = text;
+      sheet.onHabilitiesChange();
+    }
+    sheet.setHabilityType(0, 'magic');
+    ability.description = 'Ilumina o caminho';
+    sheet.onHabilitiesChange();
+    sheet.parseMarks();
+    sheet.parseHabilities();
+    expect(sheet.marksData[0].name).toBe('Luz lunar');
+    expect(sheet.marksData[0].habilities[0].description).toBe('Luz lunar');
+    expect(sheet.habilitiesData[0].name).toBe('Luz lunar');
+    expect(sheet.habilitiesData[0].type).toBe('magic');
+    expect(sheet.habilitiesData[0].description).toBe('Ilumina o caminho');
+  });
+});
+
 describe('Ironpaw character sheet assignment transitions', () => {
   function createCharacterAttributes() {
     const attributes: Record<string, { value: number | null; skills: Record<string, number> }> = {};
