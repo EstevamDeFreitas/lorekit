@@ -16,7 +16,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
-import type { StoryMechanics, StoryRollRecord, StoryEventType, StorySequence } from '../shared/ironpaw';
+import type { StoryMechanics, StoryNpcState, StoryRollRecord, StoryEventType, StorySequence, StorySheetField } from '../shared/ironpaw';
 
 export const appSchema = pgSchema('app');
 
@@ -261,6 +261,8 @@ export const auditEvents = appSchema.table(
 
 // Histórias have their own access boundary; membership never grants vault access.
 export const stories = appSchema.table('stories', {
+  color: text('color'),
+  sidebarAssetId: uuid('sidebar_asset_id'),
   id: uuid('id').primaryKey().defaultRandom(),
   ownerUserId: uuid('owner_user_id').notNull().references(() => users.id, { onDelete: 'restrict' }),
   creationOperationId: uuid('creation_operation_id').notNull(),
@@ -292,6 +294,7 @@ export const storyInvites = appSchema.table('story_invites', {
 }, table => [uniqueIndex('story_invites_token_uidx').on(table.tokenHash), index('story_invites_story_idx').on(table.storyId)]);
 
 export const storyScenes = appSchema.table('story_scenes', {
+  color: text('color'),
   id: uuid('id').primaryKey().defaultRandom(),
   storyId: uuid('story_id').notNull().references(() => stories.id, { onDelete: 'cascade' }),
   title: text('title').notNull(),
@@ -327,6 +330,17 @@ export const storySpeakers = appSchema.table('story_speakers', {
   check('story_speakers_incidental_scene', sql`${table.kind} != 'incidental' or ${table.sceneId} is not null`),
 ]);
 
+export const storyNpcStates = appSchema.table('story_npc_states', {
+  storyId: uuid('story_id').notNull().references(() => stories.id, { onDelete: 'cascade' }),
+  sceneId: uuid('scene_id').notNull(),
+  speakerId: uuid('speaker_id').notNull(),
+  state: jsonb('state').$type<Omit<StoryNpcState, 'sceneId' | 'speakerId'>>().notNull(),
+}, table => [
+  primaryKey({ columns: [table.storyId, table.sceneId, table.speakerId] }),
+  foreignKey({ columns: [table.storyId, table.sceneId], foreignColumns: [storyScenes.storyId, storyScenes.id] }).onDelete('cascade'),
+  foreignKey({ columns: [table.storyId, table.speakerId], foreignColumns: [storySpeakers.storyId, storySpeakers.id] }).onDelete('cascade'),
+]);
+
 export const storySpeakerRevisions = appSchema.table('story_speaker_revisions', {
   id: uuid('id').primaryKey().defaultRandom(),
   storyId: uuid('story_id').notNull(),
@@ -342,6 +356,7 @@ export const storySpeakerRevisions = appSchema.table('story_speaker_revisions', 
 ]);
 
 export const storyMessages = appSchema.table('story_messages', {
+  sheetField: jsonb('sheet_field').$type<StorySheetField>(),
   id: uuid('id').primaryKey().defaultRandom(),
   storyId: uuid('story_id').notNull().references(() => stories.id, { onDelete: 'cascade' }),
   sceneId: uuid('scene_id').notNull(),
@@ -362,6 +377,7 @@ export const storyMessages = appSchema.table('story_messages', {
 ]);
 
 export const storyMessageAssets = appSchema.table('story_message_assets', {
+  useAsBackground: boolean('use_as_background').notNull().default(false),
   storyId: uuid('story_id').notNull(), messageId: uuid('message_id').notNull(), assetId: uuid('asset_id').notNull(), position: integer('position').notNull(),
 }, table => [primaryKey({ columns: [table.messageId, table.assetId] }), uniqueIndex('story_message_assets_position_uidx').on(table.messageId, table.position),
   foreignKey({ columns: [table.storyId, table.messageId], foreignColumns: [storyMessages.storyId, storyMessages.id] }),

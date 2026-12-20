@@ -1,4 +1,12 @@
 function bindWindowControls() {
+  const overlay = navigator.windowControlsOverlay;
+  const customControls = document.getElementById('win-controls');
+  const updateControls = () => {
+    if (customControls) customControls.style.display = overlay?.visible ? 'none' : '';
+  };
+  updateControls();
+  overlay?.addEventListener('geometrychange', updateControls);
+
   document.getElementById('win-min')?.addEventListener('click', () => {
     window.electronAPI?.minimize();
   });

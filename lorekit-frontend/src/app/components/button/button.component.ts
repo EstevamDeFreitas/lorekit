@@ -57,10 +57,10 @@ export class ButtonComponent {
 
     if(!this.useRouteActive()) {
       const types = {
-          primary: 'bg-yellow-500 text-zinc-800 ',
-          secondary: 'bg-zinc-800 text-white',
+          primary: 'bg-[var(--action-primary-bg,var(--color-yellow-500))] text-[color:var(--action-primary-fg,var(--color-zinc-800))] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--action-focus,var(--color-yellow-300))]',
+          secondary: 'bg-transparent text-zinc-200 hover:bg-zinc-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-300',
           white: 'bg-zinc-50 text-zinc-900',
-          danger: 'bg-red-500 text-white',
+          danger: 'bg-transparent text-red-300 hover:bg-red-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-300',
           pink: 'bg-pink-400 text-white'
       }
 
@@ -68,7 +68,7 @@ export class ButtonComponent {
     }
 
     const types = {
-        primary: 'bg-amber-600 text-white',
+        primary: 'bg-rose-600 text-white',
         secondary: 'bg-zinc-800 text-white',
         white: 'bg-zinc-50 text-zinc-900',
         danger: 'bg-red-500 text-white',
@@ -82,7 +82,7 @@ export class ButtonComponent {
 
   get routeActiveClass(): string {
     const types = {
-        primary: 'bg-amber-600 text-white',
+        primary: 'bg-rose-600 text-white',
         secondary: 'bg-zinc-800 text-white',
         white: 'bg-zinc-50 text-zinc-900',
         danger: 'bg-red-500 text-white',

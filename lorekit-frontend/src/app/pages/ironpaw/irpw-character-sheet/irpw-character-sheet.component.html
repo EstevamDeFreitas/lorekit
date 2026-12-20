@@ -1,6 +1,11 @@
 ﻿
     <div [historyEntity]="{ table: 'IRPWCharacterSheet', id: selectedCharacterId }" [historyModel]="currentSheet" (historyRestored)="restoreSheetHistory()" class="irpw-sheet entity-edit-shell flex flex-col relative"
-      [style.--entity-glass-color]="selectedCharacter ? (getPersonalizationValue(selectedCharacter, 'color') || '#a1a1aa') : '#a1a1aa'">
+      [style.--entity-glass-color]="characterAtlasColor">
+      @if (selectedCharacter; as character) {
+        <div class="irpw-sheet-atlas" aria-hidden="true">
+          <app-entity-atlas-background [seed]="'Character:' + (character.id || character.name)" [color]="characterAtlasColor" />
+        </div>
+      }
       <div class="irpw-sheet-row flex flex-row gap-2 relative">
 
         @if (!characterIdInput()) {
@@ -39,8 +44,7 @@
                 <button
                   type="button"
                   class="cursor-pointer whitespace-nowrap overflow-hidden overflow-ellipsis flex flex-row hover:font-bold items-center gap-2 text-left"
-                  [ngClass]="selectedCharacterId === character.id ? 'text-yellow-300' : 'text-zinc-400'"
-                  [ngStyle]="{'color': getTextColorStyle(getPersonalizationValue(character, 'color'))}"
+                  [style.color]="selectedCharacterId === character.id ? 'var(--action-focus)' : getTextColorStyle(getPersonalizationValue(character, 'color'))"
                   (click)="selectCharacter(character.id)">
                   <i class="fa-solid" [ngClass]="getPersonalizationValue(character, 'icon') || 'fa-user'"></i>
                   <h2 [title]="character.name" class="text-xs truncate">{{ character.name }}</h2>
@@ -120,7 +124,7 @@
                       @if (selectedVocationId) {
                         <button
                           type="button"
-                          class="mb-0.5 h-8 w-8 shrink-0 rounded-md border border-zinc-700 bg-zinc-850 text-zinc-400 transition hover:border-yellow-500 hover:text-yellow-300"
+                          class="mb-0.5 h-8 w-8 shrink-0 rounded-md border border-zinc-700 bg-zinc-850 text-zinc-400 transition hover:border-rose-500 hover:text-rose-300"
                           title="Configurar vocação Ironpaw"
                           aria-label="Configurar vocação Ironpaw"
                           (click)="openVocationConfig()">
@@ -129,7 +133,7 @@
                       } @else {
                         <button
                           type="button"
-                          class="mb-0.5 h-8 w-8 shrink-0 rounded-md border border-zinc-700 bg-zinc-850 text-zinc-400 transition hover:border-yellow-500 hover:text-yellow-300"
+                          class="mb-0.5 h-8 w-8 shrink-0 rounded-md border border-zinc-700 bg-zinc-850 text-zinc-400 transition hover:border-rose-500 hover:text-rose-300"
                           title="Criar nova vocação"
                           aria-label="Criar nova vocação"
                           (click)="createVocationForCharacter()">
@@ -267,7 +271,7 @@
                         </button>
                         <button
                           type="button"
-                          class="rounded-md border border-yellow-700 bg-yellow-500/10 px-2 py-1 text-xs text-yellow-200 transition hover:bg-yellow-500/20"
+                          class="rounded-md border border-rose-700 bg-rose-500/10 px-2 py-1 text-xs text-rose-200 transition hover:bg-rose-500/20"
                           (click)="saveLifeMaxPoints()">
                           Salvar
                         </button>
@@ -383,7 +387,7 @@
                                 <div class="flex items-start gap-3">
                                   <input
                                     type="checkbox"
-                                    class="mt-0.5 h-4 w-4 accent-yellow-400"
+                                    class="mt-0.5 h-4 w-4 accent-rose-500"
                                     [checked]="isPendingConditionActive(definition.code)"
                                     (change)="onPendingConditionToggle(definition.code, $any($event.target).checked)">
 
@@ -516,7 +520,7 @@
                       </button>
                       <button
                         type="button"
-                        class="rounded-md border border-yellow-700 bg-yellow-500/10 px-2 py-1 text-xs text-yellow-200 transition hover:bg-yellow-500/20"
+                        class="rounded-md border border-rose-700 bg-rose-500/10 px-2 py-1 text-xs text-rose-200 transition hover:bg-rose-500/20"
                         (click)="saveStressThresholds()">
                         Salvar
                       </button>
@@ -743,11 +747,11 @@
                   <div class="character-tabs-column p-3">
                     <div class="flex-4 flex flex-col">
                       <div class="character-tabs flex flex-row flex-wrap items-end gap-1 ms-1">
-                        <app-nav-button [label]="'Geral'" icon="fa-solid fa-address-card" [accentColor]="getPersonalizationValue(selectedCharacter, 'color') || '#eab308'" size="sm" [active]="currentTab === 'general'" (click)="selectTab('general')"></app-nav-button>
-                        <app-nav-button [label]="'Marcos'" icon="fa-solid fa-flag" [accentColor]="getPersonalizationValue(selectedCharacter, 'color') || '#eab308'" size="sm" [active]="currentTab === 'marks'" (click)="selectTab('marks')"></app-nav-button>
-                        <app-nav-button [label]="'Inventário'" icon="fa-solid fa-bag-shopping" [accentColor]="getPersonalizationValue(selectedCharacter, 'color') || '#eab308'" size="sm" [active]="currentTab === 'inventory'" (click)="selectTab('inventory')"></app-nav-button>
-                        <app-nav-button [label]="'Poderes'" icon="fa-solid fa-wand-magic-sparkles" [accentColor]="getPersonalizationValue(selectedCharacter, 'color') || '#eab308'" size="sm" [active]="currentTab === 'skills'" (click)="selectTab('skills')"></app-nav-button>
-                        <app-nav-button label="Anotações" icon="fa-solid fa-note-sticky" [accentColor]="getPersonalizationValue(selectedCharacter, 'color') || '#eab308'" size="sm" [active]="currentTab === 'notes'" (click)="selectTab('notes')"></app-nav-button>
+                        <app-nav-button [label]="'Geral'" icon="fa-solid fa-address-card" size="sm" [active]="currentTab === 'general'" (click)="selectTab('general')"></app-nav-button>
+                        <app-nav-button [label]="'Marcos'" icon="fa-solid fa-flag" size="sm" [active]="currentTab === 'marks'" (click)="selectTab('marks')"></app-nav-button>
+                        <app-nav-button [label]="'Inventário'" icon="fa-solid fa-bag-shopping" size="sm" [active]="currentTab === 'inventory'" (click)="selectTab('inventory')"></app-nav-button>
+                        <app-nav-button [label]="'Poderes'" icon="fa-solid fa-wand-magic-sparkles" size="sm" [active]="currentTab === 'skills'" (click)="selectTab('skills')"></app-nav-button>
+                        <app-nav-button label="Anotações" icon="fa-solid fa-note-sticky" size="sm" [active]="currentTab === 'notes'" (click)="selectTab('notes')"></app-nav-button>
                       </div>
                       <div class="character-tab-content entity-properties-panel p-4 pb-10 rounded-lg mt-2 flex-1 flex flex-col">
                           @switch (currentTab) {
@@ -772,7 +776,7 @@
                                       <h2 id="overview-shortcuts-title" class="text-sm font-semibold text-zinc-100">Atalhos favoritos</h2>
                                       <p class="mt-1 text-xs text-zinc-500">Armas equipadas e poderes favoritos ficam prontos para abrir daqui.</p>
                                     </div>
-                                    <button type="button" class="text-xs text-yellow-300 transition hover:text-yellow-200" (click)="selectTab('skills')">Ver poderes</button>
+                                    <button type="button" class="text-xs text-rose-300 transition hover:text-rose-200" (click)="selectTab('skills')">Ver poderes</button>
                                   </div>
                                   <div class="flex flex-wrap gap-2">
                                     @for (attack of getFavoriteAttacks(); track attack.favoriteKey) {
@@ -1195,7 +1199,7 @@
                               }
                             }
                             @case ('inventory') {
-                              <irpw-inventory [characterId]="selectedCharacterId" [accentColor]="getPersonalizationValue(selectedCharacter, 'color') || '#eab308'"></irpw-inventory>
+                              <irpw-inventory [characterId]="selectedCharacterId"></irpw-inventory>
                             }
                             @case ('skills') {
                               <div class="flex flex-col gap-4">
@@ -1316,9 +1320,7 @@
       </div>
     </div>
 
-    <div class="roll-tools"
-      [style.--irpw-accent]="selectedCharacter ? (getPersonalizationValue(selectedCharacter, 'color') || '#a1a1aa') : '#a1a1aa'"
-      [style.--roll-accent-foreground]="getTextClass(selectedCharacter ? (getPersonalizationValue(selectedCharacter, 'color') || '#a1a1aa') : '#a1a1aa') === 'text-white' ? '#ffffff' : '#000000'">
+    <div class="roll-tools">
     <button
       #rollPanelTrigger
       type="button"

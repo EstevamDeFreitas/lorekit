@@ -45,6 +45,8 @@ export class IrpwVocationsComponent implements OnInit, OnDestroy {
   private entityChangeService = inject(EntityChangeService);
 
   vocationIdInput = input<string>('');
+  readonly catalogMode = input(false);
+  mobileEditorOpen = false;
 
   private syncInputSelectionEffect = effect(() => {
     const vocationId = this.vocationIdInput().trim();
@@ -133,6 +135,7 @@ export class IrpwVocationsComponent implements OnInit, OnDestroy {
   }
 
   selectVocation(vocationId: string, force = false) {
+    if (!force) this.mobileEditorOpen = true;
     if (!force && this.selectedVocationId === vocationId) {
       return;
     }
@@ -150,6 +153,7 @@ export class IrpwVocationsComponent implements OnInit, OnDestroy {
     newVocation.name = name;
 
     const created = this.vocationService.saveVocation(newVocation);
+    this.mobileEditorOpen = true;
     this.loadVocations();
     this.selectedVocationId = created.id;
     this.currentVocation = this.vocationService.getVocation(created.id);

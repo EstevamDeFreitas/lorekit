@@ -49,10 +49,10 @@ type TextStyleSnapshot = {
   imports: [IconButtonComponent, HexColorPickerComponent],
   template: `
     <div class="relative">
-      <app-icon-button class="absolute right-0" (click)="exportContent()" buttonType="white" size="xs" icon="fa-solid fa-download" title="Exportar"></app-icon-button>
        @if (isTiptap) {
           <div class="tiptap-shell scrollbar-dark">
-          <div [id]="tiptapToolbarId" class="tiptap-toolbar" [class.tiptap-toolbar--expanded]="toolbarExpanded()" role="toolbar" aria-label="Ferramentas de texto">
+          <div [id]="tiptapToolbarId" class="tiptap-toolbar" [class.tiptap-toolbar--expanded]="toolbarExpanded()" role="toolbar" aria-label="Ferramentas de texto" (mousedown)="keepEditorSelection($event)">
+           <app-icon-button class="tiptap-export" (click)="exportContent()" buttonType="secondary" size="base" icon="fa-solid fa-download" title="Exportar texto"></app-icon-button>
            <div class="tiptap-toolbar-group">
              <select class="tiptap-toolbar-select" aria-label="Estilo do parágrafo" (change)="changeTextStyle($event)">
                <option value="paragraph">Texto normal</option><option value="1">Título 1</option><option value="2">Título 2</option><option value="3">Título 3</option>
@@ -112,40 +112,9 @@ type TextStyleSnapshot = {
          </div>
          <div [id]="tiptapId" class="tiptap-editor rounded-lg p-4 dark-theme" spellcheck="false" (click)="handleTiptapClick($event)"></div>
           </div>
-          @if (selectionTooltip()) {
-            <div class="tiptap-selection-tooltip" [style.left.px]="selectionTooltip()?.left" [style.top.px]="selectionTooltip()?.top" role="toolbar" aria-label="Formatação da seleção">
-              <button type="button" class="tiptap-toolbar-button" [class.tiptap-toolbar-button--active]="isActive('bold')" (mousedown)="preserveSelection($event)" (click)="toggleBold()" title="Negrito"><i class="fa-solid fa-bold"></i></button>
-              <button type="button" class="tiptap-toolbar-button" [class.tiptap-toolbar-button--active]="isActive('italic')" (mousedown)="preserveSelection($event)" (click)="toggleItalic()" title="Itálico"><i class="fa-solid fa-italic"></i></button>
-              <div class="tiptap-selection-color-control">
-                <button type="button" class="tiptap-selection-color" [class.tiptap-toolbar-button--active]="selectionTextColorPickerOpen()" (mousedown)="preserveSelection($event)" (click)="toggleSelectionTextColorPicker($event)" title="Cor do texto"><i class="fa-solid fa-font"></i></button>
-                @if (selectionTextColorPickerOpen()) {
-                  <div class="tiptap-color-picker tiptap-selection-color-picker" (click)="$event.stopPropagation()">
-                    <app-hex-color-picker label="Cor do texto" [value]="textColor()" (valueChange)="setOptionalTextColor($event)"></app-hex-color-picker>
-                  </div>
-                }
-              </div>
-              <div class="tiptap-selection-color-control">
-                <button type="button" class="tiptap-selection-color" [class.tiptap-toolbar-button--active]="selectionBackgroundPickerOpen()" (mousedown)="preserveSelection($event)" (click)="toggleSelectionBackgroundPicker($event)" title="Cor do fundo"><i class="fa-solid fa-fill-drip"></i></button>
-                @if (selectionBackgroundPickerOpen()) {
-                  <div class="tiptap-color-picker tiptap-selection-color-picker" (click)="$event.stopPropagation()">
-                    <app-hex-color-picker label="Cor de fundo" [value]="backgroundColor()" (valueChange)="setOptionalBackgroundColor($event)"></app-hex-color-picker>
-                  </div>
-                }
-              </div>
-              <span class="tiptap-toolbar-divider"></span>
-              <button type="button" class="tiptap-toolbar-button" (mousedown)="preserveSelection($event)" (click)="setTextAlignment('left')" title="Alinhar à esquerda"><i class="fa-solid fa-align-left"></i></button>
-              <button type="button" class="tiptap-toolbar-button" (mousedown)="preserveSelection($event)" (click)="setTextAlignment('center')" title="Centralizar"><i class="fa-solid fa-align-center"></i></button>
-              <button type="button" class="tiptap-toolbar-button" (mousedown)="preserveSelection($event)" (click)="setTextAlignment('right')" title="Alinhar à direita"><i class="fa-solid fa-align-right"></i></button>
-              <button type="button" class="tiptap-toolbar-button" (mousedown)="preserveSelection($event)" (click)="setTextAlignment('justify')" title="Justificar"><i class="fa-solid fa-align-justify"></i></button>
-              <label class="tiptap-font-size" title="Tamanho da fonte"><i class="fa-solid fa-text-height"></i><input type="number" min="8" max="96" step="1" [value]="fontSize()" (change)="setFontSize($event)"><span>px</span></label>
-              <span class="tiptap-toolbar-divider"></span>
-              <button type="button" class="tiptap-toolbar-button" (mousedown)="preserveSelection($event)" (click)="insertQuote()" title="Inserir citação"><i class="fa-solid fa-quote-left"></i></button>
-              <button type="button" class="tiptap-toolbar-button" (mousedown)="preserveSelection($event)" (click)="insertTable()" title="Inserir tabela"><i class="fa-solid fa-table"></i></button>
-              <label class="tiptap-toolbar-button tiptap-upload" title="Inserir imagem"><i class="fa-solid fa-image"></i><input type="file" accept="image/*" (change)="addImage($event)"></label>
-            </div>
-       }
         }
       @else {
+        <div class="legacy-editor-actions"><app-icon-button class="tiptap-export" (click)="exportContent()" buttonType="secondary" size="base" icon="fa-solid fa-download" title="Exportar texto"></app-icon-button></div>
         <div [id]="editorId" class="rounded-lg p-4 dark-theme" spellcheck="false"></div>
       }
     </div>
@@ -235,9 +204,7 @@ export class EditorComponent implements AfterViewInit, OnDestroy{
   readonly styleToPaste = signal<TextStyleSnapshot | null>(null);
   readonly colorPickerOpen = signal(false);
   readonly textColor = signal('#fde047');
-  readonly selectionTooltip = signal<{ left: number; top: number } | null>(null);
-  readonly selectionTextColorPickerOpen = signal(false);
-  readonly selectionBackgroundPickerOpen = signal(false);
+  private readonly selectionRevision = signal(0);
 
   editorId = 'editorjs' + Math.floor(Math.random() * 1000000);
   private readonly editorAdapter = new EditorJsAdapter();
@@ -581,7 +548,8 @@ export class EditorComponent implements AfterViewInit, OnDestroy{
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    // The browser can consume the download asynchronously after the click.
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   private initTiptap(): void {
@@ -604,10 +572,28 @@ export class EditorComponent implements AfterViewInit, OnDestroy{
 
   private setupToolbarLayout(): void {
     const toolbar = document.getElementById(this.tiptapToolbarId);
-    if (!toolbar || typeof ResizeObserver === 'undefined') return;
-    this.toolbarResizeObserver = new ResizeObserver(() => this.queueToolbarLayout());
-    this.toolbarResizeObserver.observe(toolbar);
+    if (!toolbar) return;
+    const pageEditor = toolbar.closest('app-editor.editor-in-page-flow');
+    const titlebar = pageEditor?.closest('.entity-edit-shell')
+      ?.querySelector<HTMLElement>(':scope > .entity-titlebar');
+    const updateStickyOffset = () => {
+      if (!titlebar) return;
+      const inset = Number.parseFloat(getComputedStyle(titlebar).top) || 0;
+      toolbar.style.setProperty('--editor-sticky-top', `${titlebar.offsetHeight + inset}px`);
+    };
+    updateStickyOffset();
     this.queueToolbarLayout();
+    if (typeof ResizeObserver === 'undefined') return;
+    let lastWidth = -1;
+    this.toolbarResizeObserver = new ResizeObserver(entries => {
+      if (entries.some(entry => entry.target === titlebar)) updateStickyOffset();
+      const entry = entries.find(entry => entry.target === toolbar);
+      if (!entry || entry.contentRect.width === lastWidth) return;
+      lastWidth = entry.contentRect.width;
+      this.queueToolbarLayout();
+    });
+    this.toolbarResizeObserver.observe(toolbar);
+    if (titlebar) this.toolbarResizeObserver.observe(titlebar, { box: 'border-box' });
   }
 
   private queueToolbarLayout(): void {
@@ -641,61 +627,49 @@ export class EditorComponent implements AfterViewInit, OnDestroy{
       if (!candidate) break;
       candidate.style.display = 'none';
     }
+    if (toolbar.scrollWidth > toolbar.clientWidth) toolbar.style.flexWrap = 'wrap';
   }
 
   private run(command: (editor: Editor) => void): void { if (this.tiptap) command(this.tiptap); }
-  isActive(name: string): boolean { return this.tiptap?.isActive(name) ?? false; }
+  isActive(name: string): boolean { this.selectionRevision(); return this.tiptap?.isActive(name) ?? false; }
   changeTextStyle(event: Event): void {
     const value = (event.target as HTMLSelectElement).value;
     this.run(editor => {
-      const chain = editor.chain().focus();
+      const chain = editor.chain().focus(undefined, { scrollIntoView: false });
       if (value === 'paragraph') chain.setParagraph().run();
       else chain.setHeading({ level: Number(value) as 1 | 2 | 3 }).run();
     });
   }
-  toggleUnderline(): void { this.run(editor => { editor.chain().focus().toggleUnderline().run(); }); }
-  toggleStrike(): void { this.run(editor => { editor.chain().focus().toggleStrike().run(); }); }
-  toggleHeading(level: 1 | 2 | 3): void { this.run(editor => { editor.chain().focus().toggleHeading({ level }).run(); }); }
-  toggleBold(): void { this.run(editor => { editor.chain().focus().toggleBold().run(); }); }
-  toggleItalic(): void { this.run(editor => { editor.chain().focus().toggleItalic().run(); }); }
-  toggleBulletList(): void { this.run(editor => { editor.chain().focus().toggleBulletList().run(); }); }
-  toggleOrderedList(): void { this.run(editor => { editor.chain().focus().toggleOrderedList().run(); }); }
+  toggleUnderline(): void { this.run(editor => { editor.chain().focus(undefined, { scrollIntoView: false }).toggleUnderline().run(); }); }
+  toggleStrike(): void { this.run(editor => { editor.chain().focus(undefined, { scrollIntoView: false }).toggleStrike().run(); }); }
+  toggleHeading(level: 1 | 2 | 3): void { this.run(editor => { editor.chain().focus(undefined, { scrollIntoView: false }).toggleHeading({ level }).run(); }); }
+  toggleBold(): void { this.run(editor => { editor.chain().focus(undefined, { scrollIntoView: false }).toggleBold().run(); }); }
+  toggleItalic(): void { this.run(editor => { editor.chain().focus(undefined, { scrollIntoView: false }).toggleItalic().run(); }); }
+  toggleBulletList(): void { this.run(editor => { editor.chain().focus(undefined, { scrollIntoView: false }).toggleBulletList().run(); }); }
+  toggleOrderedList(): void { this.run(editor => { editor.chain().focus(undefined, { scrollIntoView: false }).toggleOrderedList().run(); }); }
   toggleToolbarExpanded(): void {
     this.toolbarExpanded.update(expanded => !expanded);
     this.queueToolbarLayout();
   }
-  toggleTaskList(): void { this.run(editor => { editor.chain().focus().toggleTaskList().run(); }); }
-  insertTable(): void { this.run(editor => { editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: false }).run(); }); }
-  insertQuote(): void { this.run(editor => { editor.chain().focus().insertContent({ type: 'lorekitQuote', attrs: { caption: [] }, content: [{ type: 'paragraph' }] }).run(); }); }
+  toggleTaskList(): void { this.run(editor => { editor.chain().focus(undefined, { scrollIntoView: false }).toggleTaskList().run(); }); }
+  insertTable(): void { this.run(editor => { editor.chain().focus(undefined, { scrollIntoView: false }).insertTable({ rows: 3, cols: 3, withHeaderRow: false }).run(); }); }
+  insertQuote(): void { this.run(editor => { editor.chain().focus(undefined, { scrollIntoView: false }).insertContent({ type: 'lorekitQuote', attrs: { caption: [] }, content: [{ type: 'paragraph' }] }).run(); }); }
   toggleColorPicker(event: MouseEvent): void {
     event.stopPropagation();
     this.colorPickerOpen.update(open => !open);
     this.backgroundPickerOpen.set(false);
   }
-  toggleSelectionTextColorPicker(event: MouseEvent): void {
-    event.stopPropagation();
-    this.selectionTextColorPickerOpen.update(open => !open);
-    this.selectionBackgroundPickerOpen.set(false);
-  }
-
-  toggleSelectionBackgroundPicker(event: MouseEvent): void {
-    event.stopPropagation();
-    this.selectionBackgroundPickerOpen.update(open => !open);
-    this.selectionTextColorPickerOpen.set(false);
-  }
   setColor(color: string): void {
     this.textColor.set(color);
-    this.run(editor => { editor.chain().focus().setColor(color).run(); });
+    this.run(editor => { editor.chain().focus(undefined, { scrollIntoView: false }).setColor(color).run(); });
     this.colorPickerOpen.set(false);
-    this.selectionTextColorPickerOpen.set(false);
   }
   setOptionalTextColor(color?: string): void {
     color ? this.setColor(color) : this.clearTextColor();
   }
   clearTextColor(): void {
-    this.run(editor => { editor.chain().focus().unsetColor().run(); });
+    this.run(editor => { editor.chain().focus(undefined, { scrollIntoView: false }).unsetColor().run(); });
     this.textColor.set('#ffffff');
-    this.selectionTextColorPickerOpen.set(false);
   }
   toggleBackgroundPicker(event: MouseEvent): void {
     event.stopPropagation();
@@ -704,27 +678,26 @@ export class EditorComponent implements AfterViewInit, OnDestroy{
   }
   setBackgroundColor(color: string): void {
     this.backgroundColor.set(color);
-    this.run(editor => { editor.chain().focus().setBackgroundColor(color).run(); });
+    this.run(editor => { editor.chain().focus(undefined, { scrollIntoView: false }).setBackgroundColor(color).run(); });
     this.backgroundPickerOpen.set(false);
-    this.selectionBackgroundPickerOpen.set(false);
   }
   setOptionalBackgroundColor(color?: string): void {
     color ? this.setBackgroundColor(color) : this.clearBackgroundColor();
   }
   clearBackgroundColor(): void {
-    this.run(editor => { editor.chain().focus().unsetBackgroundColor().run(); });
+    this.run(editor => { editor.chain().focus(undefined, { scrollIntoView: false }).unsetBackgroundColor().run(); });
     this.backgroundColor.set('#ffffff');
     this.backgroundPickerOpen.set(false);
-    this.selectionBackgroundPickerOpen.set(false);
   }
   isTextAligned(alignment: LorekitTextAlign): boolean {
+    this.selectionRevision();
     return this.tiptap?.isActive('heading', { textAlign: alignment }) === true
       || this.tiptap?.isActive('paragraph', { textAlign: alignment }) === true;
   }
   setTextAlignment(alignment: LorekitTextAlign): void {
     this.run(editor => {
       const nodeType = editor.isActive('heading') ? 'heading' : 'paragraph';
-      editor.chain().focus().updateAttributes(nodeType, { textAlign: alignment }).run();
+      editor.chain().focus(undefined, { scrollIntoView: false }).updateAttributes(nodeType, { textAlign: alignment }).run();
     });
   }
   increaseIndent(): void { this.adjustIndent(1); }
@@ -740,20 +713,20 @@ export class EditorComponent implements AfterViewInit, OnDestroy{
     const listItemType = this.tiptap.isActive('taskItem') ? 'taskItem' : this.tiptap.isActive('listItem') ? 'listItem' : null;
     if (listItemType) {
       return delta > 0
-        ? this.tiptap.chain().focus().sinkListItem(listItemType).run()
-        : this.tiptap.chain().focus().liftListItem(listItemType).run();
+        ? this.tiptap.chain().focus(undefined, { scrollIntoView: false }).sinkListItem(listItemType).run()
+        : this.tiptap.chain().focus(undefined, { scrollIntoView: false }).liftListItem(listItemType).run();
     }
     const nodeType = this.tiptap.isActive('heading') ? 'heading' : 'paragraph';
     const currentIndent = Number(this.tiptap.getAttributes(nodeType)['textIndent']) || 0;
     const nextIndent = Math.max(0, Math.min(currentIndent + delta, 8));
     if (nextIndent === currentIndent) return false;
-    return this.tiptap.chain().focus().updateAttributes(nodeType, { textIndent: nextIndent }).run();
+    return this.tiptap.chain().focus(undefined, { scrollIntoView: false }).updateAttributes(nodeType, { textIndent: nextIndent }).run();
   }
   setFontSize(event: Event): void {
     const value = Number((event.target as HTMLInputElement).value);
     if (!Number.isFinite(value) || value < 8 || value > 96) return;
     this.fontSize.set(value);
-    this.run(editor => { editor.chain().focus().setFontSize(`${value}px`).run(); });
+    this.run(editor => { editor.chain().focus(undefined, { scrollIntoView: false }).setFontSize(`${value}px`).run(); });
   }
   copyTextStyle(): void {
     if (!this.tiptap) return;
@@ -771,7 +744,7 @@ export class EditorComponent implements AfterViewInit, OnDestroy{
 
   private applyCopiedTextStyle(style: TextStyleSnapshot): void {
     this.run(editor => {
-      const chain = editor.chain().focus();
+      const chain = editor.chain().focus(undefined, { scrollIntoView: false });
       style.bold ? chain.setBold() : chain.unsetBold();
       style.italic ? chain.setItalic() : chain.unsetItalic();
       style.underline ? chain.setUnderline() : chain.unsetUnderline();
@@ -789,32 +762,18 @@ export class EditorComponent implements AfterViewInit, OnDestroy{
     this.backgroundColor.set(this.attributeColor(attributes['backgroundColor']) ?? '#ffffff');
     const fontSize = Number.parseFloat(this.attributeValue(attributes['fontSize']) ?? '');
     if (Number.isFinite(fontSize)) this.fontSize.set(fontSize);
-    this.syncSelectionTooltip();
+    this.selectionRevision.update(value => value + 1);
   }
 
   private textStyleAttributes(): Record<string, unknown> {
     return this.tiptap?.getAttributes('textStyle') as Record<string, unknown> ?? {};
   }
 
-  preserveSelection(event: MouseEvent): void {
-    event.preventDefault();
-  }
-
-  private syncSelectionTooltip(): void {
-    if (!this.tiptap) {
-      this.selectionTooltip.set(null);
-      return;
+  keepEditorSelection(event: MouseEvent): void {
+    const button = (event.target as HTMLElement).closest('button');
+    if (event.button === 0 && button && !button.closest('app-hex-color-picker') && this.tiptap?.isFocused) {
+      event.preventDefault();
     }
-    const { from, to } = this.tiptap.state.selection;
-    const holder = document.getElementById(this.tiptapId);
-    if (from === to || !holder) {
-      this.selectionTooltip.set(null);
-      return;
-    }
-    const start = this.tiptap.view.coordsAtPos(from);
-    const end = this.tiptap.view.coordsAtPos(to);
-    const center = (start.left + end.right) / 2;
-    this.selectionTooltip.set({ left: Math.max(12, Math.min(center, window.innerWidth - 12)), top: Math.max(12, start.top - 8) });
   }
 
   private attributeColor(value: unknown): string | null {
@@ -827,7 +786,7 @@ export class EditorComponent implements AfterViewInit, OnDestroy{
 
   setLink(): void {
     const href = window.prompt('Informe o endereço do link:')?.trim();
-    if (href) this.run(editor => { editor.chain().focus().setLink({ href }).run(); });
+    if (href) this.run(editor => { editor.chain().focus(undefined, { scrollIntoView: false }).setLink({ href }).run(); });
   }
 
   async addImage(event: Event): Promise<void> {
@@ -837,7 +796,7 @@ export class EditorComponent implements AfterViewInit, OnDestroy{
     if (!file || !this.tiptap) return;
     try {
       const image = await this.imageService.uploadImage(file, this.entityTable(), this.entityId(), `editor_${Date.now()}`);
-      this.tiptap.chain().focus().insertContent({
+      this.tiptap.chain().focus(undefined, { scrollIntoView: false }).insertContent({
         type: 'lorekitImage',
         attrs: { url: this.imageService.referenceFor(image), caption: [], layout: { withBorder: false, withBackground: false, stretched: false, width: 'auto' } },
       }).run();

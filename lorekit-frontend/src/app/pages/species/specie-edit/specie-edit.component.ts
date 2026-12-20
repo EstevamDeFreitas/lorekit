@@ -1,3 +1,4 @@
+import { EntityAtlasBackgroundComponent } from '../../../components/entity-atlas-background/entity-atlas-background.component';
 import { EntityHistoryContextDirective } from '../../../directives/entity-history-context.directive';
 import { HistoryFieldDirective } from '../../../directives/history-field.directive';
 import { Dialog, DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
@@ -30,7 +31,7 @@ import { AssetUrlPipe } from '../../../pipes/asset-url.pipe';
 
 @Component({
   selector: 'app-specie-edit',
-  imports: [EntityHistoryContextDirective, HistoryFieldDirective, IconButtonComponent, PersonalizationButtonComponent, FormsModule, EditorComponent, EntityLateralMenuButtonComponent, SafeDeleteButtonComponent, SpecieListComponent, NavButtonComponent, UiFieldConfigButtonComponent, EntityConfiguredFieldsComponent, AssetUrlPipe],
+  imports: [EntityAtlasBackgroundComponent, EntityHistoryContextDirective, HistoryFieldDirective, IconButtonComponent, PersonalizationButtonComponent, FormsModule, EditorComponent, EntityLateralMenuButtonComponent, SafeDeleteButtonComponent, SpecieListComponent, NavButtonComponent, UiFieldConfigButtonComponent, EntityConfiguredFieldsComponent, AssetUrlPipe],
   templateUrl: './specie-edit.component.html',
   styleUrl: './specie-edit.component.css',
 })
@@ -54,6 +55,11 @@ export class SpecieEditComponent implements OnInit {
   fieldLayout: UiConfigPayload = getSystemDefaultConfig('Species');
   readonly layoutTabStateId = layoutTabStateId;
   activeLayoutTabId(): string { return activeLayoutTabId(this.currentTab, this.fieldLayout); }
+
+  refreshFieldLayout(): void {
+    this.fieldLayout = this.uiFieldConfigService.getResolvedConfig('Species', this.specie.id);
+    this.currentTab = resolveEntityTab(this.currentTab, this.fieldLayout, ['details', 'subspecies']);
+  }
 
   isInDialog = computed(() => !!this.dialogref);
 
@@ -105,8 +111,7 @@ export class SpecieEditComponent implements OnInit {
 
   getSpecie(){
     this.specie = this.specieService.getSpecie(this.specieId());
-    this.fieldLayout = this.uiFieldConfigService.getResolvedConfig('Species', this.specie.id);
-    this.currentTab = resolveEntityTab(this.currentTab, this.fieldLayout, ['details', 'subspecies']);
+    this.refreshFieldLayout();
 
     this.selectedParentLocationId = this.specie.ParentLocation ? this.specie.ParentLocation.id : '';
     this.selectedWorldId = this.specie.ParentWorld ? this.specie.ParentWorld.id : '';

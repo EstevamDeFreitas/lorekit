@@ -167,6 +167,35 @@ export class UiFieldConfigEditorComponent {
   showCreateTemplateForm = false;
   newTemplateName = '';
 
+  private appliedSource = 'inherited';
+  layoutSource = 'inherited';
+  applyingLayout = false;
+  layoutApplicationMessage = '';
+
+  get layoutSources(): SelectOptionItem[] {
+    return [
+      { value: 'inherited', label: 'Layout herdado' },
+      { value: 'exclusive', label: 'Exclusivo desta entidade' },
+      ...this.availableTemplates.map(template => ({
+        value: 'template:' + template.value,
+        label: 'Template · ' + template.label,
+      })),
+    ];
+  }
+
+  get appliedSourceLabel(): string {
+    return this.layoutSources.find(option => option.value === this.appliedSource)?.label ?? '';
+  }
+
+  get canApplyLayout(): boolean {
+    return !this.applyingLayout && this.layoutSource !== this.appliedSource &&
+      this.layoutSources.some(option => option.value === this.layoutSource);
+  }
+
+  get canSaveLayout(): boolean {
+    return this.scopeMode !== 'entity' || this.appliedSource === 'exclusive';
+  }
+
   noticeMessage = '';
   private noticeTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -181,7 +210,7 @@ export class UiFieldConfigEditorComponent {
       options.push({ value: 'parent', label: 'Por entidade pai' });
     }
 
-    options.push({ value: 'global', label: 'Global da entidade' });
+    options.push({ value: 'global', label: 'Global do tipo' });
     if (this.availableTemplates.length > 0) {
       options.push({ value: 'template', label: 'Template' });
     }
@@ -294,6 +323,11 @@ export class UiFieldConfigEditorComponent {
       this.scopeMode = this.parentScopeOptions.length > 0 ? 'parent' : 'global';
     }
 
+    if (this.entityId) {
+      this.readAppliedSource();
+      if (!incomingTemplateId) this.onLayoutSourceChange(this.appliedSource);
+    }
+
     this.ensureActiveTab();
     document.addEventListener('mousemove', this.onDocumentMouseMove);
     document.addEventListener('mouseup', this.onDocumentMouseUp);
@@ -333,48 +367,126 @@ export class UiFieldConfigEditorComponent {
     this.layout = this.uiFieldConfigService.getResolvedConfig(this.entityTable, this.entityId);
     this.ensureActiveTab();
   }
-  async onScopeModeChange(nextScope: string): Promise<void> {
-    if (!this.isScopeMode(nextScope) || nextScope === this.scopeMode) return;
+  onLayoutSourceChange(source: string | null): void {
+    this.layoutSource = source ?? '';
+    this.layoutApplicationMessage = '';
+    if (!source) return;
 
-    const isLeavingExclusiveEntityScope = this.scopeMode === 'entity' &&
-      nextScope !== 'entity' &&
-      !!this.entityId &&
-      this.uiFieldConfigService.hasEntityConfig(this.entityTable, this.entityId);
-
-    if (isLeavingExclusiveEntityScope) {
-      const confirmed = await this.confirmService.ask(
-        'Ao trocar o escopo, o layout exclusivo desta entidade sera removido e a tela sera recarregada com o layout do novo escopo. Alteracoes nao salvas nesta tela serao perdidas. Deseja continuar?'
-      );
-      if (!confirmed) return;
-
-      this.uiFieldConfigService.deleteConfig({
-        entityTable: this.entityTable,
-        entityId: this.entityId,
-        scopeMode: 'entity',
-      });
-      this.scopeMode = nextScope;
-      this.reloadAfterScopeChange();
+    if (source.startsWith('template:')) {
+      const templateId = source.slice('template:'.length);
+      if (this.scopeMode !== 'template' || this.activeTemplateId !== templateId) {
+        this.onTemplateSelected(templateId);
+      }
       return;
     }
 
+    if (source === 'exclusive') {
+      this.onScopeModeChange('entity');
+      return;
+    }
+
+    if (source !== 'inherited') return;
+
+    const inherited = this.uiFieldConfigService.getInheritedLayoutConfig(this.entityTable, this.entityId);
+    const parentEntityTable = inherited?.parentEntityTable;
+    const parentEntityId = inherited?.parentEntityId;
+    if (!parentEntityTable || !parentEntityId) {
+      this.onScopeModeChange('global');
+      return;
+    }
+
+    const key = parentEntityTable + ':' + parentEntityId;
+    if (!this.parentScopeItems.some(option => option.value === key)) {
+      const name = this.uiFieldConfigService.getEntityItemsForTable(parentEntityTable)
+        .find(item => item.value === parentEntityId)?.label;
+      this.parentScopeOptions.push({ parentEntityTable, parentEntityId, label: name ?? parentEntityTable });
+    }
+    if (this.scopeMode === 'parent') {
+      if (this.selectedParentScopeKey !== key) this.onParentScopeChange(key);
+    } else {
+      this.selectedParentScopeKey = key;
+      this.onScopeModeChange('parent');
+    }
+  }
+
+  onScopeModeChange(nextScope: string): void {
+    if (nextScope !== 'entity' && nextScope !== 'parent' && nextScope !== 'global' && nextScope !== 'template') return;
+    if (nextScope === this.scopeMode) return;
+
+    this.contextMenu = null;
     this.scopeMode = nextScope;
-    this.layout = this.uiFieldConfigService.getResolvedConfig(this.entityTable, this.entityId);
+    this.activeTemplateId = '';
+    this.activeTemplateName = '';
+    this.selectedTemplateId = '';
+    this.loadScopeLayout();
+  }
+
+  onParentScopeChange(key: string): void {
+    this.selectedParentScopeKey = key;
+    this.loadScopeLayout();
+  }
+
+  private loadScopeLayout(): void {
+    const parent = this.scopeMode === 'parent' ? this.getSelectedParentScope() : null;
+    this.layout = parent
+      ? this.uiFieldConfigService.getParentLayout(this.entityTable, parent.parentEntityTable, parent.parentEntityId)
+      : this.uiFieldConfigService.getResolvedConfig(this.entityTable, this.scopeMode === 'entity' ? this.entityId : null);
     this.ensureActiveTab();
   }
 
-  private isScopeMode(value: string): value is 'entity' | 'parent' | 'global' | 'template' {
-    return value === 'entity' || value === 'parent' || value === 'global' || value === 'template';
+  private readAppliedSource(): void {
+    if (!this.entityId) return;
+    const config = this.uiFieldConfigService.getEntityLayoutConfig(this.entityTable, this.entityId);
+    this.appliedSource = config ? 'exclusive' : 'inherited';
+    if (config?.templateId && this.availableTemplates.some(template => template.value === config.templateId)) {
+      this.appliedSource = 'template:' + config.templateId;
+    }
+    this.layoutSource = this.appliedSource;
   }
 
-  private reloadAfterScopeChange(): void {
-    if (this.isDialogMode) {
-      this.dialogRef?.close({ reload: true });
+  async applyLayoutToEntity(): Promise<void> {
+    const entityId = this.entityId;
+    if (!entityId || !this.canApplyLayout) return;
+
+    const source = this.layoutSource;
+    const template = source.startsWith('template:')
+      ? this.uiFieldConfigService.getTemplates(this.entityTable).find(item => 'template:' + item.id === source)
+      : undefined;
+    if (source.startsWith('template:') && !template) {
+      this.refreshTemplates();
+      this.readAppliedSource();
+      this.layoutApplicationMessage = 'O template selecionado não está mais disponível.';
       return;
     }
 
-    window.location.reload();
-  }
+    this.applyingLayout = true;
+    this.layoutApplicationMessage = '';
+    try {
+      if (this.appliedSource === 'exclusive' && !await this.confirmService.ask(
+        'O layout exclusivo desta entidade será substituído. Deseja aplicar o layout selecionado?'
+      )) return;
 
+      if (source === 'inherited') {
+        this.uiFieldConfigService.deleteConfig({ entityTable: this.entityTable, entityId, scopeMode: 'entity' });
+      } else {
+        this.uiFieldConfigService.saveConfig({
+          entityTable: this.entityTable,
+          entityId,
+          scopeMode: 'entity',
+          uiConfig: template
+            ? this.uiFieldConfigService.parseTemplateConfig(template)
+            : this.uiFieldConfigService.getResolvedConfig(this.entityTable, entityId),
+          templateId: template?.id,
+        });
+      }
+      this.readAppliedSource();
+      this.layoutApplicationMessage = 'Layout aplicado nesta entidade.';
+    } catch {
+      this.layoutApplicationMessage = 'Não foi possível aplicar o layout. Tente novamente.';
+    } finally {
+      this.applyingLayout = false;
+    }
+  }
 
   ngOnDestroy(): void {
     document.removeEventListener('mousemove', this.onDocumentMouseMove);
@@ -715,11 +827,12 @@ export class UiFieldConfigEditorComponent {
   }
 
   resetToDefault(): void {
-    if (this.scopeMode === 'entity' && this.entityId) {
-      this.uiFieldConfigService.deleteConfig({
+    if (this.scopeMode === 'entity' && this.entityId && this.canSaveLayout) {
+      this.uiFieldConfigService.saveConfig({
         entityTable: this.entityTable,
         entityId: this.entityId,
         scopeMode: 'entity',
+        uiConfig: this.uiFieldConfigService.getInheritedLayout(this.entityTable, this.entityId),
       });
     }
 
@@ -742,8 +855,7 @@ export class UiFieldConfigEditorComponent {
       });
     }
 
-    this.layout = this.uiFieldConfigService.getResolvedConfig(this.entityTable, this.entityId);
-    this.ensureActiveTab();
+    this.loadScopeLayout();
   }
 
   async confirmResetToDefault(): Promise<void> {
@@ -757,6 +869,7 @@ export class UiFieldConfigEditorComponent {
   }
 
   save(): void {
+    if (!this.canSaveLayout) return;
     const cleanedLayout = this.tryBuildCleanedLayout();
     if (!cleanedLayout) return;
 
@@ -781,24 +894,7 @@ export class UiFieldConfigEditorComponent {
       this.uiFieldConfigService.updateTemplate(this.activeTemplateId, name, cleanedLayout);
       this.templatesChanged.emit();
 
-      // Link the template to the appropriate scope so getResolvedConfig can find it
-      if (this.entityId) {
-        this.uiFieldConfigService.saveConfig({
-          entityTable: this.entityTable,
-          scopeMode: 'entity',
-          entityId: this.entityId,
-          uiConfig: cleanedLayout,
-          templateId: this.activeTemplateId,
-        });
-      } else {
-        this.uiFieldConfigService.saveConfig({
-          entityTable: this.entityTable,
-          scopeMode: 'global',
-          uiConfig: cleanedLayout,
-          templateId: this.activeTemplateId,
-        });
-      }
-
+      this.refreshTemplates();
       this.showNotice('Template salvo.');
       return;
     }
@@ -1337,8 +1433,8 @@ export class UiFieldConfigEditorComponent {
     this.selectedTemplateId = '';
     this.scopeMode = this.entityId ? 'entity' : 'global';
     this.refreshTemplates();
-    this.layout = this.uiFieldConfigService.getResolvedConfig(this.entityTable, this.entityId);
-    this.ensureActiveTab();
+    this.readAppliedSource();
+    this.loadScopeLayout();
     this.templatesChanged.emit();
     this.showNotice(`Layout "${templateName}" excluído.`);
   }

@@ -58,8 +58,7 @@ import {
                   [options]="menuOptions"
                   [contextId]="character.id"
                   class="cursor-pointer whitespace-nowrap overflow-hidden overflow-ellipsis flex flex-row hover:font-bold items-center gap-2 text-left"
-                  [ngClass]="selectedCharacterId === character.id ? 'text-yellow-300' : 'text-zinc-400'"
-                  [ngStyle]="{'color': getTextColorStyle(getPersonalizationValue(character, 'color'))}"
+                  [style.color]="selectedCharacterId === character.id ? 'var(--action-focus)' : getTextColorStyle(getPersonalizationValue(character, 'color'))"
                   (click)="selectCharacter(character.id)">
                   <i class="fa-solid" [ngClass]="getPersonalizationValue(character, 'icon') || 'fa-user'"></i>
                   <h2 [title]="character.name" class="text-xs truncate">{{ character.name }}</h2>

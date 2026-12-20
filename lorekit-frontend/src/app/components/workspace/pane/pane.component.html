@@ -1,5 +1,5 @@
 <!-- Tab bar -->
-<app-workspace-tab-bar [pane]="pane()" />
+@if (!tabsInHeader()) { <app-workspace-tab-bar [pane]="pane()" /> }
 
 <!-- Content area -->
 <div

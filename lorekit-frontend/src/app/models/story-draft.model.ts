@@ -2,6 +2,7 @@ export interface StoryDraftAttachment {
   id: string;
   file: File;
   uploaded: boolean;
+  useAsBackground?: boolean;
 }
 
 export interface StoryDraftLine {

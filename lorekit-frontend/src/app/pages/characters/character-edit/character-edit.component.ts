@@ -1,3 +1,4 @@
+import { EntityAtlasBackgroundComponent } from '../../../components/entity-atlas-background/entity-atlas-background.component';
 import { EntityHistoryContextDirective } from '../../../directives/entity-history-context.directive';
 import { HistoryFieldDirective } from '../../../directives/history-field.directive';
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
@@ -33,7 +34,7 @@ import { TabManagerService } from '../../../services/tab-manager.service';
 
 @Component({
   selector: 'app-character-edit',
-  imports: [EntityHistoryContextDirective, HistoryFieldDirective, IconButtonComponent, PersonalizationButtonComponent, FormsModule, EditorComponent, EntityLateralMenuButtonComponent, SafeDeleteButtonComponent, NavButtonComponent, UiFieldConfigButtonComponent, EntityConfiguredFieldsComponent, AssetUrlPipe],
+  imports: [EntityAtlasBackgroundComponent, EntityHistoryContextDirective, HistoryFieldDirective, IconButtonComponent, PersonalizationButtonComponent, FormsModule, EditorComponent, EntityLateralMenuButtonComponent, SafeDeleteButtonComponent, NavButtonComponent, UiFieldConfigButtonComponent, EntityConfiguredFieldsComponent, AssetUrlPipe],
   templateUrl: './character-edit.component.html',
   styleUrl: './character-edit.component.css',
 })
@@ -57,6 +58,11 @@ export class CharacterEditComponent implements OnInit {
   fieldLayout: UiConfigPayload = getSystemDefaultConfig('Character');
   readonly layoutTabStateId = layoutTabStateId;
   activeLayoutTabId(): string { return activeLayoutTabId(this.currentTab, this.fieldLayout); }
+
+  refreshFieldLayout(): void {
+    this.fieldLayout = this.uiFieldConfigService.getResolvedConfig('Character', this.character.id);
+    this.currentTab = resolveEntityTab(this.currentTab, this.fieldLayout, ['backstory']);
+  }
 
   isInDialog = computed(() => !!this.dialogref);
 
@@ -118,8 +124,7 @@ export class CharacterEditComponent implements OnInit {
 
   getCharacter(){
     this.character = this.characterService.getCharacter(this.characterId());
-    this.fieldLayout = this.uiFieldConfigService.getResolvedConfig('Character', this.character.id);
-    this.currentTab = resolveEntityTab(this.currentTab, this.fieldLayout, ['backstory']);
+    this.refreshFieldLayout();
 
     this.selectedSpecieId = this.character.ParentSpecies ? this.character.ParentSpecies.id : null;
     this.selectedWorldId = this.character.ParentWorld ? this.character.ParentWorld.id : null;

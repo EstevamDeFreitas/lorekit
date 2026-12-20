@@ -95,6 +95,36 @@ describe('Stories PostgreSQL integration', () => {
     await expect(service.roll(current.id, owner, { ...input, operationId: randomUUID(), formula: '1d6+1001' })).rejects.toThrow();
     await expect(service.roll(current.id, stranger, { ...input, operationId: randomUUID() })).rejects.toThrow();
   });
+  it('shares versioned NPC state with story members and rejects stale or revoked edits', async () => {
+    const { current, scene } = await setup();
+    const invite = await service.invite(current.id, owner);
+    await service.acceptInvite(invite.token, guest);
+    const npc = await service.speaker(current.id, owner, {
+      ...operation(), sceneId: scene.id, kind: 'npc', name: 'Guarda',
+      color: '#ffffff', portraitAssetId: null, mechanics: null,
+    });
+    const input = { ...operation(), revision: 0, current: 3, conditions: ['Atordoado'], resistances: 'Frio' };
+    const updated = await service.updateNpcState(current.id, guest, scene.id, npc.id, input);
+    expect(updated).toMatchObject({ revision: 1, current: 3, conditions: ['Atordoado'], resistances: 'Frio' });
+    expect((await service.detail(current.id, owner)).npcStates).toEqual([updated]);
+    expect(await service.updateNpcState(current.id, guest, scene.id, npc.id, input)).toEqual(updated);
+    await service.speaker(current.id, owner, {
+      ...operation(), sceneId: scene.id, kind: 'npc', name: 'Guarda revisado',
+      color: '#ffffff', portraitAssetId: null, mechanics: null,
+    }, npc.id);
+    expect((await service.detail(current.id, guest)).npcStates).toEqual([updated]);
+    const otherScene = await service.scene(current.id, guest, { ...operation(), title: 'Outra cena' });
+    await expect(service.updateNpcState(current.id, guest, otherScene.id, npc.id, {
+      ...operation(), revision: 0, current: 2,
+    })).rejects.toHaveProperty('status', 404);
+    await expect(service.updateNpcState(current.id, owner, scene.id, npc.id, {
+      ...operation(), revision: 0, current: 2,
+    })).rejects.toHaveProperty('status', 409);
+    await service.removeMember(current.id, owner, guest);
+    await expect(service.updateNpcState(current.id, guest, scene.id, npc.id, {
+      ...operation(), revision: 1, current: 2,
+    })).rejects.toHaveProperty('status', 404);
+  });
   it('migrates an existing database without replacing users and accepts history-only invitations', async () => {
     expect(
       (await database.db.select().from(users).where(eq(users.id, owner)))[0]
@@ -337,6 +367,13 @@ describe('Stories PostgreSQL integration', () => {
       second = await service.roll(current.id, owner, input);
     expect(first).toEqual(second);
     expect(first.roll?.formula).toBe('2d10+3');
+    const custom = { ...input, ...operation(), customFormula: '2d6+5', target: 7 };
+    const customRoll = await service.roll(current.id, owner, custom);
+    expect(customRoll.roll).toMatchObject({ formula: '2d6+5', formulaMode: 'manual', target: 7, kind: 'attack' });
+    expect(await service.roll(current.id, owner, custom)).toEqual(customRoll);
+    await expect(service.roll(current.id, owner, {
+      ...custom, ...operation(), customFormula: '51d6',
+    })).rejects.toHaveProperty('status', 400);
     expect(
       (await service.detail(current.id, owner)).speakers.find(
         (entry) => entry.id === speaker.id,
@@ -498,6 +535,32 @@ describe('Stories PostgreSQL integration', () => {
     const invite = await service.invite(current.id, owner);
     await service.acceptInvite(invite.token, guest);
     expect((await assets.get(current.id, guest, id)).bytes).toEqual(bytes);
+    const oldMessage = await service.send(current.id, owner, input);
+    expect(oldMessage.assets[0]?.useAsBackground).toBeUndefined();
+    const marked = await service.send(current.id, owner, {
+      ...input, ...operation(), backgroundAssetIds: [id],
+    });
+    expect((await service.message(current.id, marked.id, guest)).assets[0]?.useAsBackground).toBe(true);
+    await expect(service.send(current.id, owner, {
+      ...input, ...operation(), backgroundAssetIds: [randomUUID()],
+    })).rejects.toHaveProperty('status', 400);
+    await service.updateAppearance(current.id, owner, {
+      ...operation(), color: '#336699', sidebarAssetId: id,
+    });
+    await service.updateAppearance(current.id, guest, {
+      ...operation(), sceneId: scene.id, color: '#994455',
+    });
+    expect(await service.detail(current.id, guest)).toMatchObject({
+      story: { color: '#336699', sidebarAssetId: id },
+      scenes: [{ id: scene.id, color: '#994455' }],
+    });
+    const field = { label: 'Anotações', character: 'Heroína', value: 'Trecho escolhido' };
+    const shared = await service.send(current.id, owner, {
+      ...input, ...operation(), text: '', assetIds: [], sheetField: field,
+    });
+    expect((await service.message(current.id, shared.id, guest)).sheetField).toEqual(field);
+    expect(messageMarkdown(shared, assetId => assetId)).toContain(field.value);
+    await expect(service.message(current.id, shared.id, stranger)).rejects.toHaveProperty('status', 404);
     const portrait = await service.speaker(current.id, owner, {
       ...operation(),
       sceneId: scene.id,

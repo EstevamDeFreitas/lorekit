@@ -1,5 +1,6 @@
-<main class="calendar-page entity-edit-shell scrollbar-dark">
+<main class="calendar-page entity-edit-shell atlas-entity-shell scrollbar-dark">
   @if (calendar(); as calendar) {
+    <app-entity-atlas-background [seed]="'Calendar:' + calendar.id" />
     <header class="calendar-header entity-properties-panel">
       <div><h1>{{ calendar.name }}</h1><p>Calendário do mundo · revisão {{ serviceRevisionLabel() }}</p></div>
       <div class="actions"><span role="status">{{ dirty() ? 'Alterações não salvas' : 'Calendário salvo' }}</span><button type="button" (click)="discard()" [disabled]="!dirty() || saving()">Descartar</button><button type="button" class="primary" (click)="save()" [disabled]="!dirty() || saving() || !!preview().error">{{ saving() ? 'Salvando…' : 'Salvar calendário' }}</button></div>
@@ -8,8 +9,13 @@
     @if (status()) {<p class="notice" role="status">{{ status() }}</p>}
     @if (publication()) {<p class="notice">Estas mudanças criam uma nova revisão. Datas já utilizadas continuarão nas regras anteriores até você revisar seus vínculos.</p>}
     <div class="calendar-layout">
-      <nav class="section-nav" aria-label="Configurações do calendário">@for (item of sections; track item) {<app-nav-button [label]="item" size="sm" direction="left" [fullWidth]="true" [active]="section() === item" (click)="section.set(item)"></app-nav-button>}</nav>
-      <section class="configuration entity-properties-panel" [attr.aria-label]="section()">
+      <div class="calendar-configuration entity-properties-panel">
+        <nav class="atlas-entity-tabs scrollbar-dark" aria-label="Configurações do calendário">
+          @for (item of sections; track item) {
+            <app-nav-button [label]="item" size="sm" [active]="section() === item" (click)="section.set(item)" />
+          }
+        </nav>
+        <section class="configuration" [attr.aria-label]="section()">
         <h2>{{ section() }}</h2>
         @switch (section()) {
           @case ('Estrutura') {
@@ -55,7 +61,8 @@
           }
         }
         @if (preview().error) {<p class="error" role="alert">{{ preview().error }}</p>}
-      </section>
+        </section>
+      </div>
       <aside class="calendar-preview entity-properties-panel" aria-label="Prévia do calendário">
         <h2>Prévia</h2>
         @if (preview().engine; as engine) {

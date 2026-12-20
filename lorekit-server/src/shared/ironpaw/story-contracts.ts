@@ -17,6 +17,8 @@ export type StorySpeakerKind = 'character' | 'npc' | 'incidental';
 export type StoryRollKind = 'test' | 'attack' | 'defense' | 'free';
 export type StorySequence = string;
 export interface Story {
+  color?: string | null;
+  sidebarAssetId?: string | null;
   version: 1;
   id: string;
   title: string;
@@ -54,8 +56,28 @@ export interface StoryDetail {
   };
   scenes: StoryScene[];
   speakers: StorySpeaker[];
+  npcStates?: StoryNpcState[];
+}
+export interface StoryNpcState {
+  sceneId: string;
+  speakerId: string;
+  revision: number;
+  current: number | null;
+  resistancePoints?: number | null;
+  conditions: string[];
+  resistances: string;
+}
+export interface StoryNpcStateInput {
+  version: 1;
+  operationId: string;
+  revision: number;
+  current?: number | null;
+  resistancePoints?: number | null;
+  conditions?: string[];
+  resistances?: string;
 }
 export interface StoryScene {
+  color?: string | null;
   id: string;
   storyId: string;
   title: string;
@@ -63,6 +85,7 @@ export interface StoryScene {
   createdAt: string;
 }
 export interface StoryCharacterAction {
+  perceptionImpacts?: ConditionImpact[];
   id: string;
   name: string;
   attribute: string;
@@ -73,10 +96,13 @@ export interface StoryCharacterAction {
   impacts: ConditionImpact[];
 }
 export interface StoryVitals {
+  mana?: { current: number | null; maximum: number | null };
+  vigor?: { current: number | null; maximum: number | null };
   current: number | null;
   maximum: number | null;
   temporary: number | null;
   conditions: string[];
+  resistance?: { current: number | null; maximum: number | null; temporary: number | null };
 }
 export type StoryMechanics =
   | { kind: 'character'; actions: StoryCharacterAction[]; vitals?: StoryVitals }
@@ -101,6 +127,7 @@ export interface StorySpeaker {
   revision: StorySpeakerRevision;
 }
 export interface StoryAsset {
+  useAsBackground?: boolean;
   id: string;
   storyId: string;
   name: string;
@@ -111,6 +138,7 @@ export interface StoryAsset {
   createdAt: string;
 }
 export interface StoryRollRecord {
+  formulaMode?: 'auto' | 'manual';
   version: 1;
   rulesVersion: number;
   kind: StoryRollKind;
@@ -124,6 +152,7 @@ export interface StoryRollRecord {
   relatedRollMessageId: string | null;
 }
 export interface StoryMessage {
+  sheetField?: StorySheetField | null;
   version: 1;
   id: string;
   storyId: string;
@@ -186,6 +215,8 @@ export interface StorySceneInput {
   title: string;
 }
 export interface StoryMessageInput {
+  sheetField?: StorySheetField;
+  backgroundAssetIds?: string[];
   version: 1;
   operationId: string;
   sceneId: string;
@@ -194,12 +225,20 @@ export interface StoryMessageInput {
   text: string;
   assetIds: string[];
 }
+export interface StorySheetField {
+  character: string;
+  label: string;
+  value: string;
+}
 export interface StoryMessageEditInput {
   version: 1;
   operationId: string;
   text: string;
 }
 export interface StoryCharacterRollInput {
+  customFormula?: string;
+  bonusSource?: 'attribute' | 'perception';
+  perceptionId?: string | null;
   version: 1;
   operationId: string;
   sceneId: string;
@@ -327,6 +366,8 @@ export function parseStoryMessageInput(value: unknown): StoryMessageInput {
     'revisionId',
     'text',
     'assetIds',
+    'backgroundAssetIds',
+    'sheetField',
   ]);
   const text = contractString(input['text'], 'Texto', STORY_LIMITS.text, true);
   if (
@@ -335,9 +376,23 @@ export function parseStoryMessageInput(value: unknown): StoryMessageInput {
   )
     throw new StoryContractError('Anexos inválidos.');
   const assetIds = input['assetIds'].map(contractId);
+  const background = input['backgroundAssetIds'];
+  let sheetField: StorySheetField | undefined;
+  if (input['sheetField'] !== undefined) {
+    const field = contractRecord(input['sheetField'], ['character', 'label', 'value']);
+    sheetField = {
+      character: contractString(field['character'], 'Personagem', STORY_LIMITS.name),
+      label: contractString(field['label'], 'Campo', 200),
+      value: contractString(field['value'], 'Conteúdo', STORY_LIMITS.text, true),
+    };
+  }
+  if (background !== undefined && (!Array.isArray(background) ||
+    background.length > assetIds.length || new Set(background).size !== background.length ||
+    background.some(asset => !assetIds.includes(asset))))
+    throw new StoryContractError('Fundos devem ser imagens anexadas à mensagem.');
   if (
     new Set(assetIds).size !== assetIds.length ||
-    (!text.trim() && !assetIds.length)
+    (!text.trim() && !assetIds.length && !sheetField)
   )
     throw new StoryContractError('Mensagem vazia ou anexos duplicados.');
   return {
@@ -348,6 +403,8 @@ export function parseStoryMessageInput(value: unknown): StoryMessageInput {
     revisionId: contractId(input['revisionId']),
     text,
     assetIds,
+    ...(Array.isArray(background) ? { backgroundAssetIds: background as string[] } : {}),
+    ...(sheetField ? { sheetField } : {}),
   };
 }
 export function parseStoryMessageEditInput(
@@ -377,6 +434,9 @@ export function parseStoryRollInput(value: unknown): StoryRollInput {
     'conditionImpacts',
     'name',
     'formula',
+    'customFormula',
+    'bonusSource',
+    'perceptionId',
   ]);
   const kind = input['kind'];
   if (kind === 'free') {
@@ -392,6 +452,9 @@ export function parseStoryRollInput(value: unknown): StoryRollInput {
     throw new StoryContractError('Tipo de rolagem inválido.');
   const nullableId = (entry: unknown): string | null =>
     entry === null ? null : contractId(entry);
+  const bonusSource = input['bonusSource'];
+  if (bonusSource !== undefined && bonusSource !== 'attribute' && bonusSource !== 'perception')
+    throw new StoryContractError('Bônus base inválido.');
   return {
     version: contractVersion(input['version']),
     operationId: contractId(input['operationId']),
@@ -399,6 +462,10 @@ export function parseStoryRollInput(value: unknown): StoryRollInput {
     speakerId: contractId(input['speakerId']),
     revisionId: contractId(input['revisionId']),
     kind,
+    ...(input['customFormula'] !== undefined ? { customFormula: contractString(input['customFormula'], 'Fórmula', 80).trim() } : {}),
+    ...(bonusSource !== undefined ? { bonusSource } : {}),
+    ...(input['perceptionId'] !== undefined ? { perceptionId: input['perceptionId'] === null ? null :
+      contractString(input['perceptionId'], 'Percepção', 120) } : {}),
     actionId: contractString(input['actionId'], 'Ação', 120),
     manualModifier: contractInteger(input['manualModifier'], 'Ajuste', -50, 50),
     competenceId:
@@ -489,6 +556,7 @@ export function parseStoryMechanics(value: unknown): StoryMechanics | null {
         'sourceLabel',
         'sourceValue',
         'impacts',
+        'perceptionImpacts',
       ]);
       const id = contractString(action['id'], 'Identidade da ação', 120);
       if (ids.has(id)) throw new StoryContractError('Ações duplicadas.');
@@ -513,12 +581,13 @@ export function parseStoryMechanics(value: unknown): StoryMechanics | null {
           50,
         ),
         impacts,
+        ...(action['perceptionImpacts'] !== undefined ? { perceptionImpacts: parseConditionImpacts(action['perceptionImpacts']) } : {}),
       };
     },
   );
   let vitals: StoryVitals | undefined;
   if (mechanics['vitals'] !== undefined) {
-    const raw = contractRecord(mechanics['vitals'], ['current', 'maximum', 'temporary', 'conditions']);
+    const raw = contractRecord(mechanics['vitals'], ['current', 'maximum', 'temporary', 'conditions', 'resistance', 'mana', 'vigor']);
     const point = (value: unknown): number | null => {
       if (value === null) return null;
       if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > 10000)
@@ -531,6 +600,18 @@ export function parseStoryMechanics(value: unknown): StoryMechanics | null {
       current: point(raw['current']), maximum: point(raw['maximum']), temporary: point(raw['temporary']),
       conditions: raw['conditions'].map((condition: unknown) => contractString(condition, 'Condição', 200)),
     };
+    if (raw['resistance'] !== undefined) {
+      const resistance = contractRecord(raw['resistance'], ['current', 'maximum', 'temporary']);
+      vitals.resistance = {
+        current: point(resistance['current']), maximum: point(resistance['maximum']),
+        temporary: point(resistance['temporary']),
+      };
+    }
+    for (const key of ['mana', 'vigor'] as const) {
+      if (raw[key] === undefined) continue;
+      const resource = contractRecord(raw[key], ['current', 'maximum']);
+      vitals[key] = { current: point(resource['current']), maximum: point(resource['maximum']) };
+    }
   }
   return { kind: 'character', actions, ...(vitals ? { vitals } : {}) };
 }
@@ -574,4 +655,36 @@ export function parseStorySpeakerInput(value: unknown): StorySpeakerInput {
         : contractId(input['portraitAssetId']),
     mechanics,
   };
+}
+
+export function parseStoryNpcStateInput(value: unknown): StoryNpcStateInput {
+  const input = contractRecord(value, [
+    'version', 'operationId', 'revision', 'current', 'resistancePoints', 'conditions', 'resistances',
+  ]);
+  const result: StoryNpcStateInput = {
+    version: contractVersion(input['version']),
+    operationId: contractId(input['operationId']),
+    revision: contractInteger(input['revision'], 'Revisão', 0, Number.MAX_SAFE_INTEGER),
+  };
+  if ('current' in input) {
+    result.current = input['current'] === null
+      ? null
+      : contractInteger(input['current'], 'Vida', 0, 10_000);
+  }
+  if ('resistancePoints' in input) {
+    result.resistancePoints = input['resistancePoints'] === null
+      ? null
+      : contractInteger(input['resistancePoints'], 'Pontos de resistência', 0, 10_000);
+  }
+  if ('conditions' in input) {
+    const conditions = input['conditions'];
+    if (!Array.isArray(conditions) || conditions.length > 100)
+      throw new StoryContractError('Condições inválidas.');
+    result.conditions = conditions.map(condition => contractString(condition, 'Condição', 120).trim());
+  }
+  if ('resistances' in input)
+    result.resistances = contractString(input['resistances'], 'Resistências', 2_000, true).trim();
+  if (!('current' in result || 'resistancePoints' in result || 'conditions' in result || 'resistances' in result))
+    throw new StoryContractError('Informe ao menos uma alteração.');
+  return result;
 }

@@ -137,6 +137,13 @@
   min-height: 100%;
 }
 
+.irpw-sheet-atlas {
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+  pointer-events: none;
+}
+
 .irpw-sheet-row {
   align-items: flex-start;
 }
@@ -586,8 +593,9 @@
   outline-offset: 2px;
 }
 
-.irpw-sheet {
-  --irpw-accent: var(--entity-glass-color, #a1a1aa);
+.irpw-sheet,
+.roll-tools {
+  --irpw-accent: var(--action-focus);
 }
 
 .irpw-sheet :is(input, textarea, select) {
@@ -664,17 +672,6 @@
   border-color: rgb(244 63 94 / 34%);
   background: rgb(136 19 55 / 16%);
   color: #fecdd3;
-}
-
-.irpw-sheet .text-yellow-200,
-.irpw-sheet .text-yellow-300,
-.irpw-sheet .text-yellow-400 {
-  color: var(--irpw-accent) !important;
-}
-
-.irpw-sheet .border-yellow-500,
-.irpw-sheet .border-yellow-700 {
-  border-color: color-mix(in srgb, var(--irpw-accent) 48%, transparent);
 }
 
 .character-tabs app-nav-button {
@@ -902,17 +899,17 @@
 }
 
 .ironpaw-ability-detail {
-  border: 1px solid rgba(250, 204, 21, 0.25);
+  border: 1px solid color-mix(in srgb, var(--irpw-accent) 25%, transparent);
   border-radius: 0.9rem;
   padding: 0.85rem 1rem;
-  background: linear-gradient(130deg, rgba(113, 63, 18, 0.24), rgba(24, 24, 27, 0.54));
+  background: linear-gradient(130deg, color-mix(in srgb, var(--action-primary-bg) 13%, transparent), rgb(24 24 27 / 54%));
   backdrop-filter: blur(16px) saturate(125%);
   -webkit-backdrop-filter: blur(16px) saturate(125%);
 }
 
 .ironpaw-ability-detail h2 {
   margin: 0 0 0.35rem;
-  color: #fef3c7;
+  color: var(--color-rose-100);
   font-size: 0.85rem;
   font-weight: 600;
 }
@@ -1063,7 +1060,7 @@
 .roll-modifiers dd { min-width: 0; overflow-wrap: anywhere; text-align: right; color: #d4d4d8; font-variant-numeric: tabular-nums; }
 .roll-action-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 16px; }
 .roll-action-row p { min-width: 0; margin: 0; overflow-wrap: anywhere; }
-.roll-submit { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; flex-shrink: 0; padding: 8px 12px; border: 1px solid var(--irpw-accent); border-radius: 5px; background: var(--irpw-accent); color: var(--roll-accent-foreground); font-size: 12px; font-weight: 600; cursor: pointer; }
+.roll-submit { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; flex-shrink: 0; padding: 8px 12px; border: 1px solid var(--action-primary-bg); border-radius: 5px; background: var(--action-primary-bg); color: var(--action-primary-fg); font-size: 12px; font-weight: 600; cursor: pointer; }
 .roll-submit:hover:not(:disabled) { filter: brightness(1.1); }
 .roll-submit:active:not(:disabled) { filter: brightness(.95); }
 .roll-submit:disabled { opacity: .45; cursor: not-allowed; }
@@ -1085,7 +1082,7 @@
 .roll-result-total span { font-size: 10px; color: #a1a1aa; }
 .roll-result-total strong { font-size: 22px; font-weight: 600; line-height: 1.2; }
 .roll-empty { margin: 0; padding: 10px 0; color: #a1a1aa; text-align: center; font-size: 12px; }
-.roll-panel :focus-visible, .roll-panel-trigger:focus-visible { outline: 2px solid #facc15; outline-offset: 2px; }
+.roll-panel :focus-visible, .roll-panel-trigger:focus-visible { outline: 2px solid var(--irpw-accent); outline-offset: 2px; }
 .roll-panel input:focus-visible { border-color: #a1a1aa; outline-offset: 3px; }
 .roll-panel ::selection { background: #52525b; color: #fafafa; }
 .roll-panel input { caret-color: #f4f4f5; }
@@ -1215,7 +1212,7 @@
 .mark-modal__entry { border-top: 1px solid #3f3f46; padding: .9rem 0 0; }
 .mark-modal__entry + .mark-modal__entry { margin-top: .2rem; }
 .mark-modal .mark-options { align-items: flex-start; padding: 1rem; border: 1px solid #3f3f46; border-radius: .65rem; background: #202023; }
-.mark-modal input:focus-visible, .mark-modal textarea:focus-visible, .mark-modal select:focus-visible, .mark-modal button:focus-visible { outline: 2px solid var(--irpw-accent, #eab308); outline-offset: 2px; }
+.mark-modal input:focus-visible, .mark-modal textarea:focus-visible, .mark-modal select:focus-visible, .mark-modal button:focus-visible { outline: 2px solid var(--irpw-accent, var(--action-focus)); outline-offset: 2px; }
 .mark-modal__footer { flex: none; display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .85rem 1.3rem; border-top: 1px solid #3f3f46; color: #a1a1aa; font-size: .7rem; }
 @media (max-width: 640px) { .mark-modal__layout { grid-template-columns: minmax(0, 1fr); } .mark-modal__body { padding: .85rem; } }
 .mark-modal__tabs { display: flex; flex: none; gap: 1rem; padding: .4rem 1.25rem; border-bottom: 1px solid #3f3f46; overflow-x: auto; }

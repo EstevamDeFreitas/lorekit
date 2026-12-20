@@ -1,4 +1,5 @@
-<div class="story-shell">
+<div class="story-shell atlas-entity-shell">
+  <app-entity-atlas-background [seed]="'Story:' + (client.current()?.story?.id || 'stories')" />
   <header class="story-topbar">
     <span class="story-product-title">Histórias</span>
     <span class="connection" [class.connected]="client.canWrite()" role="status">
@@ -34,7 +35,7 @@
       </div>
     } @else {
       @if (client.current(); as current) {
-        <header class="session-header">
+        <header class="session-header" [style.--story-accent]="appearanceAccent()">
           <div class="session-title">
             <h1>{{ current.story.title }}</h1>
             <p class="muted session-role">
@@ -62,6 +63,14 @@
               <button type="button" (click)="headerMenu.open = false; panel.set('preferences')">
                 <i class="fa-solid fa-bell" aria-hidden="true"></i> Notificações
               </button>
+              @if (current.member.role === 'owner') {
+                <app-button nativeType="button" size="xs" buttonType="secondary" label="Personalizar história"
+                  [disabled]="!client.canWrite()" (click)="headerMenu.open = false; openAppearance()" />
+              }
+              @if (sceneId()) {
+                <app-button nativeType="button" size="xs" buttonType="secondary" label="Cor da cena"
+                  [disabled]="!client.canWrite()" (click)="headerMenu.open = false; openAppearance(true)" />
+              }
             </div>
           </details>
         </header>
@@ -77,10 +86,11 @@
           </section>
         } @else {
           @if (panel() !== 'none') {
-            <div class="panel-layer" [class.panel-layer--roll]="panel() === 'roll'" (click)="panel() !== 'roll' && panel.set('none')">
+            <div class="panel-layer" [class.panel-layer--roll]="panel() === 'roll'" (click)="panel() !== 'roll' && closePanel()">
             <section
               class="utility-panel scrollbar-dark"
               [class.utility-panel--roll]="panel() === 'roll'"
+              [style.--roll-accent]="rollSpeaker()?.kind === 'character' && panel() === 'roll' ? rollSpeaker()?.revision?.color : null"
               [attr.id]="panel() === 'roll' ? 'story-roll-panel' : null"
               [attr.role]="panel() === 'roll' ? 'region' : 'dialog'"
               [attr.aria-modal]="panel() === 'roll' ? null : 'true'"
@@ -93,7 +103,8 @@
                 panel() === 'scene' ? 'Cenas da História' :
                 panel() === 'locutors' ? 'Gerenciar locutores' :
                 panel() === 'share' ? 'Disponibilizar locutor' :
-                panel() === 'members' ? 'Participantes' : 'Notificações desta História'
+                panel() === 'members' ? 'Participantes' :
+                panel() === 'sheet-field' ? 'Compartilhar da ficha' : 'Notificações desta História'
               "
             >
               <button
@@ -105,6 +116,53 @@
                 <i class="fa-solid fa-xmark" aria-hidden="true"></i>
               </button>
               @if (error()) { <p class="error panel-error" role="alert">{{ error() }}</p> }
+              @if (panel() === 'sheet-field') {
+                <h2>Compartilhar da ficha</h2>
+                <div class="sheet-share">
+                  <fieldset class="sheet-characters">
+                    <legend>Personagens na cena</legend>
+                    @for (entry of sheetCharacters(); track entry.speaker.id) {
+                      <button type="button" class="sheet-character"
+                        [attr.aria-pressed]="sheetCharacterId() === entry.speaker.id"
+                        [style.--sheet-character-color]="entry.speaker.revision.color"
+                        [disabled]="busy()" (click)="selectSheetCharacter(entry.speaker.id)">
+                        <span class="sheet-character-icon"><i class="fa-solid fa-user" aria-hidden="true"></i></span>
+                        <span>{{ entry.speaker.revision.name }}</span>
+                        @if (sheetCharacterId() === entry.speaker.id) {
+                          <i class="fa-solid fa-check sheet-character-check" aria-hidden="true"></i>
+                        }
+                      </button>
+                    } @empty {
+                      <p class="muted">Nenhum personagem desta cena tem uma ficha vinculada disponível neste dispositivo.</p>
+                    }
+                  </fieldset>
+                  @if (selectedSheetCharacter() && sheetFields().length) {
+                    <app-combo-box label="Campo da ficha" placeholder="Selecione um campo"
+                      [items]="sheetFieldOptions()" compareProp="id" displayProp="label" [clearable]="true"
+                      [comboValue]="sheetFieldIndex()" (comboValueChange)="selectSheetFieldIndex($event)" />
+                  } @else if (selectedSheetCharacter()) {
+                    <p class="muted">Este personagem não tem campos disponíveis para compartilhar.</p>
+                  }
+                  @if (sheetFieldPreview(); as field) {
+                    <section class="sheet-preview" aria-label="Prévia no chat">
+                    <h3>Prévia no chat</h3>
+                    <article class="sheet-field-card">
+                      <header><i class="fa-solid fa-scroll" aria-hidden="true"></i><div><strong>{{ field.label }}</strong><span>{{ field.character }}</span></div></header>
+                      @if (sheetFieldLoading()) { <p class="muted" role="status">Carregando imagens…</p> }
+                      @if (field.value || (!sheetFieldMedia().length && !sheetFieldLoading())) {
+                        <p>{{ field.value || 'Campo vazio' }}</p>
+                      }
+                      @for (image of sheetFieldMedia(); track image.id) {
+                        <img class="sheet-field-image" [src]="image.url" [alt]="image.file.name" />
+                      }
+                    </article>
+                    </section>
+                    @if (field.value.length > 20000) { <p role="status">O conteúdo excede o limite de uma mensagem.</p> }
+                    <app-button nativeType="button" size="xs" label="Enviar recorte" (click)="shareSheetField()"
+                      [disabled]="!selectedSheetCharacter() || busy() || sheetFieldLoading() || !client.canWrite() || field.value.length > 20000" />
+                  }
+                </div>
+              }
               @if (panel() === 'scene') {
                 <h2>Cenas da História</h2>
                 <p class="muted">Cada cena aparece como uma divisão no RP.</p>
@@ -450,15 +508,21 @@
                           <option value="attack">Ataque</option>
                           <option value="defense">Defesa</option>
                         </select></label
-                      ><label
-                        >Ação<select formControlName="actionId">
+                      >
+                      @if (rollSpeaker()?.kind === 'character') {
+                        <app-combo-box label="Perícia ou ação" [items]="characterRollActions()" compareProp="id" displayProp="name"
+                          [translucent]="true" [comboValue]="rollForm.controls.actionId.value"
+                          (comboValueChange)="rollForm.controls.actionId.setValue($event || 'no-skill')" />
+                      } @else {
+                        <label>Ação<select formControlName="actionId">
                           @for (action of rollActions(); track action.id) {
                             <option [value]="action.id">
                               {{ action.name }}
                             </option>
                           }
-                        </select></label
-                      ><label
+                        </select></label>
+                      }
+                      <label
                         >Ajuste manual<input
                           type="number"
                           formControlName="manualModifier"
@@ -510,6 +574,16 @@
                           }
                         </select></label
                       >
+                      @if (rollSpeaker()?.kind === 'character') {
+                        <app-combo-box label="Bônus base" [items]="rollBonusOptions" compareProp="id" displayProp="name"
+                          [translucent]="true" [comboValue]="rollForm.controls.bonusSource.value"
+                          (comboValueChange)="rollForm.controls.bonusSource.setValue($event === 'perception' ? 'perception' : 'attribute')" />
+                        @if (rollForm.controls.bonusSource.value === 'perception') {
+                          <app-combo-box label="Percepção usada no bônus" [items]="rollPerceptions()" compareProp="id" displayProp="name"
+                            [translucent]="true" [comboValue]="rollForm.controls.perceptionId.value"
+                            (comboValueChange)="rollForm.controls.perceptionId.setValue($event || '')" />
+                        }
+                      }
                     </div>
                     <details>
                       <summary>Condição contextual desta ação</summary>
@@ -537,8 +611,24 @@
                   </form>
                   @if (preview(); as roll) {
                     <div class="roll-preview">
-                      <span>Fórmula automática</span>
-                      <output class="story-roll-formula">{{ formula(roll) }}</output>
+                      @if (rollSpeaker()?.kind === 'character') {
+                        <label>Fórmula
+                          <input class="story-roll-formula" type="text" spellcheck="false" autocomplete="off"
+                            [value]="rollCustomFormula() ?? formula(roll)"
+                            [attr.aria-invalid]="!validCharacterFormula()"
+                            (input)="rollCustomFormula.set($any($event.target).value)" />
+                        </label>
+                        <app-button nativeType="button" size="xs" buttonType="secondary"
+                          [label]="rollCustomFormula() === null ? 'Automática ativa' : 'Usar automática'"
+                          [disabled]="rollCustomFormula() === null" (click)="rollCustomFormula.set(null)" />
+                        @if (!validCharacterFormula()) {
+                          <p role="status">Use até 50 dados d4, d6, d10 ou d20 e um ajuste de −1000 a 1000.</p>
+                        }
+                      } @else {
+                        <span>Fórmula automática</span>
+                        <output class="story-roll-formula">{{ formula(roll) }}</output>
+                      }
+                      @if (rollCustomFormula() === null) {
                       <dl class="story-roll-modifiers">
                         @for (modifier of roll.modifiers; track $index) {
                           <div><dt>{{ modifier.label }}</dt><dd>
@@ -550,13 +640,14 @@
                           </dd></div>
                         }
                       </dl>
+                      }
                     </div>
                   }
                   <p class="muted">
                     O resultado será registrado no chat. Vida, condições, itens
                     e recursos da ficha não serão alterados.
                   </p>
-                  <app-button nativeType="button" size="xs" label="Rolar e registrar" (click)="send(true)" [disabled]="sending() || hasPending() || !client.canWrite() || !preview()" />
+                  <app-button nativeType="button" size="xs" label="Rolar e registrar" (click)="send(true)" [disabled]="sending() || hasPending() || !client.canWrite() || !preview() || !validCharacterFormula()" />
                 } @else {
                   <p class="muted">
                     Este locutor não possui ficha Ironpaw disponibilizada. Você
@@ -599,7 +690,7 @@
                       class="message"
                       [attr.data-sequence]="message.sequence"
                       [attr.data-message-id]="message.id"
-                      [attr.data-background-marker]="message.assets.length ? message.assets[message.assets.length - 1].id : null"
+                      [attr.data-background-marker]="backgroundForMessage(message)"
                     >
                       <div class="message-avatar">
                         @if (message.speaker.portraitAssetId) {
@@ -660,8 +751,16 @@
                             [innerHTML]="renderFormattedText(message.text)"
                           ></div>
                         }
+                        @if (message.sheetField; as field) {
+                          <article class="sheet-field-card">
+                            <header><i class="fa-solid fa-scroll" aria-hidden="true"></i><div><strong>{{ field.label }}</strong><span>{{ field.character }}</span></div></header>
+                            @if (field.value || !message.assets.length) {
+                              <p>{{ field.value || 'Campo vazio' }}</p>
+                            }
+                          </article>
+                        }
                         @if (message.roll; as roll) {
-                          <div class="roll-record">
+                          <div class="roll-record" [style.--roll-accent]="message.speaker.mechanics?.kind === 'character' ? message.speaker.color : null">
                             <div class="roll-record-heading">
                               <i
                                 class="fa-solid fa-dice"
@@ -755,29 +854,104 @@
             }
           </div>
           @if (sceneId()) {
-            <aside class="combat-panel" aria-label="Vida e condições da cena">
-              <h2>Na cena</h2>
-              <p class="combat-caption">Última revisão compartilhada</p>
-              @for (entry of sceneCombatants(); track entry.speaker.id) {
-                <div class="combatant">
+            <aside class="combat-panel" aria-label="Vida e condições da cena" [style.--story-accent]="appearanceAccent()"
+              [style.background-image]="sidebarUrl() ? 'linear-gradient(rgb(9 9 11 / .78), rgb(9 9 11 / .91)), url(' + sidebarUrl() + ')' : null">
+              <header class="combat-header">
+                <h2>Na cena</h2>
+                <app-button nativeType="button" size="xs" label="Disponibilizar personagem ou PNJ" (click)="library()" [disabled]="busy() || !client.canWrite()" />
+              </header>
+              <div class="combat-list scrollbar-dark">
+                @for (entry of characterCombatants(); track entry.speaker.id) {
+                  <ng-container [ngTemplateOutlet]="combatantCard" [ngTemplateOutletContext]="{ $implicit: entry }" />
+                }
+                @if (characterCombatants().length && npcCombatants().length) {
+                  <hr class="combat-separator" />
+                }
+                @for (entry of npcCombatants(); track entry.speaker.id) {
+                  <ng-container [ngTemplateOutlet]="combatantCard" [ngTemplateOutletContext]="{ $implicit: entry }" />
+                }
+                @if (!sceneCombatants().length) {
+                  <p class="combat-empty">Personagens e PNJs com ficha compartilhada aparecerão aqui.</p>
+                }
+              </div>
+              <footer class="combat-footer">
+                <app-button nativeType="button" size="xs" buttonType="secondary" icon="fa-dice" label="Rolagem avulsa" (click)="openRoll(null, $event.currentTarget)" [disabled]="!client.canWrite() || sending()" />
+              </footer>
+              <ng-template #combatantCard let-entry>
+                <article class="combatant" [style.--combat-accent]="entry.speaker.kind === 'character' ? entry.speaker.revision.color : null">
                   <div class="combatant-heading">
+                    @if (entry.speaker.kind === 'character' && entry.speaker.revision.portraitAssetId; as portraitId) {
+                      <story-image class="combat-portrait" [storyId]="current.story.id" [assetId]="portraitId" [description]="'Retrato de ' + entry.speaker.revision.name" [avatar]="true" />
+                    }
                     <strong>{{ entry.speaker.revision.name }}</strong>
-                    <span>{{ entry.speaker.kind === 'npc' ? 'PNJ' : 'Personagem' }}</span>
+                    @if (entry.speaker.kind === 'npc') { <span>PNJ</span> }
                     <app-icon-button size="sm" buttonType="secondary" icon="fa-solid fa-dice" [title]="'Rolar por ' + entry.speaker.revision.name" [disabled]="!client.canWrite() || sending()" (click)="openRoll(entry.speaker.id, $event.currentTarget)" />
                   </div>
-                  <div class="combatant-life"><span>Vida</span><strong>{{ entry.current ?? '—' }} / {{ entry.maximum ?? '—' }}</strong></div>
+                  <dl class="combat-resources">
+                    <div class="combat-resource combat-resource--life" [attr.data-life-status]="entry.lifeStatus"
+                      [attr.title]="$any(lifeStatusLabels)[entry.lifeStatus]">
+                      <dt><i class="fa-solid fa-heart" aria-hidden="true"></i> PV</dt>
+                      <dd>{{ entry.current ?? '—' }} / {{ entry.maximum ?? '—' }}<span class="sr-only"> · {{ $any(lifeStatusLabels)[entry.lifeStatus] }}</span></dd>
+                    </div>
+                    <div class="combat-resource combat-resource--resistance">
+                      <dt><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> <abbr title="Pontos de Resistência">PR</abbr></dt>
+                      @if (entry.speaker.kind === 'npc') {
+                        <dd>{{ entry.npcResistancePoints ?? '—' }} / {{ entry.npcMaximumResistance ?? '—' }}</dd>
+                      } @else {
+                        <dd>{{ entry.resistancePoints?.current ?? '—' }} / {{ entry.resistancePoints?.maximum ?? '—' }}</dd>
+                      }
+                    </div>
+                    @if (entry.speaker.kind === 'character') {
+                      <div class="combat-resource combat-resource--mana">
+                        <dt><i class="fa-solid fa-droplet" aria-hidden="true"></i> Mana</dt>
+                        <dd>{{ entry.mana?.current ?? '—' }} / {{ entry.mana?.maximum ?? '—' }}</dd>
+                      </div>
+                      <div class="combat-resource combat-resource--vigor">
+                        <dt><i class="fa-solid fa-bolt" aria-hidden="true"></i> Vigor</dt>
+                        <dd>{{ entry.vigor?.current ?? '—' }} / {{ entry.vigor?.maximum ?? '—' }}</dd>
+                      </div>
+                    }
+                  </dl>
                   @if (entry.temporary) { <p>Vida temporária: {{ entry.temporary }}</p> }
-                  <p>{{ entry.hasConditions ? (entry.conditions.length ? entry.conditions.join(', ') : 'Sem condições') : 'Condições não informadas' }}</p>
-                  @if (entry.speaker.kind === 'character') {
-                    <button type="button" class="combat-sheet-link" (click)="openCombatantSheet(entry.speaker.id, entry.speaker.revision.name)">
-                      <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> Abrir ficha
-                    </button>
+                  <div class="combat-actions">
+                    <app-button nativeType="button" size="xs" buttonType="secondary" label="Condições e resistências" (click)="combatantDetailsId.set(combatantDetailsId() === entry.speaker.id ? null : entry.speaker.id)" />
+                    @if (entry.speaker.publisherUserId === current.member.userId) {
+                      <app-icon-button size="sm" buttonType="secondary" icon="fa-solid fa-rotate" [title]="'Recarregar ' + entry.speaker.revision.name" [disabled]="busy() || !client.canWrite()" (click)="reloadSpeaker(entry.speaker)" />
+                    }
+                  </div>
+                  @if (combatantDetailsId() === entry.speaker.id) {
+                    <p>{{ entry.hasConditions ? (entry.conditions.length ? entry.conditions.join(', ') : 'Sem condições') : 'Condições não informadas' }}</p>
+                    @if (entry.resistancePoints; as resistance) {
+                      @if (resistance.temporary) { <p>Resistência temporária: {{ resistance.temporary }}</p> }
+                    } @else {
+                      @if (entry.speaker.kind === 'npc') { <p>Resistências: {{ entry.resistances || 'Não informadas' }}</p> }
+                    }
+                    @if (entry.speaker.kind === 'npc' && client.canWrite()) {
+                      <app-button nativeType="button" size="xs" buttonType="secondary" label="Editar estado" (click)="editNpc(entry)" />
+                      @if (npcEdit(); as edit) {
+                        @if (edit.storyId === current.story.id && edit.sceneId === sceneId() && edit.speakerId === entry.speaker.id) {
+                          <form class="combat-edit" (ngSubmit)="saveNpc()">
+                            @if (edit.revision !== (entry.npcState?.revision ?? 0)) {
+                              <p>O estado mudou. Consulte os valores atuais acima e reabra a edição para atualizá-los.</p>
+                            }
+                            <label>Vida <input type="number" min="0" max="10000" step="1" [formControl]="npcLife" /></label>
+                            <label>Pontos de resistência <input type="number" min="0" max="10000" step="1" [formControl]="npcResistancePoints" /></label>
+                            <label>Condições (uma por linha) <textarea rows="3" [formControl]="npcConditions"></textarea></label>
+                            <label>Resistências <textarea rows="2" maxlength="2000" [formControl]="npcResistances"></textarea></label>
+                            <div class="combat-actions">
+                              <app-button nativeType="submit" size="xs" label="Salvar" [disabled]="busy() || edit.revision !== (entry.npcState?.revision ?? 0)" />
+                              <app-button nativeType="button" size="xs" buttonType="secondary" label="Cancelar" (click)="npcEdit.set(null)" />
+                            </div>
+                          </form>
+                        }
+                      }
+                    }
                   }
-                </div>
-              } @empty {
-                <p class="combat-empty">Personagens e PNJs com ficha compartilhada aparecerão aqui.</p>
-              }
-              <app-button nativeType="button" size="xs" buttonType="secondary" icon="fa-dice" label="Rolagem avulsa" (click)="openRoll(null, $event.currentTarget)" [disabled]="!client.canWrite() || sending()" />
+                  @if (entry.speaker.kind === 'character') {
+                    <app-button nativeType="button" size="xs" buttonType="secondary" label="Abrir ficha" (click)="openCombatantSheet(entry.speaker.id, entry.speaker.revision.name)" />
+                  }
+                </article>
+              </ng-template>
             </aside>
           }
           </div>
@@ -966,8 +1140,13 @@
               <ul class="attachment-list">
                 @for (attachment of attachments(); track attachment.id) {
                   <li>
-                    {{ attachment.file.name
-                    }}<button
+                    {{ attachment.file.name }}
+                    <label>
+                      <input type="checkbox" [checked]="attachment.useAsBackground ?? false"
+                        [disabled]="sending() || hasPending()" (change)="setBackgroundAttachment(attachment.id, $event)" />
+                      Usar como fundo
+                    </label>
+                    <button
                       type="button"
                       (click)="removeAttachment(attachment.id)"
                       [disabled]="sending() || hasPending()"
@@ -980,6 +1159,8 @@
               </ul>
             }
             <footer>
+              <app-button nativeType="button" size="xs" buttonType="secondary" label="Compartilhar da ficha"
+                [disabled]="busy() || sending() || !client.canWrite() || !selectedSpeaker() || !sceneId()" (click)="openSheetSharing()" />
               <label class="file-button"
                 ><i class="fa-solid fa-image" aria-hidden="true"></i> Anexar
                 imagens<input

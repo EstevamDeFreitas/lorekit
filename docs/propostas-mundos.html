@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lorekit · Propostas para Mundos</title>
+<style>
+@font-face{font-family:Inter;src:url("../lorekit-frontend/src/assets/fonts/Inter-VariableFont_opsz,wght.ttf")}
+*{box-sizing:border-box}
+:root{color-scheme:dark;background:#101013;color:#f5f3f5;font:14px Inter,system-ui,sans-serif;--muted:#b8b3bd;--line:#39343e;--rose:#e11d48;--focus:#fda4af}
+body{margin:0}
+main{max-width:1260px;margin:auto;padding:clamp(14px,4vw,42px)}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(25px,4vw,38px);letter-spacing:-.035em}
+p{line-height:1.55;color:var(--muted)}
+.controls,.actions,.heading,.tabs,.window{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.controls{margin:18px 0 8px;justify-content:space-between}
+.description{margin-bottom:18px;min-height:3em}
+button,input,textarea{font:inherit}
+button{min-height:44px;border:0;border-radius:6px;padding:8px 14px;background:#29252d;color:inherit;cursor:pointer}
+button:hover{background:#3a333e}
+button[aria-pressed=true]{box-shadow:inset 0 -3px var(--rose);color:#ffd0d9}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.primary{background:var(--rose);color:white;font-weight:650}
+.primary:hover{background:#be123c}
+.quiet{background:transparent}
+.viewport{container-type:inline-size;margin:auto;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#17151a}
+.viewport.phone{max-width:390px}
+.window{padding:6px 16px;border-bottom:1px solid var(--line);min-height:46px;background:#211e25;font-size:12px}
+.window img{width:22px;height:22px;object-fit:contain}
+.window span{color:var(--muted)}
+.layout{min-height:520px}
+.listing,.editor{min-width:0;padding:24px}
+.heading{justify-content:space-between;margin-bottom:16px}
+h2{font-size:24px;letter-spacing:-.025em}
+h3{font-size:16px}
+.search,input,textarea{width:100%;min-height:44px;background:#211e25;border:1px solid #4b4450;border-radius:8px;color:inherit;padding:10px 12px}
+.search{margin-bottom:12px}
+.entries{display:grid;gap:4px}
+.entry{display:grid;grid-template-columns:40px minmax(0,1fr);width:100%;text-align:left;align-items:center;gap:12px;background:transparent;border-bottom:1px solid var(--line);border-radius:0;padding:12px 8px}
+.entry[aria-pressed=true]{background:#30212b;box-shadow:inset 2px 0 var(--rose)}
+.entry strong,.entry small{display:block;overflow-wrap:anywhere}
+.entry small{margin-top:3px;color:var(--muted)}
+.mark{display:grid;place-items:center;aspect-ratio:1;border-radius:7px;background:#382933;color:#fecdd3;font-weight:650}
+.cover{height:92px;border-radius:8px;background-color:#392632;background-image:url("../lorekit-frontend/src/assets/background-patterns/topography.svg");background-position:center;background-size:cover;margin-bottom:18px}
+.tabs{border-bottom:1px solid var(--line);margin:12px 0 20px}
+.tabs button{border-radius:4px 4px 0 0;background:transparent}
+.tabs button[aria-pressed=true]{background:#29242b}
+.field{display:grid;gap:6px;margin-bottom:14px}
+textarea{min-height:105px;resize:vertical}
+.editor .actions{margin-top:20px}
+.status{min-height:1.5em;margin-top:12px;color:#fecdd3}
+.layout{display:grid;grid-template-columns:minmax(210px,26%) minmax(0,1fr)}
+.listing{border-inline-end:1px solid var(--line);background:#1d1a20}
+.editor{width:100%;max-width:1000px;margin-inline:auto}
+.cover{display:none}
+[data-kind=atlas] .cover{display:block;height:150px}
+.field-grid{display:grid;gap:14px}
+[data-kind=indice] .field-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+[data-kind=indice] .wide{grid-column:1/-1}
+.tabs{flex-wrap:nowrap;overflow-x:auto;padding:3px;scrollbar-width:thin}
+.tabs button{flex:none;white-space:nowrap}
+.mobile-list{display:none}
+.status{margin:0;font-size:12px}
+summary{cursor:pointer;padding-block:12px}
+.config-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-bottom:8px}
+.config-panel{margin:12px 0 20px;padding:0 12px;border:1px solid var(--line);border-radius:8px}
+input[type=checkbox]{width:20px;min-height:20px;accent-color:var(--rose)}
+select{min-height:44px;background:#211e25;border:1px solid #4b4450;border-radius:8px;color:inherit;padding:8px}
+@container (max-width:650px){
+ .layout{grid-template-columns:44px minmax(0,1fr);position:relative}
+ .listing{padding:0}
+ .mobile-list{display:grid;place-items:center;width:44px;padding:0}
+ .list-body{display:none}
+ .layout[data-list=open] .list-body{display:block;position:absolute;z-index:2;inset:44px auto auto 0;width:min(310px,100%);padding:14px;background:#211e25;border:1px solid var(--line);border-radius:0 8px 8px 0;box-shadow:0 12px 26px #0008}
+ .editor{padding:14px;overflow:hidden}
+ [data-kind=indice] .field-grid{grid-template-columns:1fr}
+ [data-kind=atlas] .cover{height:86px}
+}
+
+[hidden]{display:none!important}
+.viewport[data-scene]{position:relative;isolation:isolate;background:#20192b}
+.scenery{display:none}
+[data-scene] .scenery{display:block;position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.shape{position:absolute;width:62%;height:67%;border-radius:22%;transform:rotate(-24deg)}
+.shape:nth-child(1){top:-16%;left:-10%;background:linear-gradient(135deg,#a64267,#55263f)}
+.shape:nth-child(2){top:20%;right:-12%;background:linear-gradient(145deg,#655089,#373350);transform:rotate(28deg)}
+.shape:nth-child(3){bottom:-34%;left:25%;background:linear-gradient(140deg,#9b5662,#4d283b)}
+[data-scene=relevo] .scenery{background:url("../lorekit-frontend/src/assets/background-patterns/topography.svg") center/cover}
+[data-scene=relevo] .shape{border-radius:58% 42% 65% 35%;width:51%;opacity:.78}
+[data-scene] :is(.window,.listing,.editor){background:rgb(26 20 31 / 73%);backdrop-filter:blur(20px) saturate(120%)}
+[data-scene] .listing{background:rgb(29 22 33 / 81%)}
+[data-scene] .editor{max-width:none}
+[data-scene] .entry[aria-pressed=true]{background:#47283c}
+[data-scene] .config-panel{background:rgb(32 24 37 / 68%)}
+.experiment{margin-bottom:14px}
+@container(max-width:650px){
+ [data-scene] .listing{backdrop-filter:none}
+ [data-scene] .layout[data-list=open] .list-body{background:rgb(32 23 37 / 92%);backdrop-filter:blur(20px)}
+}
+[data-scene].without-blur :is(.window,.listing,.editor,.layout[data-list=open] .list-body){backdrop-filter:none}
+.viewport[data-palette=entity] .shape:nth-child(1){background:linear-gradient(135deg, color-mix(in oklab,var(--world-color) 75%,#bca3bd),color-mix(in oklab,var(--world-color) 45%,#23172e))}
+.viewport[data-palette=entity] .shape:nth-child(2){background:linear-gradient(145deg,oklch(from var(--world-color) .55 calc(c * .65) calc(h + 42)),#30263e)}
+.viewport[data-palette=entity] .shape:nth-child(3){background:linear-gradient(160deg,oklch(from var(--world-color) .58 calc(c * .55) calc(h - 35)),#332236)}
+.world-actions{margin-bottom:16px}
+.world-actions button{min-height:44px}
+dialog{width:min(520px,calc(100% - 24px));max-height:85dvh;overflow:auto;padding:18px;border:1px solid var(--line);border-radius:12px;background:#251d2a;color:inherit}
+dialog::backdrop{background:#100b16b0;backdrop-filter:blur(6px)}
+dialog h3{margin-bottom:12px}
+dialog .config-row{grid-template-columns:repeat(auto-fit,minmax(min(100%,135px),1fr))}
+dialog input[type=color]{max-width:100%;padding:4px}
+.danger{color:#fecaca}
+</style>
+<main>
+  <h1>Mundos · propostas de layout</h1>
+  <div class="controls">
+    <div class="actions" aria-label="Proposta">
+      <button data-kind="mesa" aria-pressed="false">Mesa de trabalho</button>
+      <button data-kind="atlas" aria-pressed="true">Atlas</button>
+      <button data-kind="indice" aria-pressed="false">Índice</button>
+    </div>
+    <div class="actions" aria-label="Largura da prévia">
+      <button data-size="desktop" aria-pressed="true">Tela ampla</button>
+      <button data-size="phone" aria-pressed="false">Mobile · 390 px</button>
+    </div>
+  </div>
+  <p class="description" id="description"></p>
+  <div class="experiment actions" aria-label="Experimento de fundo">
+    <button data-background="planos" aria-pressed="true">Planos sobrepostos</button>
+    <button data-background="relevo" aria-pressed="false">Relevo cartográfico</button>
+    <button data-background="base" aria-pressed="false">Fundo original</button>
+    <button id="glass-blur" aria-pressed="true">Desfoque do vidro</button>
+    <button id="entity-palette" aria-pressed="true">Cor do mundo</button>
+  </div>
+  <div class="viewport" data-scene="planos" data-palette="entity">
+    <div class="scenery" aria-hidden="true"><span class="shape"></span><span class="shape"></span><span class="shape"></span></div>
+    <div class="window"><img src="../lorekit-frontend/src/assets/lorekit-logo.png" alt=""><strong>Lorekit</strong><span>/ Mundos</span></div>
+    <div class="layout" data-kind="mesa" data-list="closed">
+      <aside class="listing" aria-label="Lista lateral de mundos">
+        <button class="mobile-list" aria-label="Abrir lista de mundos" aria-controls="world-list" aria-expanded="false">☰</button>
+        <div class="list-body" id="world-list">
+          <div class="heading"><h2>Mundos</h2><button class="primary" id="create">Novo mundo</button></div>
+          <input class="search" type="search" aria-label="Pesquisar mundos" placeholder="Pesquisar mundos">
+          <div class="entries"></div>
+          <p id="empty" hidden>Nenhum mundo encontrado.</p>
+        </div>
+      </aside>
+      <section class="editor" aria-labelledby="editor-title">
+        <div class="cover" aria-hidden="true"></div>
+        <div class="heading"><h2 id="editor-title" tabindex="-1"></h2><p class="status" role="status"></p></div>
+        <div class="actions world-actions" aria-label="Ações do mundo">
+          <button data-panel="layout" title="Configurar layout de campos">▦ Layout</button>
+          <button data-panel="fields" title="Campos e documentos">Campos</button>
+          <button data-panel="appearance">Personalizar</button>
+          <button id="make-default" aria-pressed="false">Mundo padrão</button>
+          <button data-panel="delete" class="danger">Excluir</button>
+        </div>
+        <nav class="tabs" aria-label="Seções do mundo"></nav>
+        <div class="field-grid" id="fields"></div>
+      </section>
+    </div>
+  </div>
+</main>
+<dialog id="world-dialog" aria-labelledby="dialog-title">
+  <div class="heading"><h3 id="dialog-title"></h3><form method="dialog"><button>Fechar</button></form></div>
+  <div id="config" data-content="layout"></div>
+  <div data-content="fields"><p>Campos do mundo e documentos vinculados neste exemplo.</p><ul><li id="field-world-name"></li><li>Atlas das Marés</li><li>Tratado dos Três Portos</li></ul></div>
+  <div data-content="appearance"><label class="field">Cor do mundo<input id="world-color" type="color"></label></div>
+  <div data-content="delete"><p>Excluir este mundo fictício da prévia?</p><button class="danger" id="confirm-delete">Excluir mundo</button></div>
+</dialog>
+<script>
+const defaults = [
+  {name:'Visão geral', fields:[['Nome do mundo','text','Arquipélago de Sal'],['Gênero','select','Fantasia marítima'],['Descrição','textarea','Após a queda do farol de sal, as cidades disputam o controle das rotas de inverno. A frota de Véspera cobra passagem de quem atravessa os estreitos.']]},
+  {name:'Geografia e rotas comerciais', fields:[['Localidades','textarea','Porto de Sal\nIlhas do Vento\nEstreito de Véspera'],['Rota principal','text','Costa de Véspera → Porto de Sal'],['População estimada','number','48000'],['Mapa revisado','checkbox',true]]},
+  {name:'Facções', fields:[['Organização dominante','text','Conselho das Marés'],['Relações políticas','textarea','O Conselho financia navegadores independentes. A Liga das Ilhas negocia acesso a estaleiros.']]},
+  {name:'Cronologia', fields:[['Ano corrente','number','312'],['Último acontecimento','textarea','A trégua nos estreitos vence no equinócio.']]},
+  {name:'Documentos e referências', fields:[['Fontes','textarea','Atlas das Marés\nDiário de Bordo de Amália\nTratado dos Três Portos']]}
+];
+const descriptions = {
+  mesa:'Editor linear e lista lateral fixa. A ordem de leitura favorece a escrita e os campos longos.',
+  atlas:'Capa topográfica acima do editor, com a mesma lista lateral. Boa opção para entidades com imagem.',
+  indice:'Editor compacto com campos de uma linha em duas colunas, que se unem em telas estreitas.'
+};
+const $ = selector => document.querySelector(selector);
+const layout = $('.layout');
+const key = 'lorekit-previa-mundos-v2';
+const createWorld = name => {
+  const tabs = structuredClone(defaults);
+  tabs[0].fields[0][2] = name;
+  return {tabs};
+};
+let worlds = [createWorld('Arquipélago de Sal'),createWorld('Vale de Cinza'),createWorld('Mar de Vidro')];
+worlds[1].tabs[0].fields[2][2] = 'Fortalezas e povoados entre montanhas vulcânicas.';
+worlds[2].tabs[0].fields[2][2] = 'Uma planície cristalina atravessada por caravanas.';
+try { const saved = JSON.parse(localStorage.getItem(key)); if (Array.isArray(saved) && saved.length) worlds = saved; } catch {}
+let selected = worlds[0];
+let tabIndex = 0;
+let timer;
+const nameOf = world => world.tabs[0].fields[0][2].trim() || 'Mundo sem nome';
+const make = (tag, text, className) => {
+  const node = document.createElement(tag);
+  if (text) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+};
+function flush() {
+  clearTimeout(timer);
+  timer = undefined;
+  try { localStorage.setItem(key, JSON.stringify(worlds)); $('.status').textContent = 'Alterações salvas nesta prévia'; }
+  catch { $('.status').textContent = 'Alterações mantidas nesta sessão'; }
+}
+function saveSoon() {
+  $('.status').textContent = 'Salvando…';
+  clearTimeout(timer);
+  timer = setTimeout(flush, 500);
+}
+function toggleList(open) {
+  layout.dataset.list = open ? 'open' : 'closed';
+  $('.mobile-list').setAttribute('aria-expanded', String(open));
+}
+function renderList() {
+  const q = $('.search').value.trim().toLocaleLowerCase('pt-BR');
+  const matches = worlds.filter(world => nameOf(world).toLocaleLowerCase('pt-BR').includes(q));
+  $('.entries').replaceChildren(...matches.map(world => {
+    const name = nameOf(world);
+    const button = make('button', '', 'entry');
+    button.setAttribute('aria-pressed', String(world === selected));
+    const copy = make('span');
+    const summary = world.tabs[0].fields[2][2];
+    copy.append(make('strong',name),make('small',summary ? summary.slice(0,68) + (summary.length > 68 ? '…' : '') : 'Sem descrição'));
+    button.append(make('span',name.slice(0,1),'mark'),copy);
+    button.onclick = () => openWorld(world);
+    return button;
+  }));
+  $('#empty').hidden = matches.length > 0;
+}
+function inputFor(field) {
+  const [label, type, value] = field;
+  const wrapper = make('label','','field' + (type === 'textarea' ? ' wide' : ''));
+  const input = make(type === 'textarea' ? 'textarea' : type === 'select' ? 'select' : 'input');
+  if (type === 'select') input.append(...['Fantasia marítima','Fantasia urbana','Ficção científica'].map(option => make('option',option)));
+  else if (input.tagName === 'INPUT') input.type = type;
+  if (type === 'checkbox') input.checked = value;
+  else input.value = value;
+  input.oninput = () => {
+    field[2] = type === 'checkbox' ? input.checked : input.value;
+    if (field === selected.tabs[0].fields[0]) $('#editor-title').textContent = nameOf(selected);
+    saveSoon();
+  };
+  input.onblur = () => { if (field === selected.tabs[0].fields[0]) renderList(); };
+  wrapper.append(make('span',label),input);
+  return wrapper;
+}
+function renderEditor() {
+  $('#editor-title').textContent = nameOf(selected);
+  syncWorldActions();
+  const tabs = selected.tabs;
+  const controls = tabs.map((tab,index) => {
+    const button = make('button',tab.name || 'Aba sem nome');
+    button.setAttribute('aria-pressed',String(index === tabIndex));
+    button.onclick = () => {
+      tabIndex = index;
+      renderEditor();
+      $('.tabs').children[index].focus();
+    };
+    return button;
+  });
+  $('.tabs').replaceChildren(...controls);
+  $('#fields').replaceChildren(...tabs[tabIndex].fields.map(inputFor));
+  const config = make('div','','config-row');
+  const label = make('label','Nome da aba atual');
+  const tabName = make('input');
+  tabName.value = tabs[tabIndex].name;
+  label.append(tabName);
+  tabName.oninput = () => {
+    tabs[tabIndex].name = tabName.value;
+    controls[tabIndex].textContent = tabName.value || 'Aba sem nome';
+    saveSoon();
+  };
+  config.append(label);
+  const addTab = make('button','Adicionar aba');
+  addTab.onclick = () => {
+    tabIndex = tabs.push({name:'Nova aba',fields:[]}) - 1;
+    renderEditor();
+    $('#config input').focus();
+    saveSoon();
+  };
+  const fieldRow = make('form','','config-row');
+  const fieldName = make('input');
+  fieldName.setAttribute('aria-label','Nome do novo campo');
+  fieldName.placeholder = 'Nome do novo campo';
+  fieldName.required = true;
+  const fieldType = make('select');
+  fieldType.setAttribute('aria-label','Tipo de campo');
+  for (const [id,label] of [['text','Texto'],['textarea','Texto longo'],['number','Número'],['checkbox','Sim ou não']]) {
+    const option = make('option',label);
+    option.value = id;
+    fieldType.append(option);
+  }
+  const addField = make('button','Adicionar campo');
+  addField.type = 'submit';
+  fieldRow.append(fieldName,fieldType,addField);
+  fieldRow.onsubmit = event => {
+    event.preventDefault();
+    if (!fieldName.value.trim()) return;
+    tabs[tabIndex].fields.push([fieldName.value.trim(),fieldType.value,fieldType.value === 'checkbox' ? false : '']);
+    renderEditor();
+    $('#fields label:last-child input, #fields label:last-child textarea').focus();
+    saveSoon();
+  };
+  if (!tabs[tabIndex].fields.length) $('#fields').append(make('p','Esta aba ainda não tem campos.'));
+  $('#config').replaceChildren(config,fieldRow,addTab);
+}
+function openWorld(world) {
+  if (timer) flush();
+  selected = world;
+  tabIndex = 0;
+  toggleList(false);
+  renderList();
+  renderEditor();
+  $('#editor-title').focus();
+}
+document.querySelectorAll('button[data-kind]').forEach(button => button.onclick = () => {
+  layout.dataset.kind = button.dataset.kind;
+  document.querySelectorAll('button[data-kind]').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+  $('#description').textContent = descriptions[layout.dataset.kind] + ' Dados fictícios. Edições são salvas no navegador.';
+});
+document.querySelectorAll('[data-size]').forEach(button => button.onclick = () => {
+  $('.viewport').classList.toggle('phone', button.dataset.size === 'phone');
+  document.querySelectorAll('[data-size]').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+  toggleList(false);
+});
+$('.mobile-list').onclick = () => {
+  const open = layout.dataset.list !== 'open';
+  toggleList(open);
+  if (open) $('.search').focus();
+};
+layout.onkeydown = event => {
+  if (event.key === 'Escape' && layout.dataset.list === 'open') { toggleList(false); $('.mobile-list').focus(); }
+};
+$('.search').oninput = renderList;
+$('#create').onclick = () => {
+  const world = createWorld('');
+  world.tabs.forEach(tab => tab.fields.forEach(field => { field[2] = field[1] === 'checkbox' ? false : ''; }));
+  worlds.push(world);
+  openWorld(world);
+  $('#fields input').focus();
+  saveSoon();
+};
+window.addEventListener('pagehide', () => { if (timer) flush(); });
+const worldColors = ['#b64d77','#d08447','#3a9d9b'];
+function syncWorldActions() {
+  const color = selected.color || worldColors[Math.max(0,worlds.indexOf(selected)) % worldColors.length];
+  $('.viewport').style.setProperty('--world-color',color);
+  $('#world-color').value = color;
+  $('#field-world-name').textContent = nameOf(selected);
+  $('#make-default').setAttribute('aria-pressed',String(!!selected.isDefault));
+  $('#confirm-delete').disabled = worlds.length === 1;
+  $('#confirm-delete').title = worlds.length === 1 ? 'Mantenha um mundo para explorar a prévia' : '';
+}
+const dialog = $('#world-dialog');
+const titles = {layout:'Editor de layout · simulação',fields:'Campos e documentos',appearance:'Personalizar mundo',delete:'Excluir mundo'};
+document.querySelectorAll('[data-panel]').forEach(button => button.onclick = () => {
+  const panel = button.dataset.panel;
+  $('#dialog-title').textContent = titles[panel];
+  document.querySelectorAll('[data-content]').forEach(content => content.hidden = content.dataset.content !== panel);
+  dialog.showModal();
+});
+$('#world-color').oninput = event => { selected.color = event.target.value; syncWorldActions(); saveSoon(); };
+$('#make-default').onclick = () => {
+  const next = !selected.isDefault;
+  worlds.forEach(world => { world.isDefault = world === selected && next; });
+  syncWorldActions();
+  saveSoon();
+};
+$('#confirm-delete').onclick = () => {
+  if (worlds.length === 1) return;
+  worlds.splice(worlds.indexOf(selected),1);
+  dialog.close();
+  openWorld(worlds[0]);
+  saveSoon();
+};
+$('#entity-palette').onclick = event => {
+  const preview = $('.viewport');
+  const dynamic = preview.dataset.palette !== 'entity';
+  preview.dataset.palette = dynamic ? 'entity' : 'rose';
+  event.currentTarget.setAttribute('aria-pressed',String(dynamic));
+};
+$('button[data-kind=atlas]').click();
+renderList();
+renderEditor();
+$('.status').textContent = 'Salvamento automático ativo';
+const viewport = $('.viewport');
+const blurToggle = $('#glass-blur');
+document.querySelectorAll('[data-background]').forEach(button => button.onclick = () => {
+  const scene = button.dataset.background;
+  if (scene === 'base') delete viewport.dataset.scene;
+  else viewport.dataset.scene = scene;
+  blurToggle.disabled = scene === 'base';
+  document.querySelectorAll('[data-background]').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+});
+blurToggle.onclick = () => {
+  const withoutBlur = viewport.classList.toggle('without-blur');
+  blurToggle.setAttribute('aria-pressed', String(!withoutBlur));
+};
+</script>
+</html>

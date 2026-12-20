@@ -1,3 +1,4 @@
+import { EntityAtlasBackgroundComponent } from '../../../components/entity-atlas-background/entity-atlas-background.component';
 import { EntityHistoryContextDirective } from '../../../directives/entity-history-context.directive';
 import { HistoryFieldDirective } from '../../../directives/history-field.directive';
 import { DialogRef, DIALOG_DATA } from '@angular/cdk/dialog';
@@ -31,7 +32,7 @@ import { UiFieldConfigService, getSystemDefaultConfig } from '../../../services/
 
 @Component({
   selector: 'app-object-edit',
-  imports: [EntityHistoryContextDirective, HistoryFieldDirective, IconButtonComponent, PersonalizationButtonComponent, FormsModule, EditorComponent, EntityLateralMenuButtonComponent, SafeDeleteButtonComponent, NavButtonComponent, UiFieldConfigButtonComponent, EntityConfiguredFieldsComponent, AssetUrlPipe],
+  imports: [EntityAtlasBackgroundComponent, EntityHistoryContextDirective, HistoryFieldDirective, IconButtonComponent, PersonalizationButtonComponent, FormsModule, EditorComponent, EntityLateralMenuButtonComponent, SafeDeleteButtonComponent, NavButtonComponent, UiFieldConfigButtonComponent, EntityConfiguredFieldsComponent, AssetUrlPipe],
   templateUrl: './object-edit.component.html',
   styleUrl: './object-edit.component.css',
 })
@@ -55,6 +56,11 @@ export class ObjectEditComponent implements OnInit {
   fieldLayout: UiConfigPayload = getSystemDefaultConfig('Object');
   readonly layoutTabStateId = layoutTabStateId;
   activeLayoutTabId = () => activeLayoutTabId(this.currentTab, this.fieldLayout);
+
+  refreshFieldLayout(): void {
+    this.fieldLayout = this.uiFieldConfigService.getResolvedConfig('Object', this.objectId());
+    this.currentTab = resolveEntityTab(this.currentTab, this.fieldLayout, ['history']);
+  }
 
   isInDialog = computed(() => !!this.dialogref);
 
@@ -110,8 +116,7 @@ export class ObjectEditComponent implements OnInit {
 
   getObject() {
     this.object = this.objectService.getObject(this.objectId());
-    this.fieldLayout = this.uiFieldConfigService.getResolvedConfig('Object', this.objectId());
-    this.currentTab = resolveEntityTab(this.currentTab, this.fieldLayout, ['history']);
+    this.refreshFieldLayout();
 
     this.selectedLocationId = this.object.ParentLocation ? this.object.ParentLocation.id : null;
     this.selectedWorldId = this.object.ParentWorld ? this.object.ParentWorld.id : null;

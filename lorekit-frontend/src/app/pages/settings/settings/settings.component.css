@@ -62,22 +62,22 @@
 }
 
 .settings-nav-item--active {
-  background: rgb(250 204 21 / 6%);
-  color: var(--color-yellow-400);
+  background: color-mix(in srgb, var(--action-primary-bg) 6%, transparent);
+  color: var(--action-focus);
 }
 
 .settings-nav-item--active i {
-  color: var(--color-yellow-400);
+  color: var(--action-focus);
 }
 
 :host-context(html[data-lorekit-glass]) .settings-nav-item--active {
-  border-color: rgb(250 204 21 / 17%);
+  border-color: color-mix(in srgb, var(--action-primary-bg) 17%, transparent);
   backdrop-filter: blur(16px) saturate(135%);
   -webkit-backdrop-filter: blur(16px) saturate(135%);
 }
 
 .settings-nav-item:focus-visible {
-  outline: 2px solid var(--color-yellow-300);
+  outline: 2px solid var(--action-focus);
   outline-offset: 2px;
 }
 
@@ -112,8 +112,8 @@
 }
 
 .settings-choice--active {
-  border-color: rgb(161 98 7 / 70%);
-  background: rgb(250 204 21 / 6%);
+  border-color: color-mix(in srgb, var(--action-focus) 48%, transparent);
+  background: color-mix(in srgb, var(--action-primary-bg) 6%, transparent);
 }
 
 .settings-effect-switch {
@@ -158,17 +158,17 @@
 }
 
 .settings-effect-switch input:checked + .settings-effect-switch-track {
-  border-color: rgb(250 204 21 / 58%);
-  background: rgb(250 204 21 / 20%);
+  border-color: color-mix(in srgb, var(--action-focus) 58%, transparent);
+  background: color-mix(in srgb, var(--action-primary-bg) 20%, transparent);
 }
 
 .settings-effect-switch input:checked + .settings-effect-switch-track::after {
   transform: translateX(1.18rem);
-  background: var(--color-yellow-300);
+  background: var(--action-focus);
 }
 
 .settings-effect-switch input:focus-visible + .settings-effect-switch-track {
-  outline: 2px solid var(--color-yellow-300);
+  outline: 2px solid var(--action-focus);
   outline-offset: 3px;
 }
 
@@ -191,7 +191,7 @@
   overflow: hidden;
   border: 1px solid var(--color-zinc-800);
   border-radius: 0.75rem;
-  background: var(--color-zinc-900);
+  background: var(--field-layout-surface);
   padding: 0.875rem;
 }
 
@@ -217,22 +217,22 @@
 }
 
 .settings-layout-choice:hover {
-  background: var(--color-zinc-800);
+  background: var(--field-layout-hover);
   color: var(--color-zinc-100);
 }
 
-.settings-layout-choice--active {
-  border-color: var(--color-zinc-700);
-  background: var(--color-zinc-800);
+.settings-layout-choice--active, .settings-layout-choice--active:hover {
+  border-color: color-mix(in srgb, var(--action-focus) 35%, transparent);
+  background: color-mix(in srgb, var(--action-primary-bg) 18%, transparent);
   color: var(--color-zinc-100);
 }
 
 .settings-layout-choice--active > i:first-child {
-  color: var(--color-yellow-400);
+  color: var(--action-focus);
 }
 
 .settings-layout-choice:focus-visible {
-  outline: 2px solid var(--color-yellow-300);
+  outline: 2px solid var(--action-focus);
   outline-offset: 2px;
 }
 

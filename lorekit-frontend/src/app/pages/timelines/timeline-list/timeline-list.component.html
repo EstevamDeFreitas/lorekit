@@ -51,7 +51,7 @@
 
       <div class="timeline-browser-cards scrollbar-dark">
         @for (timeline of filteredTimelines; track timeline.id) {
-          <article class="timeline-compact-card" [class.timeline-compact-card--selected]="selectedTimelineId === timeline.id">
+          <article class="timeline-compact-card entity-sidebar-card" [class.entity-sidebar-card--selected]="activeTimelineId === timeline.id">
             <div class="timeline-compact-card-main">
               <button
                 type="button"
@@ -60,12 +60,12 @@
                 (click)="selectTimeline(timeline.id)">
                 <i class="fa-solid fa-timeline" aria-hidden="true"></i>
               </button>
-              <button type="button" class="timeline-compact-card-copy" (click)="selectTimeline(timeline.id)">
+              <button type="button" class="timeline-compact-card-copy" [attr.aria-current]="activeTimelineId === timeline.id ? 'true' : null" (click)="selectTimeline(timeline.id)">
                 <span>{{ timeline.name }}</span>
                 <small>{{ timeline.ParentWorld?.name || timeline.timeUnitName || 'Linha do tempo' }}</small>
               </button>
             </div>
-            <div class="timeline-compact-card-actions">
+            <div class="timeline-compact-card-actions entity-sidebar-card-actions">
               <app-icon-button
                 size="sm"
                 buttonType="secondary"
@@ -122,22 +122,16 @@
       <main class="timeline-directory scrollbar-dark">
         <header class="timeline-directory-heading">
           <div class="min-w-0">
-            <p class="timeline-eyebrow">História em perspectiva</p>
             <h1>Linhas do tempo</h1>
             <p class="timeline-directory-description">Acompanhe eras, marcos importantes e eventos do seu universo.</p>
           </div>
           <div class="timeline-directory-actions">
             <span class="timeline-result-count">{{ filteredTimelines.length }} {{ filteredTimelines.length === 1 ? 'linha do tempo' : 'linhas do tempo' }}</span>
-            <button
-              type="button"
-              class="timeline-create-button"
+            <app-button nativeType="button" icon="fa-plus" label="Nova linha do tempo"
               appFormOverlay
               [title]="'Criar Linha do Tempo'"
               [fields]="getFormFields()"
-              (onSave)="createTimeline($event)">
-              <i class="fa-solid fa-plus" aria-hidden="true"></i>
-              <span>Nova linha do tempo</span>
-            </button>
+              (onSave)="createTimeline($event)"></app-button>
           </div>
         </header>
 
@@ -189,23 +183,18 @@
             <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
             <h2>Nenhuma linha do tempo encontrada</h2>
             <p>Não há linhas do tempo que correspondam à pesquisa ou ao mundo selecionado.</p>
-            <button type="button" class="timeline-empty-action" (click)="clearTimelineFilters()">Limpar filtros</button>
+            <app-button nativeType="button" buttonType="secondary" label="Limpar filtros" (click)="clearTimelineFilters()" />
           </section>
         } @else {
           <section class="timeline-empty-state">
             <span class="timeline-empty-icon"><i class="fa-solid fa-timeline" aria-hidden="true"></i></span>
             <h2>Comece a organizar a história</h2>
             <p>Crie uma linha do tempo para conectar eras, grandes marcos e eventos.</p>
-            <button
-              type="button"
-              class="timeline-create-button"
+            <app-button nativeType="button" icon="fa-plus" label="Criar linha do tempo"
               appFormOverlay
               [title]="'Criar Linha do Tempo'"
               [fields]="getFormFields()"
-              (onSave)="createTimeline($event)">
-              <i class="fa-solid fa-plus" aria-hidden="true"></i>
-              <span>Criar linha do tempo</span>
-            </button>
+              (onSave)="createTimeline($event)"></app-button>
           </section>
         }
       </main>

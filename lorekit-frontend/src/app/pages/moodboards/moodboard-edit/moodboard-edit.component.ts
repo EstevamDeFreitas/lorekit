@@ -1,3 +1,5 @@
+import { EntityAtlasBackgroundComponent } from '../../../components/entity-atlas-background/entity-atlas-background.component';
+import { getPersonalizationValue } from '../../../models/personalization.model';
 import { EntityHistoryContextDirective } from '../../../directives/entity-history-context.directive';
 import { HistoryFieldDirective } from '../../../directives/history-field.directive';
 import { HistoryAddress } from '../../../models/entity-history.model';
@@ -148,7 +150,7 @@ const DRAWING_POINT_DISTANCE = 1.5;
 
 @Component({
   selector: 'app-moodboard-edit',
-  imports: [EntityHistoryContextDirective, HistoryFieldDirective, FormsModule, ComboBoxComponent, EditorComponent],
+  imports: [EntityAtlasBackgroundComponent, EntityHistoryContextDirective, HistoryFieldDirective, FormsModule, ComboBoxComponent, EditorComponent],
   templateUrl: './moodboard-edit.component.html',
   styleUrl: './moodboard-edit.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -188,6 +190,11 @@ export class MoodboardEditComponent implements OnInit, OnDestroy {
   readonly selectedItemId = signal('');
   readonly selectedItemIds = signal<readonly string[]>([]);
   readonly editingItemId = signal('');
+  protected readonly atlasColor = computed(() => {
+    const world = this.moodboard().ParentWorld;
+    return world ? getPersonalizationValue(world, 'color') || undefined : undefined;
+  });
+
   readonly activeTool = signal<MoodboardTool>('select');
   readonly zoom = signal(0.85);
   readonly panX = signal(-450);
@@ -1334,8 +1341,9 @@ export class MoodboardEditComponent implements OnInit, OnDestroy {
   imageTitleFontSize(view: MoodboardCanvasItem): string {
     return `${Math.round(Math.max(10, Math.min(48, this.imageTitleHeight(view) * .55)))}px`;
   }
-  readableTextColor(background?: string): string {
-    const hex = (background || '').trim();
+  shapeTextColor(view: MoodboardCanvasItem): string {
+    if (view.config.stroke) return view.config.stroke;
+    const hex = (view.config.fill || '').trim();
     if (!/^#[0-9a-fA-F]{6}$/.test(hex)) {
       return '#18181b';
     }

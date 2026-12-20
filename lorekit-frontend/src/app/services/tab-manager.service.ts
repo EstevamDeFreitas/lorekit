@@ -24,10 +24,24 @@ const DEFAULT_SECTION = 'character';
 
 /** Sections that open directly as view-tabs instead of showing a list in the sidebar. */
 const VIEW_SECTIONS: Record<string, { title: string; icon: string }> = {
-  calendars: { title: 'Calendários', icon: 'fa-solid fa-calendar-days' },
   relations: { title: 'Relações', icon: 'fa-solid fa-share-nodes' },
   'content-manager': { title: 'Gerenciador de Conteúdo', icon: 'fa-solid fa-box-open' },
 };
+
+function sectionForTab(tab: WorkspaceTab | undefined): string | null {
+  if (!tab) return null;
+  if (tab.entityType === 'view') {
+    if (tab.entityId.startsWith('relations')) return 'relations';
+    return ['stories', 'calendars', 'content-manager'].includes(tab.entityId) ? tab.entityId : null;
+  }
+  const sections: Partial<Record<TabEntityType, string>> = {
+    World: 'world', Location: 'location', Document: 'document', Calendar: 'calendars',
+    Timeline: 'timeline', Moodboard: 'moodboard', Specie: 'specie', Character: 'character',
+    Culture: 'culture', Organization: 'organization', Object: 'object',
+    CharacterSheet: 'character-sheet', Vocations: 'vocations',
+  };
+  return sections[tab.entityType] ?? null;
+}
 
 function newPaneId() {
   return 'pane-' + crypto.randomUUID();
@@ -58,6 +72,7 @@ export class TabManagerService {
   private readonly history = inject(EntityHistoryService);
   private readonly _layout$ = new BehaviorSubject<WorkspaceLayout>(emptyLayout());
   private transitionQueue: Promise<void> = Promise.resolve();
+  private sidebarSelectionVersion = 0;
   readonly transitionError = signal(false);
   readonly layout$ = this._layout$.asObservable();
 
@@ -92,18 +107,21 @@ export class TabManagerService {
 
   /** Opens a sidebar section. If the section is a direct-view (relations, etc.) opens a tab instead. */
   setActiveSidebarSection(section: string): void {
+    const selectionVersion = ++this.sidebarSelectionVersion;
     if (section === 'stories') {
       this.openStoriesTab(true);
       return;
     }
     const viewMeta = VIEW_SECTIONS[section];
     if (viewMeta) {
-      if (section === RELATIONS_VIEW_SECTION_ID) {
-        this.openRelationsTab();
-        return;
-      }
-
-      this.openTab('view', section, viewMeta.title, viewMeta.icon);
+      const previousSection = this.snapshot.activeSidebarSection;
+      void this.openTab('view', section, viewMeta.title, viewMeta.icon).then(opened => {
+        if (!opened || selectionVersion !== this.sidebarSelectionVersion || this.snapshot.activeSidebarSection !== previousSection) return;
+        const pane = this.snapshot.panes.find(item => item.id === this.snapshot.focusedPaneId);
+        if (pane?.tabs.find(tab => tab.id === pane.activeTabId)?.entityId === section) {
+          this.update(l => ({ ...l, activeSidebarSection: section }));
+        }
+      });
       return;
     }
     this.update(l => ({ ...l, activeSidebarSection: section, sidebarVisible: true }));
@@ -376,9 +394,11 @@ export class TabManagerService {
   }
 
   setActiveTab(paneId: string, tabId: string): Promise<boolean> {
+    this.sidebarSelectionVersion++;
     return this.update(l => ({
       ...l,
       focusedPaneId: paneId,
+      activeSidebarSection: sectionForTab(l.panes.find(p => p.id === paneId)?.tabs.find(tab => tab.id === tabId)) ?? l.activeSidebarSection,
       panes: l.panes.map(p =>
         p.id === paneId ? { ...p, activeTabId: tabId } : p
       ),
@@ -575,13 +595,16 @@ export class TabManagerService {
       // Resolve components for all tabs
       const resolvedPanes = await Promise.all(
         saved.panes.map(async p => {
+          const retainedTabs = p.tabs.filter(tab => tab.entityType !== 'view' || tab.entityId !== 'calendars');
+          if (retainedTabs.length !== p.tabs.length) this.deferredSave = true;
           const tabs = await Promise.all(
-            p.tabs.map(async t => {
+            retainedTabs.map(async t => {
               const component = await this.registry.getComponent(t.entityType, t.entityId).catch(() => null);
               return { ...t, resolvedComponent: component ?? undefined } as WorkspaceTab;
             })
           );
-          return { ...p, tabs } as WorkspacePane;
+          const activeTabId = tabs.some(tab => tab.id === p.activeTabId) ? p.activeTabId : tabs[0]?.id ?? null;
+          return { ...p, tabs, activeTabId } as WorkspacePane;
         })
       );
 

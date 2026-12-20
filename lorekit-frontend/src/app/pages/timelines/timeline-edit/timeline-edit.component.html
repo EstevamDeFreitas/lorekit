@@ -1,12 +1,12 @@
-    <div [historyEntity]="{ table: 'Timeline', id: timeline.id || '' }" [historyModel]="timeline" class="timeline-page" (keydown.escape)="closeQuickAdd()">
-      <header class="timeline-toolbar">
+    <div [historyEntity]="{ table: 'Timeline', id: timeline.id || '' }" [historyModel]="timeline" class="timeline-page entity-edit-shell atlas-entity-shell scrollbar-dark" (keydown.escape)="closeQuickAdd()">
+      <app-entity-atlas-background [seed]="'Timeline:' + (timeline.id || timeline.name)" [color]="timelineAtlasColor" />
+      <header class="timeline-toolbar entity-properties-panel">
         <div class="timeline-heading">
           @if (isRouteComponent()) {
             <app-icon-button buttonType="secondaryActive" icon="fa-solid fa-angle-left" size="2xl" title="Voltar" route="/app/timeline"></app-icon-button>
           }
           <span class="timeline-heading-icon"><i class="fa-solid fa-timeline" aria-hidden="true"></i></span>
           <div class="timeline-heading-content">
-            <p class="timeline-name-eyebrow">Linha do tempo</p>
             <label class="timeline-name-field">
               <span class="sr-only">Nome da linha do tempo</span>
               <input [historyField]="{ column: 'name', label: 'Nome' }" [(ngModel)]="timeline.name" (blur)="saveTimeline()" aria-label="Nome da linha do tempo">
@@ -23,19 +23,15 @@
           </div>
         </div>
         <div class="timeline-actions" aria-label="Ações da linha do tempo">
-          <button type="button" class="timeline-action-button" (click)="showCalendarConfig = !showCalendarConfig"><i class="fa-solid fa-calendar-days" aria-hidden="true"></i><span>{{ timeline.calendarId ? 'Calendário vinculado' : 'Configurar calendário' }}</span></button>
-          <button type="button" class="timeline-action-button" (click)="openAgeDialog(defaultDate())" [title]="timeline.calendarId ? 'Criar um período narrativo' : 'Criar uma nova era'">
-            <i class="fa-solid fa-layer-group" aria-hidden="true"></i>
-            <span>{{ timeline.calendarId ? 'Período' : 'Era' }}</span>
-          </button>
-          <button type="button" class="timeline-action-button" (click)="openGreatMarkDialog(defaultDate())" title="Criar um novo marco">
-            <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
-            <span>Marco</span>
-          </button>
-          <button type="button" class="timeline-action-button timeline-action-button--primary" (click)="openEventDialog(defaultDate())" title="Criar um novo evento">
-            <i class="fa-solid fa-plus" aria-hidden="true"></i>
-            <span>Evento</span>
-          </button>
+          <app-button nativeType="button" size="xs" buttonType="secondary" icon="fa-calendar-days"
+            [label]="timeline.calendarId ? 'Calendário vinculado' : 'Configurar calendário'"
+            (click)="showCalendarConfig = !showCalendarConfig" />
+          <app-button nativeType="button" size="xs" buttonType="secondary" icon="fa-layer-group"
+            [label]="timeline.calendarId ? 'Período' : 'Era'" (click)="openAgeDialog(defaultDate())" />
+          <app-button nativeType="button" size="xs" buttonType="secondary" icon="fa-location-dot"
+            label="Marco" (click)="openGreatMarkDialog(defaultDate())" />
+          <app-button nativeType="button" size="xs" icon="fa-plus"
+            label="Evento" (click)="openEventDialog(defaultDate())" />
           @if (!timeline.calendarId) {
           <div class="timeline-zoom-controls" aria-label="Controles de zoom">
             <button type="button" title="Reduzir zoom" aria-label="Reduzir zoom" (click)="zoomOut()">−</button>
@@ -58,7 +54,7 @@
         <i class="fa-solid" [class.fa-cloud-arrow-up]="saveState === 'saving'" [class.fa-circle-check]="saveState === 'saved'" [class.fa-triangle-exclamation]="saveState === 'error'" aria-hidden="true"></i>
         <span>{{ saveState === 'saving' ? 'Salvando alterações…' : saveState === 'error' ? 'Não foi possível salvar' : 'Alterações salvas' }}</span>
       </div>
-      <details class="timeline-summary">
+      <details class="timeline-summary entity-properties-panel">
         <summary>Resumo da linha do tempo</summary>
         <app-editor [historyField]="{ column: 'description', label: 'Descrição' }" [entityId]="timeline.id" docTitle="Descrição" entityTable="Timeline" [entityName]="timeline.name" [document]="timeline.description || ''" (saveDocument)="timelineDescriptionChange($event)"></app-editor>
       </details>
@@ -200,10 +196,9 @@
         </section>
         }
         @if (showTimelineIndex) {
-          <aside class="timeline-index" aria-label="Índice narrativo da linha do tempo">
+          <aside class="timeline-index entity-properties-panel" aria-label="Índice narrativo da linha do tempo">
             <header class="timeline-index-heading">
               <div>
-                <p class="timeline-index-kicker">Índice narrativo</p>
                 <h2>História em sequência</h2>
                 <p>{{ filteredTimelineIndexItems.length }} de {{ timelineIndexItems.length }} itens visíveis</p>
               </div>

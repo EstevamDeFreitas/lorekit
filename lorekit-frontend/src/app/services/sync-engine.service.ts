@@ -4,6 +4,7 @@ import { DbProvider } from '../database/db-provider.service';
 import { BrowserDatabaseStorageService } from '../database/browser-database-storage.service';
 import { ElectronSafeAPI } from '../database/database.helper';
 import { isElectronRuntime } from '../utils/runtime-platform';
+import { quarantine, readUpsert, repairOutbox, validateUpsert } from './sync-outbox-integrity';
 import { flushPendingComponentSaves } from '../utils/pending-save-event';
 import {
   getSyncEntity,
@@ -34,6 +35,7 @@ export interface LocalSyncConflict {
   remotePayload: Record<string, unknown> | null;
   remoteVersion: string;
   detectedAt: string;
+  missingLocalData?: boolean;
 }
 
 
@@ -77,6 +79,7 @@ export class SyncEngineService {
 
   readonly syncing = signal(false);
   readonly lastSyncAt = signal<string | null>(null);
+  readonly quarantineSummary = signal<{ reason: string; count: number }[]>([]);
   readonly conflictCount = signal(0);
 
   async start(vaultId: string, options: SyncStartOptions = {}): Promise<void> {
@@ -142,6 +145,7 @@ export class SyncEngineService {
     this.intervalId = null;
     this.retryTimerId = null;
     this.debounceTimerId = null;
+    this.quarantineSummary.set([]);
     this.recentlyPushedChangeIds.clear();
   }
 
@@ -176,33 +180,40 @@ export class SyncEngineService {
       remotePayload: parseJson(row['remotePayload']),
       remoteVersion: String(row['remoteVersion']),
       detectedAt: String(row['detectedAt']),
+      missingLocalData: row['localPayload'] === null && this.hasQuarantine(String(row['entityType']), String(row['entityId'])),
     }));
   }
 
 
   async keepMine(conflict: LocalSyncConflict): Promise<void> {
-    const operation = conflict.localPayload === null ? 'delete' : 'upsert';
-    const clock = this.touchLocalClock(conflict.entityType, conflict.entityId, operation);
-    const definition = getSyncEntity(conflict.entityType);
-    this.db().run(
-      `INSERT INTO "_SyncOutbox" (
-        "operationId", "entityType", "entityId", "operation", "baseVersion",
-        "schemaVersion", "payload", "createdAt", "modifiedAt", "changeId"
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        crypto.randomUUID(),
-        conflict.entityType,
-        conflict.entityId,
-        operation,
-        conflict.remoteVersion,
-        definition.schemaVersion,
-        conflict.localPayload === null ? null : JSON.stringify(conflict.localPayload),
-        new Date().toISOString(),
-        clock.modifiedAt,
-        clock.changeId,
-      ],
-    );
-    this.deleteConflict(conflict);
+    const pending = this.hasQuarantine(conflict.entityType, conflict.entityId);
+    const local = pending ? this.localContent(conflict) : conflict.localPayload;
+    if (pending && !local) return;
+    await this.dbProvider.runInTransaction(async () => {
+      if (pending) this.clearLocalPending(conflict.entityType, conflict.entityId);
+      const operation = local === null ? 'delete' : 'upsert';
+      const clock = this.touchLocalClock(conflict.entityType, conflict.entityId, operation);
+      const definition = getSyncEntity(conflict.entityType);
+      this.db().run(
+        `INSERT INTO "_SyncOutbox" (
+          "operationId", "entityType", "entityId", "operation", "baseVersion",
+          "schemaVersion", "payload", "createdAt", "modifiedAt", "changeId"
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          crypto.randomUUID(),
+          conflict.entityType,
+          conflict.entityId,
+          operation,
+          conflict.remoteVersion,
+          definition.schemaVersion,
+          local === null ? null : JSON.stringify(local),
+          new Date().toISOString(),
+          clock.modifiedAt,
+          clock.changeId,
+        ],
+      );
+      this.deleteConflict(conflict);
+    });
     this.dbProvider.requestPersist();
     await this.syncNow();
   }
@@ -254,6 +265,12 @@ export class SyncEngineService {
     this.pruneResolutionHistory();
     this.syncing.set(true);
 
+    // Pull also reads queued payloads when comparing concurrent changes.
+    if (repairOutbox(this.db(), this.localPayload.bind(this))) {
+      this.updateCounts();
+      this.dbProvider.requestPersist();
+      await this.dbProvider.flushPendingWrites();
+    }
     await this.ensureClockCalibrated(vaultId, deadline, deadline !== undefined);
     await this.ensureSnapshot(vaultId, deadline);
     await this.pullAll(vaultId, deadline);
@@ -429,7 +446,7 @@ export class SyncEngineService {
   private prepareOutbox(): void {
     const db = this.db();
     const dirtyRows = rows(db.exec(`
-      SELECT dirty."entityType", dirty."entityId", dirty."operation",
+      SELECT dirty.*,
              clock."modifiedAt", clock."changeId"
       FROM "_SyncDirty" dirty
       JOIN "_SyncRecordClock" clock
@@ -439,6 +456,10 @@ export class SyncEngineService {
         SELECT 1 FROM "_SyncOutbox" outbox
         WHERE outbox."entityType" = dirty."entityType"
           AND outbox."entityId" = dirty."entityId"
+      )
+      AND NOT EXISTS (
+        SELECT 1 FROM "_SyncConflicts" conflict
+        WHERE conflict.entityType = dirty.entityType AND conflict.entityId = dirty.entityId
       )
       ORDER BY CAST(clock."modifiedAt" AS INTEGER)
     `));
@@ -452,6 +473,14 @@ export class SyncEngineService {
         const operation = dirty['operation'] as SyncOperation;
         const definition = getSyncEntity(entityType);
         const payload = operation === 'delete' ? null : this.localPayload(definition, entityId);
+        if (operation === 'upsert') {
+          const result = validateUpsert(entityType, entityId, payload);
+          if ('reason' in result) {
+            quarantine(db, dirty, result.reason);
+            db.run('DELETE FROM "_SyncDirty" WHERE entityType = ? AND entityId = ?', [entityType, entityId]);
+            continue;
+          }
+        }
         const baseVersion = scalar(db.exec(
           `SELECT "version" FROM "_SyncVersions" WHERE "entityType" = ? AND "entityId" = ?`,
           [entityType, entityId],
@@ -484,36 +513,54 @@ export class SyncEngineService {
       db.exec('ROLLBACK');
       throw error;
     }
+    this.dbProvider.requestPersist();
+    this.updateCounts();
   }
 
   private async pushAll(vaultId: string, deadline?: number): Promise<void> {
+    await this.dbProvider.flushPendingWrites();
     const hasNpcOperations = rows(this.db().exec(`SELECT 1 FROM "_SyncOutbox" WHERE "entityType" = 'IRPWNpc' LIMIT 1`)).length > 0;
     const npcSupported = hasNpcOperations
       ? (await this.api.capabilities(this.remaining(deadline))).entityTypes.includes('IRPWNpc')
       : false;
     while (true) {
       const batch = rows(this.db().exec(`
-        SELECT * FROM "_SyncOutbox" WHERE "entityType" != 'IRPWNpc' OR ? = 1
+        SELECT * FROM "_SyncOutbox" o WHERE ("entityType" != 'IRPWNpc' OR ? = 1)
+        AND NOT EXISTS (SELECT 1 FROM "_SyncConflicts" c
+          WHERE c.entityType = o.entityType AND c.entityId = o.entityId)
         ORDER BY CAST("modifiedAt" AS INTEGER) LIMIT 100
       `, [npcSupported ? 1 : 0]));
       if (!batch.length) return;
-      const operations: SyncPushOperation[] = batch.map(row => ({
-        operationId: String(row['operationId']),
-        entityType: String(row['entityType']),
-        entityId: String(row['entityId']),
-        operation: row['operation'] as SyncOperation,
-        baseVersion: row['baseVersion'] === null ? null : String(row['baseVersion']),
-        schemaVersion: Number(row['schemaVersion']),
-        modifiedAt: String(row['modifiedAt']),
-        changeId: String(row['changeId']),
-        ...(row['payload'] === null ? {} : { payload: parseJson(row['payload']) ?? {} }),
-      }));
+      const operations: SyncPushOperation[] = [];
+      for (const row of batch) {
+        const result = row['operation'] === 'upsert' ? readUpsert(row) : null;
+        if (result && 'reason' in result) break;
+        operations.push({
+          operationId: String(row['operationId']),
+          entityType: String(row['entityType']),
+          entityId: String(row['entityId']),
+          operation: row['operation'] as SyncOperation,
+          baseVersion: row['baseVersion'] === null ? null : String(row['baseVersion']),
+          schemaVersion: Number(row['schemaVersion']),
+          modifiedAt: String(row['modifiedAt']),
+          changeId: String(row['changeId']),
+          ...(result ? { payload: result.payload } : {}),
+        });
+      }
+      if (operations.length !== batch.length) {
+        repairOutbox(this.db(), this.localPayload.bind(this));
+        this.dbProvider.requestPersist();
+        await this.dbProvider.flushPendingWrites();
+        continue;
+      }
       this.rememberLocalChanges(operations);
       this.db().run(
         `UPDATE "_SyncOutbox" SET "attempts" = "attempts" + 1, "lastError" = NULL
          WHERE "operationId" IN (${batch.map(() => '?').join(', ')})`,
         batch.map(row => String(row['operationId'])),
       );
+      this.dbProvider.requestPersist();
+      await this.dbProvider.flushPendingWrites();
       try {
         const startedAt = Date.now();
         const response = await this.api.push(vaultId, operations, this.remaining(deadline));
@@ -563,9 +610,13 @@ export class SyncEngineService {
         this.db().run(`DELETE FROM "_SyncOutbox" WHERE "operationId" = ?`, [result.operationId]);
         await this.applyRemoteBatch([remote]);
       } else {
+        // A later explicit edit accepted by the server supersedes an isolated change.
+        const currentClock = this.clockFor(result.entityType, result.entityId);
+        if (currentClock?.changeId === outbox['changeId']) {
+          this.resolveQuarantine(result.entityType, result.entityId);
+        }
         this.setKnownVersion(result.entityType, result.entityId, result.version);
         if (result.modifiedAt && result.changeId) {
-          const currentClock = this.clockFor(result.entityType, result.entityId);
           if (currentClock?.changeId === String(outbox['changeId'])) {
             this.setRecordClock(
               result.entityType,
@@ -587,6 +638,14 @@ export class SyncEngineService {
     result: SyncPushResult,
     outbox: Record<string, SqlValue>,
   ): void {
+    this.saveConflict(result, outbox['payload']);
+    this.db().run(`DELETE FROM "_SyncOutbox" WHERE "operationId" = ?`, [result.operationId]);
+  }
+
+  private saveConflict(
+    result: Pick<SyncPushResult, 'entityType' | 'entityId' | 'remoteOperation' | 'remotePayload' | 'version'>,
+    localPayload: SqlValue,
+  ): void {
     this.db().run(
       `INSERT INTO "_SyncConflicts" (
         "entityType", "entityId", "operation", "localPayload", "remotePayload",
@@ -602,13 +661,12 @@ export class SyncEngineService {
         result.entityType,
         result.entityId,
         result.remoteOperation ?? 'upsert',
-        outbox['payload'],
+        localPayload,
         result.remotePayload === undefined ? null : JSON.stringify(result.remotePayload),
         result.version,
         new Date().toISOString(),
       ],
     );
-    this.db().run(`DELETE FROM "_SyncOutbox" WHERE "operationId" = ?`, [result.operationId]);
   }
 
   private async pullAll(vaultId: string, deadline?: number): Promise<void> {
@@ -661,8 +719,33 @@ export class SyncEngineService {
     if (externalContentChanged) this.componentRefresh.refreshFromRemote();
   }
 
+  private hasQuarantine(type: string, id: string): boolean {
+    return this.db().exec(
+      'SELECT 1 FROM "_SyncQuarantine" WHERE entityType = ? AND entityId = ? AND resolvedAt IS NULL LIMIT 1',
+      [type, id],
+    ).length > 0;
+  }
+
   private async reconcileRemoteChange(change: RemoteSyncChange): Promise<boolean> {
-    if (syncPayloadsEqual(this.localContent(change), this.remoteContent(change))) {
+    const { entityType, entityId } = change;
+    const localPayload = this.localContent(change);
+    if (localPayload === null) {
+      const dirty = rows(this.db().exec(`
+        SELECT d.*, c.changeId, c.modifiedAt FROM "_SyncDirty" d
+        JOIN "_SyncRecordClock" c USING (entityType, entityId)
+        WHERE d.entityType = ? AND d.entityId = ? AND d.operation = 'upsert'
+      `, [entityType, entityId]))[0];
+      if (dirty) {
+        quarantine(this.db(), dirty, 'dados ausentes');
+        this.db().run('DELETE FROM "_SyncDirty" WHERE entityType = ? AND entityId = ?', [entityType, entityId]);
+      }
+    }
+    if (this.hasQuarantine(entityType, entityId)) {
+      this.saveConflict({ ...change, remoteOperation: change.operation, remotePayload: change.payload },
+        localPayload === null ? null : JSON.stringify(localPayload));
+      return false;
+    }
+    if (syncPayloadsEqual(localPayload, this.remoteContent(change))) {
       this.clearLocalPending(change.entityType, change.entityId);
       this.setKnownVersion(change.entityType, change.entityId, change.version);
       this.setRecordClock(
@@ -1202,7 +1285,15 @@ export class SyncEngineService {
     );
   }
 
+  private resolveQuarantine(entityType: string, entityId: string): void {
+    this.db().run(
+      'UPDATE "_SyncQuarantine" SET resolvedAt = ? WHERE entityType = ? AND entityId = ? AND resolvedAt IS NULL',
+      [new Date().toISOString(), entityType, entityId],
+    );
+  }
+
   private deleteConflict(conflict: Pick<LocalSyncConflict, 'entityType' | 'entityId'>): void {
+    this.resolveQuarantine(conflict.entityType, conflict.entityId);
     this.db().run(
       `DELETE FROM "_SyncConflicts" WHERE "entityType" = ? AND "entityId" = ?`,
       [conflict.entityType, conflict.entityId],
@@ -1211,6 +1302,9 @@ export class SyncEngineService {
   }
 
   private updateCounts(): void {
+    this.quarantineSummary.set(rows(this.db().exec(
+      'SELECT reason, COUNT(*) AS total FROM "_SyncQuarantine" WHERE resolvedAt IS NULL GROUP BY reason',
+    )).map(row => ({ reason: String(row['reason']), count: Number(row['total']) })));
     this.conflictCount.set(Number(scalar(this.db().exec(
       `SELECT COUNT(*) FROM "_SyncConflicts"`,
     )) ?? 0));

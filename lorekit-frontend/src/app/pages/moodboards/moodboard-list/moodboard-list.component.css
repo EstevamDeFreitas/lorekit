@@ -65,10 +65,10 @@
   flex: 0 0 auto;
   align-items: center;
   justify-content: center;
-  border: 1px solid rgb(250 204 21 / .2);
+  border: 1px solid color-mix(in srgb, var(--color-rose-500) 20%, transparent);
   border-radius: .7rem;
-  background: rgb(250 204 21 / .1);
-  color: var(--color-yellow-300);
+  background: color-mix(in srgb, var(--color-rose-500) 10%, transparent);
+  color: var(--action-focus);
 }
 
 .moodboard-browser-icon {
@@ -118,7 +118,7 @@
 }
 
 .moodboard-search:focus-within {
-  border-color: var(--color-yellow-400);
+  border-color: var(--color-rose-400);
 }
 
 .moodboard-search input {
@@ -158,8 +158,8 @@
   border-color: var(--color-zinc-600);
 }
 
-.moodboard-compact-card--selected {
-  border-color: var(--color-yellow-500);
+.entity-sidebar-card--selected {
+  border-color: var(--color-rose-500);
 }
 
 .moodboard-compact-card-main {
@@ -177,12 +177,12 @@
   flex: 0 0 auto;
   align-items: center;
   justify-content: center;
-  border: 1px solid rgb(250 204 21 / .2);
+  border: 1px solid color-mix(in srgb, var(--color-rose-500) 20%, transparent);
   border-radius: .6rem;
   background:
-    linear-gradient(145deg, rgb(250 204 21 / .2), transparent 72%),
+    linear-gradient(145deg, color-mix(in srgb, var(--color-rose-500) 20%, transparent), transparent 72%),
     var(--color-zinc-800);
-  color: var(--color-yellow-300);
+  color: var(--action-focus);
   font-size: .9rem;
 }
 
@@ -239,7 +239,7 @@
 }
 
 .moodboard-browser-empty > i {
-  color: var(--color-yellow-300);
+  color: var(--action-focus);
   font-size: .9rem;
 }
 
@@ -249,7 +249,7 @@
 }
 
 .moodboard-browser-empty button {
-  color: var(--color-yellow-300);
+  color: var(--action-focus);
   font-size: .66rem;
   font-weight: 650;
 }
@@ -257,7 +257,7 @@
 .moodboard-compact-card-icon:focus-visible,
 .moodboard-compact-card-copy:focus-visible,
 .moodboard-browser-empty button:focus-visible {
-  outline: 2px solid var(--color-yellow-300);
+  outline: 2px solid var(--action-focus);
   outline-offset: 2px;
 }
 
@@ -289,13 +289,6 @@
 }
 
 .moodboard-sidebar-toggle:focus-visible,
-.moodboard-create-button:focus-visible,
-.moodboard-empty-action:focus-visible,
-.moodboard-card-open:focus-visible {
-  outline: 2px solid var(--color-yellow-300);
-  outline-offset: 2px;
-}
-
 .moodboard-directory {
   min-width: 0;
   min-height: 0;
@@ -303,7 +296,7 @@
   overflow: auto;
   border: 1px solid var(--color-zinc-800);
   border-radius: .85rem;
-  background: radial-gradient(circle at 90% 0%, rgb(250 204 21 / .055), transparent 34%), var(--color-zinc-950);
+  background: radial-gradient(circle at 90% 0%, color-mix(in srgb, var(--color-rose-500) 5.5%, transparent), transparent 34%), var(--color-zinc-950);
   padding: 1.2rem;
 }
 
@@ -315,14 +308,6 @@
   border-bottom: 1px solid var(--color-zinc-800);
   margin-bottom: 1rem;
   padding-bottom: 1rem;
-}
-
-.moodboard-eyebrow {
-  color: var(--color-yellow-300);
-  font-size: .63rem;
-  font-weight: 750;
-  letter-spacing: .1em;
-  text-transform: uppercase;
 }
 
 .moodboard-directory-heading h1 {
@@ -354,29 +339,6 @@
   white-space: nowrap;
 }
 
-.moodboard-create-button,
-.moodboard-empty-action {
-  display: inline-flex;
-  min-height: 2.35rem;
-  align-items: center;
-  justify-content: center;
-  gap: .5rem;
-  border: 1px solid rgb(250 204 21 / .55);
-  border-radius: .6rem;
-  background: var(--color-yellow-400);
-  padding: .4rem .75rem;
-  color: var(--color-zinc-950);
-  font-size: .72rem;
-  font-weight: 700;
-  transition: background-color .15s ease, border-color .15s ease;
-}
-
-.moodboard-create-button:hover,
-.moodboard-empty-action:hover {
-  border-color: var(--color-yellow-300);
-  background: var(--color-yellow-300);
-}
-
 .moodboard-card-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
@@ -399,7 +361,7 @@
 }
 
 .moodboard-card--selected {
-  box-shadow: inset 0 0 0 1px rgb(250 204 21 / .24);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-rose-500) 24%, transparent);
 }
 
 .moodboard-card:hover {
@@ -424,7 +386,7 @@
   justify-content: space-between;
   overflow: hidden;
   background:
-    linear-gradient(135deg, rgb(250 204 21 / .13), transparent 55%),
+    linear-gradient(135deg, color-mix(in srgb, var(--color-rose-500) 13%, transparent), transparent 55%),
     radial-gradient(circle at 80% 18%, rgb(244 114 182 / .13), transparent 35%),
     repeating-linear-gradient(0deg, transparent 0 23px, rgb(255 255 255 / .035) 24px),
     repeating-linear-gradient(90deg, transparent 0 23px, rgb(255 255 255 / .035) 24px),
@@ -438,7 +400,7 @@
   bottom: -2.9rem;
   width: 8rem;
   height: 8rem;
-  border: 1px solid rgb(250 204 21 / .18);
+  border: 1px solid color-mix(in srgb, var(--color-rose-500) 18%, transparent);
   border-radius: 1.5rem;
   content: '';
   transform: rotate(26deg);
@@ -450,17 +412,6 @@
   width: 2.2rem;
   height: 2.2rem;
   font-size: .9rem;
-}
-
-.moodboard-card-type {
-  position: relative;
-  z-index: 1;
-  border: 1px solid rgb(161 161 170 / .24);
-  border-radius: 999px;
-  background: rgb(9 9 11 / .72);
-  padding: .25rem .5rem;
-  color: var(--color-zinc-300);
-  font-size: .61rem;
 }
 
 .moodboard-card-body {
@@ -490,7 +441,7 @@
   display: flex;
   min-height: 2.55rem;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: .5rem;
   border-top: 1px solid var(--color-zinc-800);
   padding: .25rem .65rem;

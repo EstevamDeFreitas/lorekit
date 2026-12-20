@@ -20,6 +20,22 @@ describe('TabManagerService persistence', () => {
     };
   }
 
+  it('opens the calendar sidebar without creating a listing tab and highlights it when an editor is selected', async () => {
+    const { service } = createService();
+    service.setActiveSidebarSection('calendars');
+    expect(service.snapshot.activeSidebarSection).toBe('calendars');
+    expect(service.snapshot.sidebarVisible).toBeTrue();
+    expect(service.snapshot.panes[0].tabs).toHaveSize(0);
+    await service.openTab('Calendar', 'calendar-1', 'Calendário', 'fa-calendar-days');
+    const pane = service.snapshot.panes[0];
+    const calendar = pane.tabs.find(tab => tab.entityId === 'calendar-1')!;
+
+    service.setActiveSidebarSection('world');
+    expect(service.snapshot.activeSidebarSection).toBe('world');
+    await service.setActiveTab(pane.id, calendar.id);
+    expect(service.snapshot.activeSidebarSection).toBe('calendars');
+  });
+
   it('does not persist resize previews and persists the committed ratios once', () => {
     const { service, globalParameter } = createService();
 

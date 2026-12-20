@@ -1,3 +1,5 @@
+import { ButtonComponent } from '../button/button.component';
+import { IconButtonComponent } from '../icon-button/icon-button.component';
 import { ChangeDetectionStrategy, Component, inject, input, OnChanges, output, SimpleChanges } from '@angular/core';
 import { CdkOverlayOrigin, ConnectedPosition, Overlay, OverlayModule } from '@angular/cdk/overlay';
 import { A11yModule } from '@angular/cdk/a11y';
@@ -8,7 +10,7 @@ type ListRow = Record<string, string | number | boolean>;
 
 @Component({
   selector: 'app-dynamic-list-field',
-  imports: [FormsModule, OverlayModule, A11yModule],
+  imports: [ButtonComponent, IconButtonComponent, FormsModule, OverlayModule, A11yModule],
   templateUrl: './dynamic-list-field.component.html',
   styleUrl: './dynamic-list-field.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

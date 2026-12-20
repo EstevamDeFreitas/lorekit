@@ -53,8 +53,10 @@
     @if (selected(); as npc) {
       <header class="editor-heading">
         <div>
-          <h2>{{ npc.id ? npc.name : "Novo PNJ" }}</h2>
-          <p>Preencha apenas o que a cena precisa. O NA é opcional.</p>
+          <h2>{{ form.controls.name.value || "Novo PNJ" }}</h2>
+          <p>@if (preview(); as stats) {
+              NA {{ form.controls.threatLevel.value }} · {{ stats.dice }}d10+{{ stats.modifier }} · Dano máximo {{ damageLabels[stats.damage].toLowerCase() }}
+            } @else { PNJ narrativo }</p>
         </div>
         <div class="actions">
           @if (form.dirty) {
@@ -63,44 +65,50 @@
           <app-button nativeType="button" size="xs" label="Salvar PNJ" icon="fa-check" (click)="save()" />
         </div>
       </header>
-      <nav class="editor-tabs" aria-label="Seções do editor">
-        <app-nav-button label="Base" icon="fa-solid fa-sliders" size="sm" [active]="editorSection() === 'base'" (click)="editorSection.set('base')" />
-        <app-nav-button label="Tags" icon="fa-solid fa-tags" size="sm" [active]="editorSection() === 'tags'" (click)="editorSection.set('tags')" />
-        <app-nav-button label="Ações" icon="fa-solid fa-bolt" size="sm" [active]="editorSection() === 'actions'" (click)="editorSection.set('actions')" />
+      <nav class="editor-tabs atlas-entity-tabs scrollbar-dark" aria-label="Seções do editor">
+        <app-nav-button accentColor="var(--action-focus)" label="Ficha" icon="fa-solid fa-sliders" size="sm" [active]="editorSection() === 'base'" (click)="editorSection.set('base')" />
+        <app-nav-button accentColor="var(--action-focus)" [label]="'Tags (' + form.controls.tags.length + ')'"  icon="fa-solid fa-tags" size="sm" [active]="editorSection() === 'tags'" (click)="editorSection.set('tags')" />
+        <app-nav-button accentColor="var(--action-focus)" [label]="'Ações (' + (form.controls.actions.length + form.controls.signatures.length) + ')'" icon="fa-solid fa-bolt" size="sm" [active]="editorSection() === 'actions'" (click)="editorSection.set('actions')" />
       </nav>
+      @if (ruleErrors().length) {
+        <ul class="error-list">
+          @for (message of ruleErrors(); track $index) {
+            <li>{{ message }}</li>
+          }
+        </ul>
+      }
       <form [formGroup]="form" (ngSubmit)="save()">
         <div [hidden]="editorSection() !== 'base'">
         <div class="identity-grid">
-          <div>
-            <app-input label="Nome" [required]="true" [maxLength]="120" [value]="form.controls.name.value" (valueChange)="updateControl(form.controls.name, $event)" />
-            <app-text-area label="Descrição / Conceito" height="h-24" placeholder="Identidade, papel narrativo e comportamento" [value]="form.controls.concept.value" (valueChange)="updateControl(form.controls.concept, $event)" />
-          </div>
           <div class="portrait-block">
             @if (portrait(); as image) {
-              <img
-                [src]="image | assetUrl"
-                [alt]="'Retrato de ' + npc.name"
-                width="88"
-                height="88"
-              />
+              <img [src]="image | assetUrl" [alt]="'Retrato de ' + npc.name" width="160" height="160" />
+            } @else {
+              <div class="portrait-placeholder" aria-hidden="true"><i class="fa-solid fa-masks-theater"></i></div>
             }
-            <app-button nativeType="button" size="xs" buttonType="secondary" label="Retrato" (click)="uploadPortrait()" [disabled]="!npc.id || form.dirty" />
-            <small>{{
-              !npc.id
-                ? "Salve antes de adicionar um retrato."
-                : "Salve as alterações antes de trocar o retrato."
-            }}</small
-            >
-            <app-hex-color-picker label="Cor do nome" [value]="form.controls.color.value" (valueChange)="updateControl(form.controls.color, $event ?? '#a1a1aa')" />
+            <app-button nativeType="button" size="xs" buttonType="secondary" icon="fa-image" [label]="portrait() ? 'Trocar retrato' : 'Adicionar retrato'" (click)="uploadPortrait()" [disabled]="!npc.id || form.dirty" />
+            @if (!npc.id || form.dirty) {
+              <small>Salve o PNJ para editar o retrato.</small>
+            }
+          </div>
+          <div class="identity-fields">
+            <app-input label="Nome" [required]="true" [maxLength]="120" [value]="form.controls.name.value" (valueChange)="updateControl(form.controls.name, $event)" />
+            <details class="appearance">
+              <summary><span [style.background-color]="form.controls.color.value"></span>Cor do nome</summary>
+              <app-hex-color-picker label="Cor do nome" [value]="form.controls.color.value" (valueChange)="updateControl(form.controls.color, $event ?? '#a1a1aa')" />
+            </details>
+            <app-text-area label="Conceito" height="h-24" placeholder="Identidade, papel narrativo e comportamento" [value]="form.controls.concept.value" (valueChange)="updateControl(form.controls.concept, $event)" />
           </div>
         </div>
         <section class="form-section">
-          <h3>Ameaça e resistência</h3>
+          <h3>Ameaça e recursos</h3>
           <div class="fields-grid">
-            <app-combo-box label="Nível de Ameaça" [items]="threatOptions" compareProp="value" displayProp="label" placeholder="Sem NA · apenas narrativa" [comboValue]="form.controls.threatLevel.value" (comboValueChange)="updateControl(form.controls.threatLevel, $event)" />
-            <app-input label="Proteção explícita" placeholder="Ex.: carapaça, armadura" [value]="form.controls.protection.value" (valueChange)="updateControl(form.controls.protection, $event); clearProtectionAdjustment()" />
-            <app-input label="Ajuste de CV" type="number" [min]="-5" [max]="5" [step]="1" [value]="form.controls.lifeAdjustment.value" (valueChange)="updateControl(form.controls.lifeAdjustment, $event)" />
-            <app-input label="Ajuste de CR" type="number" [min]="-5" [max]="5" [step]="1" [value]="form.controls.resistanceAdjustment.value" (valueChange)="updateControl(form.controls.resistanceAdjustment, $event)" />
+            <app-combo-box label="Nível de Ameaça" [items]="threatOptions" compareProp="value" displayProp="label" [clearable]="true" placeholder="Narrativo · sem NA" [comboValue]="form.controls.threatLevel.value" (comboValueChange)="updateThreatLevel($event)" />
+            @if (form.controls.threatLevel.value !== null) {
+              <app-input label="Proteção" placeholder="Ex.: carapaça, armadura" [value]="form.controls.protection.value" (valueChange)="updateControl(form.controls.protection, $event); clearProtectionAdjustment()" />
+            } @else {
+              <p class="hint">Para um PNJ narrativo, basta o nome. Escolha um nível para calcular rolagem, dano e vida.</p>
+            }
           </div>
           @if (preview(); as values) {
             <dl class="rule-summary">
@@ -109,37 +117,45 @@
                 <dd>{{ values.dice }}d10+{{ values.modifier }}</dd>
               </div>
               <div>
-                <dt>Caixas de Vida</dt>
+                <dt>Vida · CV</dt>
                 <dd>
-                  {{ values.lifeBase }} + ({{
-                    form.controls.lifeAdjustment.value
-                  }}) = {{ values.life }}
+                  {{ values.life }}
+                  <span class="resource-boxes" aria-hidden="true">
+                    @for (box of values.lifeBoxes; track $index) {
+                      <span class="life-square"></span>
+                    }
+                  </span>
+                </dd>
+                <dd class="adjustment">
+                  <app-dynamic-slider-field label="Ajuste de CV" [config]="values.lifeOptions"
+                    [value]="form.controls.lifeAdjustment.value.toString()"
+                    (valueChange)="updateControl(form.controls.lifeAdjustment, $event)" />
                 </dd>
               </div>
               <div>
-                <dt>Caixas de Resistência</dt>
+                <dt>Resistência · CR</dt>
                 <dd>
-                  {{ values.resistanceBase }} + ({{
-                    form.controls.resistanceAdjustment.value
-                  }}) = {{ values.resistance }}
+                  {{ values.resistance }}
+                  <span class="resource-boxes" aria-hidden="true">
+                    @for (box of values.resistanceBoxes; track $index) {
+                      <span class="resistance-square"></span>
+                    }
+                  </span>
                 </dd>
+                @if (values.resistanceBase) {
+                  <dd class="adjustment">
+                    <app-dynamic-slider-field label="Ajuste de CR" [config]="values.resistanceOptions"
+                    [value]="form.controls.resistanceAdjustment.value.toString()"
+                    (valueChange)="updateControl(form.controls.resistanceAdjustment, $event)" />
+                  </dd>
+                }
               </div>
               <div>
                 <dt>Dano máximo</dt>
                 <dd>{{ damageLabels[values.damage] }}</dd>
               </div>
             </dl>
-          }
-          <p class="hint">
-            CV base = 2 × NA. CR base = NA somente com proteção. Nenhuma rolagem
-            de PNJ ultrapassa 4d10.
-          </p>
-          @if (ruleErrors().length) {
-            <ul class="error-list">
-              @for (message of ruleErrors(); track $index) {
-                <li>{{ message }}</li>
-              }
-            </ul>
+            <p class="hint">A vida começa com duas caixas por nível. Informe uma proteção para receber uma caixa de resistência por nível.</p>
           }
         </section>
         </div>
@@ -149,12 +165,11 @@
             <app-button nativeType="button" size="xs" buttonType="secondary" label="Adicionar Tag" (click)="addTag()" />
           </div>
           <p class="hint">
-            Descreva os efeitos. Em cada rolagem, escolha no máximo uma
-            Competência numérica aplicável.
+            Escolha até uma Competência numérica por rolagem. Mesmo com bônus, o limite é 4d10.
           </p>
           <div class="entry-layout"><aside class="entry-list" aria-label="Lista de tags">
             @for (tag of form.controls.tags.controls; track tag; let index = $index) {
-              <button type="button" class="entry-row" [class.selected]="selectedTag() === index" [attr.aria-current]="selectedTag() === index ? 'true' : null" (click)="selectedTag.set(index)">{{ tag.controls.name.value || 'Nova tag' }}</button>
+              <button type="button" class="entry-row" [class.selected]="selectedTag() === index" [attr.aria-current]="selectedTag() === index ? 'true' : null" (click)="selectedTag.set(index)"><strong>{{ tag.controls.name.value || 'Nova tag' }}</strong></button>
             } @empty { <p class="hint">Adicione uma tag para começar.</p> }
           </aside><div class="entry-editor">
           @for (
@@ -172,8 +187,8 @@
               @if (tag.controls.type.value === "competence") {
                 <div class="fields-grid">
                   <app-combo-box label="Atributo" [items]="attributeOptions" compareProp="value" displayProp="label" placeholder="Conforme a ação e o contexto" [comboValue]="tag.controls.attribute.value" (comboValueChange)="updateControl(tag.controls.attribute, $event)" />
-                  <app-input label="Alteração de dados" type="number" [step]="1" [value]="tag.controls.diceModifier.value" (valueChange)="updateControl(tag.controls.diceModifier, $event)" />
-                  <app-input label="Modificador fixo" type="number" [step]="1" [value]="tag.controls.modifier.value" (valueChange)="updateControl(tag.controls.modifier, $event)" />
+                  <app-input label="Alteração de dados" type="number" [step]="1" [value]="tag.controls.diceModifier.value" (valueChange)="updateModifier(tag.controls.diceModifier, $event)" />
+                  <app-input label="Modificador fixo" type="number" [step]="1" [value]="tag.controls.modifier.value" (valueChange)="updateModifier(tag.controls.modifier, $event)" />
                 </div>
                 <app-input label="Contexto de aplicação" placeholder="Quando essa competência se aplica?" [value]="tag.controls.context.value" (valueChange)="updateControl(tag.controls.context, $event)" />
               }
@@ -183,10 +198,11 @@
           </div></div>
         </section>
         <div class="form-section" [hidden]="editorSection() !== 'actions'">
-          <div class="section-heading"><h3>Ações e assinaturas</h3><div class="actions">
+          <div class="section-heading"><h3>Ações básicas ({{ form.controls.actions.length }}/4) e assinaturas ({{ form.controls.signatures.length }})</h3><div class="actions">
             <app-button nativeType="button" size="xs" buttonType="secondary" label="Adicionar ação" (click)="addAction()" [disabled]="form.controls.actions.length >= 4" />
             <app-button nativeType="button" size="xs" buttonType="secondary" label="Adicionar assinatura" (click)="addAction(true)" />
           </div></div>
+          <p class="hint">Use ações básicas para o que o PNJ faz repetidamente. Reserve as assinaturas para efeitos especiais da cena.</p>
           <div class="entry-layout"><aside class="entry-list" aria-label="Lista de ações e assinaturas">
             @for (action of form.controls.actions.controls; track action; let index = $index) {
               <button type="button" class="entry-row" [class.selected]="selectedAction()?.list === 'actions' && selectedAction()?.index === index" (click)="selectedAction.set({ list: 'actions', index: index })"><strong>{{ action.controls.name.value || 'Nova ação' }}</strong><small>Ação</small></button>
@@ -235,10 +251,10 @@
           </div></div>
         </div>
         <section class="form-section" [hidden]="editorSection() !== 'base'">
-          <h3>Detalhes narrativos</h3>
+          <h3>Resist?ncias e fraquezas</h3>
           <div class="fields-grid">
-            <app-text-area label="Resistências" height="h-24" [value]="form.controls.resistances.value" (valueChange)="updateControl(form.controls.resistances, $event)" />
-            <app-text-area label="Fraquezas" height="h-24" [value]="form.controls.weaknesses.value" (valueChange)="updateControl(form.controls.weaknesses, $event)" />
+            <app-dynamic-list-field label="Resistências" [config]="listOptions" [value]="listValue(form.controls.resistances.value)" (valueChange)="updateControl(form.controls.resistances, listText($event))" />
+            <app-dynamic-list-field label="Fraquezas" [config]="listOptions" [value]="listValue(form.controls.weaknesses.value)" (valueChange)="updateControl(form.controls.weaknesses, listText($event))" />
           </div>
           <app-text-area label="Observações" height="h-24" [value]="form.controls.notes.value" (valueChange)="updateControl(form.controls.notes, $event)" />
           <p class="hint">

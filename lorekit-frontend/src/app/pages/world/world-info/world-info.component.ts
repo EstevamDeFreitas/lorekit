@@ -31,10 +31,11 @@ import { CurrentEntityPageStateService, activeLayoutTabId, layoutTabStateId, res
 import { AssetUrlPipe } from '../../../pipes/asset-url.pipe';
 import { UiConfigPayload } from '../../../models/ui-field-config.model';
 import { UiFieldConfigService, getSystemDefaultConfig } from '../../../services/ui-field-config.service';
+import { EntityAtlasBackgroundComponent } from '../../../components/entity-atlas-background/entity-atlas-background.component';
 
 @Component({
   selector: 'app-world-info',
-  imports: [EntityHistoryContextDirective, HistoryFieldDirective, NgClass, NgComponentOutlet, FormsModule, IconButtonComponent, EditorComponent, PersonalizationButtonComponent, EntityLateralMenuButtonComponent, SafeDeleteButtonComponent, NavButtonComponent, UiFieldConfigButtonComponent, EntityConfiguredFieldsComponent, AssetUrlPipe],
+  imports: [EntityHistoryContextDirective, HistoryFieldDirective, NgClass, NgComponentOutlet, FormsModule, IconButtonComponent, EditorComponent, PersonalizationButtonComponent, EntityLateralMenuButtonComponent, SafeDeleteButtonComponent, NavButtonComponent, UiFieldConfigButtonComponent, EntityConfiguredFieldsComponent, AssetUrlPipe, EntityAtlasBackgroundComponent],
   templateUrl: './world-info.component.html',
   styleUrl: './world-info.component.css',
   changeDetection: ChangeDetectionStrategy.Default,
@@ -58,6 +59,11 @@ export class WorldInfoComponent implements OnInit {
   fieldLayout: UiConfigPayload = getSystemDefaultConfig('World');
   readonly layoutTabStateId = layoutTabStateId;
   activeLayoutTabId = () => activeLayoutTabId(this.currentTab, this.fieldLayout);
+
+  refreshFieldLayout(): void {
+    this.fieldLayout = this.uiFieldConfigService.getResolvedConfig('World', this.worldId());
+    this.currentTab = resolveEntityTab(this.currentTab, this.fieldLayout, ['details', 'localities']);
+  }
   locationListComponent: any = null;
 
   isLoading: boolean = false;
@@ -144,8 +150,7 @@ export class WorldInfoComponent implements OnInit {
     this.currentWorldId = id;
     this.currentWorld = this.worldService.getWorldById(id);
     this.buildFields();
-    this.fieldLayout = this.uiFieldConfigService.getResolvedConfig('World', id);
-    this.currentTab = resolveEntityTab(this.currentTab, this.fieldLayout, ['details', 'localities']);
+    this.refreshFieldLayout();
 
     this.isLoading = false;
   }

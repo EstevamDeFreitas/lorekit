@@ -23,6 +23,8 @@ import { EventService } from '../../../services/event.service';
 import { GreatMarkService } from '../../../services/great-mark.service';
 import { TimelineService } from '../../../services/timeline.service';
 import { FlushableDebounce } from '../../../utils/flushable-debounce';
+import { ButtonComponent } from '../../../components/button/button.component';
+import { EntityAtlasBackgroundComponent } from '../../../components/entity-atlas-background/entity-atlas-background.component';
 import { IconButtonComponent } from '../../../components/icon-button/icon-button.component';
 import { PersonalizationButtonComponent } from '../../../components/personalization-button/personalization-button.component';
 import { SafeDeleteButtonComponent } from '../../../components/safe-delete-button/safe-delete-button.component';
@@ -67,7 +69,7 @@ interface TimelineDrag {
 }
 @Component({
   selector: 'app-timeline-edit',
-  imports: [CalendarTimelineCanvasComponent, CalendarTimelineConfigComponent, EntityHistoryContextDirective, HistoryFieldDirective, EditorComponent, FormsModule, IconButtonComponent, PersonalizationButtonComponent, SafeDeleteButtonComponent],
+  imports: [ButtonComponent, EntityAtlasBackgroundComponent, CalendarTimelineCanvasComponent, CalendarTimelineConfigComponent, EntityHistoryContextDirective, HistoryFieldDirective, EditorComponent, FormsModule, IconButtonComponent, PersonalizationButtonComponent, SafeDeleteButtonComponent],
   templateUrl: './timeline-edit.component.html',
   styleUrls: ['../../../components/timeline-items.css', './timeline-edit.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -356,6 +358,10 @@ export class TimelineEditComponent implements OnDestroy {
   eventLeft(event: TimelineEvent): number {
     return this.isCompactEvent(event) ? this.dateToX(event.startDate) - 21 : this.dateToX(event.startDate);
   }
+  protected get timelineAtlasColor(): string | undefined {
+    return getPersonalizationValue(this.timeline, 'color') || undefined;
+  }
+
   colorOf(item: { Personalization?: unknown }): string {
     return getPersonalizationValue(item, 'color') || '#52525B';
   }

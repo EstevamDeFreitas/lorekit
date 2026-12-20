@@ -53,6 +53,11 @@ export function messageMarkdown(
 ): string {
   let output = `**${escapeMarkdown(message.speaker.name)}** · ${escapeMarkdown(message.authorName)} · ${message.createdAt}${message.editedAt ? ' · editada' : ''}\n\n`;
   if (message.text) output += `${storyTextMarkdown(message.text)}\n\n`;
+  if (message.sheetField) {
+    const field = message.sheetField;
+    const value = field.value.split(/\r?\n/).map(escapeMarkdown).join('\n');
+    output += `**${escapeMarkdown(field.label)} · ${escapeMarkdown(field.character)}**\n\n${value}\n\n`;
+  }
   for (const asset of message.assets)
     output += `![${escapeMarkdown(asset.name)}](${imageUrl(asset.id)})\n\n`;
   if (message.roll) {

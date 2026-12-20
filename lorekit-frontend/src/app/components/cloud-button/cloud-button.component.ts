@@ -5,11 +5,12 @@ import { WorkspaceRuntimeService } from '../../services/workspace-runtime.servic
 import { isElectronRuntime } from '../../utils/runtime-platform';
 import { AuthService } from '../../services/auth.service';
 import { LocalSyncConflict, SyncEngineService } from '../../services/sync-engine.service';
+import { IconButtonComponent } from '../icon-button/icon-button.component';
 import { CloudAccountDialogComponent } from '../cloud-account-dialog/cloud-account-dialog.component';
 
 @Component({
   selector: 'app-cloud-button',
-  imports: [],
+  imports: [IconButtonComponent],
   templateUrl: './cloud-button.component.html',
   styleUrl: './cloud-button.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

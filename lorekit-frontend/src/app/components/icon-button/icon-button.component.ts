@@ -5,8 +5,9 @@ import { RouterLink } from '@angular/router';
 @Component({
   selector: 'app-icon-button',
   imports: [NgClass, RouterLink],
-  template: `<button [ngClass]="buttonClasses" [routerLink]="this.route()" [title]="title()" [attr.aria-label]="title()" [disabled]="disabled()">
-  <i [ngClass]="icon()"></i>
+  template: `<button [attr.type]="nativeType()" [attr.aria-expanded]="expanded()" [ngClass]="buttonClasses" [routerLink]="this.route()" [title]="title()" [attr.aria-label]="title()" [disabled]="disabled()">
+  <i [ngClass]="icon()" aria-hidden="true"></i>
+  <ng-content />
   </button>`,
   styleUrl: './icon-button.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -18,9 +19,11 @@ export class IconButtonComponent {
   title = input<string>('Adicionar');
   disabled = input<boolean>(false);
   route = input<string>();
+  nativeType = input<'button' | 'submit' | 'reset'>();
+  expanded = input<boolean>();
 
   get buttonClasses(): string {
-    const base = 'rounded-md relative font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-yellow-300 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950 transition text-' + this.size();
+    const base = 'rounded-md relative font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--action-focus,var(--color-yellow-300))] focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950 transition text-' + this.size();
 
     const size = this.getSize(this.size());
 
@@ -28,16 +31,16 @@ export class IconButtonComponent {
 
     switch (this.buttonType()) {
       case 'primary':
-        currentTypeStyle = 'bg-yellow-400' + (this.disabled() ? ' text-zinc-600' : ' text-zinc-900 ');
+        currentTypeStyle = 'bg-[var(--action-primary-bg,var(--color-yellow-400))]' + (this.disabled() ? ' text-zinc-600' : ' text-[color:var(--action-primary-fg,var(--color-zinc-900))]');
         break;
       case 'secondary':
-        currentTypeStyle = 'bg-zinc-800' + (this.disabled() ? ' text-zinc-600' : ' text-white ');
+        currentTypeStyle = 'bg-transparent' + (this.disabled() ? ' text-zinc-600' : ' text-zinc-200 hover:bg-zinc-800');
         break;
       case 'white':
         currentTypeStyle = 'bg-zinc-50' + (this.disabled() ? ' text-zinc-600' : ' text-zinc-900 ');
         break;
       case 'danger':
-        currentTypeStyle = 'bg-red-500' + (this.disabled() ? ' text-zinc-600' : ' text-white ');
+        currentTypeStyle = 'bg-transparent' + (this.disabled() ? ' text-zinc-600' : ' text-red-300 hover:bg-red-950');
         break;
       case 'primaryActive':
         currentTypeStyle = 'hover:bg-yellow-800 hover:text-zinc-900 ' +  (this.disabled() ? ' text-zinc-600' : ' text-yellow-600');

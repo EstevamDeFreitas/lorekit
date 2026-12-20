@@ -285,26 +285,21 @@ body.is-resizing {
 :host ::ng-deep .mention-option:hover, :host ::ng-deep .mention-option--active { background: #27272a; }
 :host ::ng-deep .tiptap-image-node { margin: 1rem auto; max-width: 100%; text-align: center; }
 .tiptap-shell { min-width: 0; position: relative; }
-.tiptap-toolbar { align-items: center; background: var(--color-zinc-950); border: 1px solid #3f3f46; border-radius: .5rem; display: flex; flex-wrap: nowrap; gap: .3rem; margin: 0 auto .75rem; max-width: 56rem; padding: .35rem .45rem; position: sticky; top: var(--tiptap-toolbar-sticky-top, .5rem); z-index: 20; }
+.tiptap-toolbar { align-items: center; background: var(--color-zinc-950); border: 1px solid #3f3f46; border-radius: .5rem; display: flex; flex-wrap: nowrap; gap: .3rem; margin: 0 auto .75rem; max-width: 56rem; padding: .35rem .45rem; position: sticky; top: .5rem; z-index: 20; }
+:host(.editor-in-page-flow) .tiptap-toolbar {
+  top: var(--editor-sticky-top, 0px);
+}
 .tiptap-editor { margin-inline: auto; max-width: 56rem; }
-.tiptap-shell:not(:focus-within) .tiptap-toolbar { border-width: 0; height: 0; margin-bottom: 0; opacity: 0; overflow: hidden; padding-block: 0; pointer-events: none; }
-.tiptap-toolbar-group { align-items: center; display: inline-flex; gap: .15rem; }
-.tiptap-selection-tooltip { align-items: center; background: #18181b; border: 1px solid #52525b; border-radius: .5rem; box-shadow: 0 .75rem 2rem rgb(0 0 0 / .4); display: flex; flex-wrap: wrap; gap: .15rem; max-width: calc(100vw - 1.5rem); padding: .3rem; position: fixed; transform: translate(-50%, -100%); z-index: 2100; }
-.tiptap-selection-color-control { position: relative; }
-.tiptap-selection-color { align-items: center; border-radius: .3rem; color: #d4d4d8; cursor: pointer; display: inline-flex; height: 2rem; justify-content: center; position: relative; width: 2rem; }
-.tiptap-selection-color:hover { background: #3f3f46; color: #fff; }
-.tiptap-selection-color input { cursor: pointer; height: .7rem; opacity: 0; position: absolute; width: .7rem; }
-.tiptap-selection-tooltip .tiptap-toolbar-divider { height: 1.6rem; width: 1px; }
+.tiptap-toolbar-group { flex: none; flex-wrap: wrap; max-width: 100%; align-items: center; display: inline-flex; gap: .15rem; }
 .tiptap-toolbar-divider { align-self: stretch; background: #52525b; margin: .05rem .15rem; width: 1px; }
 .tiptap-toolbar-button { align-items: center; background: transparent; border: 0; border-radius: .3rem; color: #d4d4d8; cursor: pointer; display: inline-flex; font-size: .8rem; height: 2rem; justify-content: center; position: relative; width: 2rem; }
 .tiptap-toolbar-button:hover { background: #3f3f46; color: #fff; }
-.tiptap-toolbar-button--active { background: rgb(250 204 21 / .18); color: #fde047; }
+.tiptap-toolbar-button--active { background: color-mix(in srgb, var(--action-primary-bg) 22%, transparent); color: var(--action-focus); }
 .tiptap-toolbar-select { background: transparent; border: 0; border-radius: .3rem; color: #e4e4e7; cursor: pointer; font-size: .78rem; height: 2rem; outline: none; padding: 0 .4rem; }
 .tiptap-toolbar-select:focus, .tiptap-toolbar-select:hover { background: #3f3f46; }
 .tiptap-color-control { position: relative; }
 .tiptap-toolbar-color-button span { bottom: .26rem; height: 3px; left: .35rem; position: absolute; right: .35rem; }
 .tiptap-color-picker { background: #18181b; border: 1px solid #52525b; border-radius: .5rem; box-shadow: 0 .75rem 2rem rgb(0 0 0 / .4); left: 0; min-width: 16rem; padding: .6rem; position: absolute; top: calc(100% + .45rem); z-index: 100; }
-.tiptap-selection-color-picker { bottom: calc(100% + .45rem); left: 50%; max-width: calc(100vw - 1rem); top: auto; transform: translateX(-50%); width: min(16rem, calc(100vw - 1rem)); z-index: 2101; }
 .tiptap-color-picker-section + .tiptap-color-picker-section { border-top: 1px solid #3f3f46; margin-top: .55rem; padding-top: .55rem; }
 .tiptap-color-picker-section > span, .tiptap-custom-color > span { color: #a1a1aa; display: block; font-size: .65rem; font-weight: 700; letter-spacing: .05em; margin-bottom: .35rem; text-transform: uppercase; }
 .tiptap-color-grid { display: grid; gap: .3rem; grid-template-columns: repeat(11, 1fr); }
@@ -321,3 +316,23 @@ body.is-resizing {
 :host ::ng-deep .tiptap-prosemirror h1 { font-size: 2rem; font-weight: 800; letter-spacing: -.025em; line-height: 1.15; margin: 1.25rem 0 .65rem; }
 :host ::ng-deep .tiptap-prosemirror h2 { font-size: 1.5rem; font-weight: 750; line-height: 1.25; margin: 1rem 0 .5rem; }
 :host ::ng-deep .tiptap-prosemirror h3 { font-size: 1.25rem; font-weight: 700; line-height: 1.35; margin: .9rem 0 .45rem; }
+
+.legacy-editor-actions { display: flex; justify-content: flex-end; padding: .25rem; }
+.tiptap-export { flex: none; }
+:host-context(html[data-lorekit-glass]) .tiptap-toolbar {
+  background-color: rgb(31 25 35 / 88%);
+  backdrop-filter: blur(16px) saturate(120%);
+}
+:host-context(html[data-lorekit-glass]):host(.editor-in-page-flow) .tiptap-toolbar {
+  background-color: #211b25;
+}
+:host ::ng-deep .tiptap-prosemirror::selection,
+:host ::ng-deep .tiptap-prosemirror *::selection {
+  background: color-mix(in srgb, var(--action-primary-bg) 50%, #413141);
+  color: white;
+}
+.tiptap-toolbar :where(button, select, input):focus-visible { outline: 2px solid var(--action-focus); outline-offset: 1px; }
+@media (pointer: coarse) {
+  .tiptap-toolbar-button, .tiptap-toolbar-select { min-height: 44px; }
+  .tiptap-toolbar-button { min-width: 44px; }
+}

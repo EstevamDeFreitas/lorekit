@@ -31,7 +31,7 @@
                     [entityTable]="entityTable()" [entityName]="entity().name"
                     [document]="schemaValue(metadata!.key)"
                     (saveDocument)="setSchemaEditorValue(metadata!.key, $event)"
-                    class="rounded-lg bg-zinc-940 ring-1 ring-zinc-900 h-full overflow-y-auto scrollbar-dark">
+                    class="rounded-lg bg-[var(--entity-field-bg,var(--color-zinc-940))] ring-1 ring-[color:var(--entity-field-outline,var(--color-zinc-900))] h-full overflow-y-auto scrollbar-dark">
                   </app-editor>
                 </div>
               }
@@ -63,7 +63,7 @@
                     <app-editor [historyField]="{ column: 'value', dynamicId: dynamicTemplate.id, label: dynamicTemplate.name }" [entityId]="getDynamicFieldValue(dynamicTemplate.id).id" [docTitle]="dynamicTemplate.name"
                       [entityTable]="entityTable()" [entityName]="entity().name" [document]="getDynamicFieldValue(dynamicTemplate.id).value || ''"
                       (saveDocument)="onDynamicEditorSave($event, dynamicTemplate.id)"
-                      class="rounded-lg bg-zinc-940 ring-1 ring-zinc-900 h-full overflow-y-auto scrollbar-dark"></app-editor>
+                      class="rounded-lg bg-[var(--entity-field-bg,var(--color-zinc-940))] ring-1 ring-[color:var(--entity-field-outline,var(--color-zinc-900))] h-full overflow-y-auto scrollbar-dark"></app-editor>
                   </div>
                 }
                 @case ('options') {

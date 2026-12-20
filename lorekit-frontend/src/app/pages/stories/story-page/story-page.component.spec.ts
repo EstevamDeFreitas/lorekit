@@ -1,4 +1,6 @@
 import { TestBed } from '@angular/core/testing';
+import { Dialog } from '@angular/cdk/dialog';
+import { PersonalizationComponent } from '../../../components/personalization/personalization.component';
 import { Component, signal, ViewChild, ViewContainerRef } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { StoryPageComponent } from './story-page.component';
@@ -97,6 +99,11 @@ describe('Story RP screen', () => {
       deleteDraft: (id: string) => drafts.delete(id),
       flushDraftWrites: jasmine.createSpy('flushDraftWrites').and.resolveTo(),
       heartbeat: jasmine.createSpy('heartbeat'),
+      refreshCurrent: jasmine.createSpy('refreshCurrent').and.resolveTo(),
+      api: {
+        updateNpcState: jasmine.createSpy('updateNpcState').and.resolveTo(),
+        updateAppearance: jasmine.createSpy('updateAppearance').and.resolveTo(),
+      },
       markRead: jasmine.createSpy('read'),
       send: jasmine.createSpy('send'),
       initialize: jasmine.createSpy('initialize').and.resolveTo(),
@@ -124,7 +131,12 @@ describe('Story RP screen', () => {
         { provide: TabManagerService, useValue: { openTab: jasmine.createSpy('openTab') } },
         { provide: WORKSPACE_TAB_CONTEXT, useValue: tab },
         { provide: StoryClientService, useValue: client },
-        { provide: StorySharingService, useValue: {} },
+        { provide: StorySharingService, useValue: {
+          sheetSources: jasmine.createSpy('sheetSources').and.resolveTo([]),
+          sources: jasmine.createSpy('sources').and.resolveTo([]),
+          preview: jasmine.createSpy('preview'),
+          publish: jasmine.createSpy('publish').and.resolveTo({ id: revision.speakerId }),
+        } },
         {
           provide: StoryNotificationsService,
           useValue: { soundReady: signal(false), pushState: signal('') },
@@ -154,6 +166,62 @@ describe('Story RP screen', () => {
     expect(fixture.componentInstance.text.value).toBe('Rascunho');
     fixture.destroy();
   });
+  it('groups characters before NPCs and lets a guest edit state from the card', async () => {
+    const npcId = crypto.randomUUID();
+    const characterId = crypto.randomUUID();
+    client.current.set({
+      ...detail,
+      member: { ...detail.member, role: 'participant' },
+      npcStates: [{ sceneId, speakerId: npcId, revision: 1, current: 3, conditions: ['Ferido'], resistances: 'Frio' }],
+      speakers: [
+        { ...detail.speakers[0]!, id: npcId, kind: 'npc', revision: { ...revision, speakerId: npcId, name: 'Guarda' } },
+        { ...detail.speakers[0]!, id: characterId, kind: 'character', sceneId: null,
+          revision: { ...revision, speakerId: characterId, name: 'Heroína', color: '#7d91ff',
+            mechanics: { kind: 'character', actions: [], vitals: {
+              current: 1, maximum: 5, temporary: null, conditions: [],
+              resistance: { current: 0, maximum: 3, temporary: null },
+              mana: { current: 3, maximum: 6 }, vigor: { current: 0, maximum: 4 },
+            } } } },
+      ],
+    });
+    client.canWrite.set(true);
+    const fixture = TestBed.createComponent(StoryPageComponent);
+    fixture.componentInstance.sceneId.set(sceneId);
+    fixture.detectChanges();
+    const host = fixture.nativeElement as HTMLElement;
+    host.style.width = '570px';
+    expect(getComputedStyle(host.querySelector('.scene-workspace')!).flexDirection).toBe('column-reverse');
+    const list = host.querySelector('.combat-list')!;
+    expect(getComputedStyle(list).overflowY).toBe('auto');
+    expect(Array.from(list.children).map(element => element.tagName)).toEqual(['ARTICLE', 'HR', 'ARTICLE']);
+    expect(list.children.item(0)?.textContent).toContain('Heroína');
+    const resources = list.children.item(0)?.querySelector('.combat-resources');
+    expect(resources?.querySelector('[data-life-status="critical"]')?.textContent).toContain('1 / 5');
+    expect(resources?.children.item(1)?.textContent).toContain('PR');
+    expect(resources?.children.item(1)?.textContent).toContain('0 / 3');
+    expect(resources?.querySelector('.combat-resource--mana')?.textContent).toContain('3 / 6');
+    expect(resources?.querySelector('.combat-resource--vigor')?.textContent).toContain('0 / 4');
+    expect(list.children.item(2)?.textContent).toContain('Guarda');
+    expect(list.textContent).not.toContain('Rolagem avulsa');
+    expect(host.querySelector('.combat-footer')?.textContent).toContain('Rolagem avulsa');
+    const button = Array.from(list.children.item(2)!.querySelectorAll('button'))
+      .find(candidate => candidate.textContent?.includes('Condições e resistências'))!;
+    button.focus();
+    expect(document.activeElement).toBe(button);
+    button.click();
+    fixture.detectChanges();
+    expect(list.children.item(2)?.textContent).toContain('Ferido');
+    expect(list.children.item(2)?.textContent).toContain('Frio');
+    const edit = Array.from(list.children.item(2)!.querySelectorAll('button'))
+      .find(candidate => candidate.textContent?.includes('Editar estado'))!;
+    edit.click();
+    fixture.detectChanges();
+    fixture.componentInstance.npcLife.setValue(2);
+    fixture.componentInstance.npcResistancePoints.setValue(1);
+    await fixture.componentInstance.saveNpc();
+    expect(client.api.updateNpcState).toHaveBeenCalledWith(storyId, sceneId, npcId,
+      jasmine.objectContaining({ revision: 1, current: 2, resistancePoints: 1, conditions: ['Ferido'], resistances: 'Frio' }));
+  });
   it('opens story actions as dismissible dialogs and rolls as a compact non-modal panel', () => {
     const fixture = TestBed.createComponent(StoryPageComponent);
     fixture.detectChanges();
@@ -176,6 +244,28 @@ describe('Story RP screen', () => {
     expect(component.panel()).toBe('none');
     fixture.destroy();
   });
+  it('reloads the existing published character using the linked source', async () => {
+    const fixture = TestBed.createComponent(StoryPageComponent);
+    const component = fixture.componentInstance;
+    const sharing = TestBed.inject(StorySharingService);
+    const character = { ...detail.speakers[0]!, kind: 'character' as const };
+    const source = { id: 'character-source', kind: 'character' as const, name: 'Heroína' };
+    const preview = { source, name: source.name, color: '#ffffff', portrait: null, mechanics: null };
+    (sharing.preview as jasmine.Spy).and.returnValue(preview);
+    await component.reloadSpeaker(character);
+    expect(component.error()).toContain('origem local');
+    const key = `story-source:${storyId}:${character.id}`;
+    localStorage.setItem(key, JSON.stringify(source));
+    try {
+      await component.reloadSpeaker(character);
+      expect(sharing.preview).toHaveBeenCalledWith(source);
+      expect(sharing.publish).toHaveBeenCalledWith(preview, character.revision.name,
+        character.revision.color, false, [], character.sceneId, character.id);
+    } finally {
+      localStorage.removeItem(key);
+      fixture.destroy();
+    }
+  });
   it('rolls for a sidebar character without changing the composer speaker', async () => {
     const fixture = TestBed.createComponent(StoryPageComponent);
     const component = fixture.componentInstance;
@@ -192,6 +282,96 @@ describe('Story RP screen', () => {
     expect(component.speakerId()).toBe('');
     expect(client.send).toHaveBeenCalledWith(jasmine.objectContaining({ speakerId: revision.speakerId, actionId: 'perception' }), true);
     fixture.destroy();
+  });
+
+  it('uses a scene accent and picks only explicitly marked background attachments', () => {
+    client.current.set({
+      ...detail,
+      story: { ...detail.story, color: '#334455' },
+      scenes: [{ ...detail.scenes[0]!, color: '#886644' }],
+    });
+    const fixture = TestBed.createComponent(StoryPageComponent);
+    const component = fixture.componentInstance;
+    component.sceneId.set(sceneId);
+    expect(component.appearanceAccent()).toBe('#886644');
+    component.sceneId.set('');
+    expect(component.appearanceAccent()).toBe('#334455');
+    const assets = [
+      { id: 'first', useAsBackground: true },
+      { id: 'second', useAsBackground: true },
+      { id: 'legacy' },
+    ] as StoryMessage['assets'];
+    expect(component.backgroundForMessage({ assets } as StoryMessage)).toBe('second');
+    expect(component.backgroundForMessage({ assets: assets.slice(2) } as StoryMessage)).toBeNull();
+  });
+
+  it('opens the entity personalization dialog and saves the scene color through Stories', async () => {
+    const fixture = TestBed.createComponent(StoryPageComponent);
+    fixture.detectChanges();
+    client.canWrite.set(true);
+    fixture.componentInstance.sceneId.set(sceneId);
+    const dialog = TestBed.inject(Dialog);
+    fixture.componentInstance.openAppearance(true);
+    const content = dialog.openDialogs.at(-1)?.componentInstance as PersonalizationComponent;
+    expect(content).toBeInstanceOf(PersonalizationComponent);
+    expect(content.shared?.background).toBeUndefined();
+    content.onHexInput('#456789');
+    await content.savePersonalization();
+    expect(client.api.updateAppearance).toHaveBeenCalledWith(storyId, jasmine.objectContaining({ sceneId, color: '#456789' }));
+    expect(dialog.openDialogs.length).toBe(0);
+  });
+
+  it('only offers linked characters visible in the current scene', async () => {
+    const elsewhere = crypto.randomUUID();
+    const here = { ...detail.speakers[0]!, kind: 'character' as const };
+    const away = { ...here, id: crypto.randomUUID(), sceneId: elsewhere };
+    const npc = { ...here, id: crypto.randomUUID(), kind: 'npc' as const };
+    const speakers = [here, away, npc];
+    const sharing = TestBed.inject(StorySharingService);
+    (sharing.sheetSources as jasmine.Spy).and.resolveTo([
+      ...speakers.map(speaker => ({ id: speaker.id, kind: 'character', name: 'Ficha' })),
+      { id: crypto.randomUUID(), kind: 'character', name: 'Apenas na biblioteca' },
+    ]);
+    client.current.set({ ...detail, speakers });
+    const fixture = TestBed.createComponent(StoryPageComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    for (const speaker of speakers)
+      localStorage.setItem(`story-sheet:${storyId}:${speaker.id}`, speaker.id);
+    try {
+      await component.openSheetSharing();
+      fixture.detectChanges();
+      expect(component.sheetCharacters().map(entry => entry.speaker.id)).toEqual([here.id]);
+      expect(fixture.nativeElement.querySelectorAll('.sheet-character').length).toBe(1);
+      component.sceneId.set(elsewhere);
+      expect(component.sheetCharacters().map(entry => entry.speaker.id)).toEqual([away.id]);
+    } finally {
+      for (const speaker of speakers) localStorage.removeItem(`story-sheet:${storyId}:${speaker.id}`);
+      fixture.destroy();
+    }
+  });
+
+  it('leaves the story untouched when a field preview is dismissed and sends only the confirmed field', async () => {
+    const fixture = TestBed.createComponent(StoryPageComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    const field = { character: 'Heroína', label: 'Reputação', value: 'Aliada da guilda' };
+    client.canWrite.set(true);
+    client.send.and.resolveTo({ id: 'published' } as StoryMessage);
+    component.sceneId.set(sceneId);
+    component.speakerId.set(revision.speakerId);
+    component.panel.set('sheet-field');
+    component.selectSheetField(field);
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('.sheet-field-card')?.textContent).toContain(field.value);
+    component.closePanel();
+    expect(client.send).not.toHaveBeenCalled();
+    component.panel.set('sheet-field');
+    component.selectSheetField(field);
+    await component.shareSheetField();
+    expect(client.send).toHaveBeenCalledOnceWith(
+      jasmine.objectContaining({ sheetField: field, sceneId, assetIds: [] }), false,
+    );
   });
   it('sends a named free formula without a selected speaker', async () => {
     const fixture = TestBed.createComponent(StoryPageComponent);
@@ -275,7 +455,9 @@ describe('Story RP screen', () => {
     reopened.destroy();
   });
   it('keeps the saved draft when refreshing again while the story is loading', async () => {
-    const draft = { accountId: account, text: 'Rascunho protegido', sceneId, speakerId: revision.speakerId, queuedMessages: [], attachments: [] };
+    const draft = { accountId: account, text: 'Rascunho protegido', sceneId, speakerId: revision.speakerId,
+      queuedMessages: [], attachments: [{ id: 'draft-image', file: new File([], 'cena.png'),
+        uploaded: false, useAsBackground: true }] };
     client.drafts.set(storyId, draft);
     let finishOpen!: () => void;
     client.open.and.returnValue(new Promise<void>(resolve => { finishOpen = resolve; }));
@@ -289,6 +471,7 @@ describe('Story RP screen', () => {
     const reopened = TestBed.createComponent(StoryPageComponent);
     reopened.detectChanges();
     expect(reopened.componentInstance.text.value).toBe('Rascunho protegido');
+    expect(reopened.componentInstance.attachments()[0]?.useAsBackground).toBeTrue();
     finishOpen();
     await Promise.resolve();
     reopened.destroy();

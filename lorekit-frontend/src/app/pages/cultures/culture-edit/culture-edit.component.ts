@@ -1,3 +1,4 @@
+import { EntityAtlasBackgroundComponent } from '../../../components/entity-atlas-background/entity-atlas-background.component';
 import { EntityHistoryContextDirective } from '../../../directives/entity-history-context.directive';
 import { HistoryFieldDirective } from '../../../directives/history-field.directive';
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
@@ -30,7 +31,7 @@ import { AssetUrlPipe } from '../../../pipes/asset-url.pipe';
 
 @Component({
   selector: 'app-culture-edit',
-  imports: [EntityHistoryContextDirective, HistoryFieldDirective, IconButtonComponent, PersonalizationButtonComponent, FormsModule, EditorComponent, EntityLateralMenuButtonComponent, SafeDeleteButtonComponent, NavButtonComponent, UiFieldConfigButtonComponent, EntityConfiguredFieldsComponent, AssetUrlPipe],
+  imports: [EntityAtlasBackgroundComponent, EntityHistoryContextDirective, HistoryFieldDirective, IconButtonComponent, PersonalizationButtonComponent, FormsModule, EditorComponent, EntityLateralMenuButtonComponent, SafeDeleteButtonComponent, NavButtonComponent, UiFieldConfigButtonComponent, EntityConfiguredFieldsComponent, AssetUrlPipe],
   templateUrl: './culture-edit.component.html',
   styleUrl: './culture-edit.component.css',
 })
@@ -53,6 +54,11 @@ export class CultureEditComponent {
   fieldLayout: UiConfigPayload = getSystemDefaultConfig('Culture');
   readonly layoutTabStateId = layoutTabStateId;
   activeLayoutTabId(): string { return activeLayoutTabId(this.currentTab, this.fieldLayout); }
+
+  refreshFieldLayout(): void {
+    this.fieldLayout = this.uiFieldConfigService.getResolvedConfig('Culture', this.culture.id);
+    this.currentTab = resolveEntityTab(this.currentTab, this.fieldLayout, ['description']);
+  }
 
   isInDialog = computed(() => !!this.dialogref);
 
@@ -106,8 +112,7 @@ export class CultureEditComponent {
 
   getCulture(){
     this.culture = this.cultureService.getCulture(this.cultureId());
-    this.fieldLayout = this.uiFieldConfigService.getResolvedConfig('Culture', this.culture.id);
-    this.currentTab = resolveEntityTab(this.currentTab, this.fieldLayout, ['description']);
+    this.refreshFieldLayout();
 
     this.selectedLocationId = this.culture.ParentLocation ? this.culture.ParentLocation.id : null;
     this.selectedWorldId = this.culture.ParentWorld ? this.culture.ParentWorld.id : null;

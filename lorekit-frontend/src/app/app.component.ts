@@ -12,13 +12,15 @@ import { flushPendingComponentSaves } from './utils/pending-save-event';
 import { AuthService } from './services/auth.service';
 import { WorkspaceRuntimeService } from './services/workspace-runtime.service';
 import { EntityHistoryButtonsComponent } from './components/entity-history-buttons/entity-history-buttons.component';
+import { TabManagerService } from './services/tab-manager.service';
+import { IconButtonComponent } from './components/icon-button/icon-button.component';
 
 declare const window: any;
 
 @Component({
   standalone: true,
   selector: 'app-root',
-  imports: [RouterOutlet, SearchComponent, BackupButtonComponent, CloudButtonComponent, EntityHistoryButtonsComponent],
+  imports: [RouterOutlet, SearchComponent, BackupButtonComponent, CloudButtonComponent, EntityHistoryButtonsComponent, IconButtonComponent],
   templateUrl: './app.component.html',
   styleUrl: './app.component.scss',
   host: {
@@ -33,6 +35,13 @@ export class AppComponent implements OnInit, OnDestroy {
   protected readonly auth = inject(AuthService);
   protected readonly workspace = inject(WorkspaceRuntimeService);
   private readonly componentRefresh = inject(ComponentRefreshService);
+  private readonly tabManager = inject(TabManagerService);
+  private readonly layout = toSignal(this.tabManager.layout$, { initialValue: this.tabManager.snapshot });
+  protected readonly currentLocation = computed(() => {
+    const layout = this.layout();
+    const pane = layout.panes.find(item => item.id === layout.focusedPaneId);
+    return pane?.tabs.find(tab => tab.id === pane.activeTabId)?.title ?? 'Pesquisar no Lorekit';
+  });
   private removePrepareToCloseListener?: () => void;
   private isPreparingToClose = false;
 
@@ -56,6 +65,11 @@ export class AppComponent implements OnInit, OnDestroy {
   }
 
   onDocumentKeydown(event: KeyboardEvent): void {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+      const search = document.querySelector<HTMLInputElement>('#global-search-input');
+      if (search) { event.preventDefault(); search.focus(); }
+      return;
+    }
     if (event.key !== 'F5') {
       return;
     }

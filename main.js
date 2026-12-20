@@ -556,15 +556,15 @@ function createWindow() {
       ? {
           backgroundColor: '#00000000',
           backgroundMaterial: 'mica',
-          transparent: true,
+          titleBarStyle: 'hidden',
+          titleBarOverlay: { color: '#242126', symbolColor: '#ffffff', height: 36 },
         }
-      : { backgroundColor: '#09090b' }),
+      : { backgroundColor: '#09090b', frame: false }),
     webPreferences: {
       contextIsolation: true,
       webSecurity: isDev ? false : true,
       preload: path.join(__dirname, 'preload.js'),
     },
-    frame: false,
   });
 
   if (isDev) {

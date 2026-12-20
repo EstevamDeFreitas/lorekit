@@ -1,3 +1,4 @@
+import { EntityAtlasBackgroundComponent } from '../../../components/entity-atlas-background/entity-atlas-background.component';
 import { EntityHistoryContextDirective } from '../../../directives/entity-history-context.directive';
 import { HistoryFieldDirective } from '../../../directives/history-field.directive';
 import { DialogRef, DIALOG_DATA } from '@angular/cdk/dialog';
@@ -33,7 +34,7 @@ import { UiFieldConfigService, getSystemDefaultConfig } from '../../../services/
 
 @Component({
   selector: 'app-organization-edit',
-  imports: [EntityHistoryContextDirective, HistoryFieldDirective, IconButtonComponent, PersonalizationButtonComponent, FormsModule, EditorComponent, EntityLateralMenuButtonComponent, SafeDeleteButtonComponent, NavButtonComponent, UiFieldConfigButtonComponent, EntityConfiguredFieldsComponent, AssetUrlPipe],
+  imports: [EntityAtlasBackgroundComponent, EntityHistoryContextDirective, HistoryFieldDirective, IconButtonComponent, PersonalizationButtonComponent, FormsModule, EditorComponent, EntityLateralMenuButtonComponent, SafeDeleteButtonComponent, NavButtonComponent, UiFieldConfigButtonComponent, EntityConfiguredFieldsComponent, AssetUrlPipe],
   templateUrl: './organization-edit.component.html',
   styleUrl: './organization-edit.component.css',
 })
@@ -57,6 +58,11 @@ export class OrganizationEditComponent implements OnInit{
   fieldLayout: UiConfigPayload = getSystemDefaultConfig('Organization');
   readonly layoutTabStateId = layoutTabStateId;
   activeLayoutTabId = () => activeLayoutTabId(this.currentTab, this.fieldLayout);
+
+  refreshFieldLayout(): void {
+    this.fieldLayout = this.uiFieldConfigService.getResolvedConfig('Organization', this.organizationId());
+    this.currentTab = resolveEntityTab(this.currentTab, this.fieldLayout, ['description']);
+  }
 
   isInDialog = computed(() => !!this.dialogref);
 
@@ -112,8 +118,7 @@ export class OrganizationEditComponent implements OnInit{
 
   getOrganization(){
     this.organization = this.organizationService.getOrganization(this.organizationId());
-    this.fieldLayout = this.uiFieldConfigService.getResolvedConfig('Organization', this.organizationId());
-    this.currentTab = resolveEntityTab(this.currentTab, this.fieldLayout, ['description']);
+    this.refreshFieldLayout();
 
     this.selectedLocationId = this.organization.ParentLocation ? this.organization.ParentLocation.id : null;
     this.selectedWorldId = this.organization.ParentWorld ? this.organization.ParentWorld.id : null;

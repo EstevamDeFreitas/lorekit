@@ -1,3 +1,4 @@
+import { EntityAtlasBackgroundComponent } from '../../../components/entity-atlas-background/entity-atlas-background.component';
 import { CalendarFormatPartComponent } from '../../../components/calendar-format-part/calendar-format-part.component';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { NavButtonComponent } from '../../../components/nav-button/nav-button.component';
@@ -11,7 +12,7 @@ import { WORKSPACE_TAB_CONTEXT } from '../../../models/workspace-tab-context';
 import { DISCARD_PENDING_SAVES_EVENT, FLUSH_PENDING_SAVES_EVENT, PendingSaveEventDetail, pendingSaveEventMatchesTab } from '../../../utils/pending-save-event';
 import { TabManagerService } from '../../../services/tab-manager.service';
 
-@Component({ selector: 'app-calendar-edit', imports: [FormsModule, CalendarDatePickerComponent, NavButtonComponent, CalendarFormatPartComponent], templateUrl: './calendar-edit.component.html', styleUrls: ['../../../components/calendar-controls.css', './calendar-edit.component.css'], changeDetection: ChangeDetectionStrategy.OnPush })
+@Component({ selector: 'app-calendar-edit', imports: [EntityAtlasBackgroundComponent, FormsModule, CalendarDatePickerComponent, NavButtonComponent, CalendarFormatPartComponent], templateUrl: './calendar-edit.component.html', styleUrls: ['../../../components/calendar-controls.css', './calendar-edit.component.css'], changeDetection: ChangeDetectionStrategy.OnPush })
 export class CalendarEditComponent {
   private readonly service = inject(CalendarService);
   private readonly route = inject(ActivatedRoute);

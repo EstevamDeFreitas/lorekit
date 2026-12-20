@@ -51,7 +51,7 @@
 
       <div class="moodboard-browser-cards scrollbar-dark">
         @for (moodboard of filteredMoodboards; track moodboard.id) {
-          <article class="moodboard-compact-card" [class.moodboard-compact-card--selected]="selectedMoodboardId === moodboard.id">
+          <article class="moodboard-compact-card entity-sidebar-card" [class.entity-sidebar-card--selected]="activeMoodboardId() === moodboard.id">
             <div class="moodboard-compact-card-main">
               <button
                 type="button"
@@ -60,12 +60,12 @@
                 (click)="selectMoodboard(moodboard.id)">
                 <i class="fa-solid fa-table-cells-large" aria-hidden="true"></i>
               </button>
-              <button type="button" class="moodboard-compact-card-copy" (click)="selectMoodboard(moodboard.id)">
+              <button type="button" class="moodboard-compact-card-copy" [attr.aria-current]="activeMoodboardId() === moodboard.id ? 'true' : null" (click)="selectMoodboard(moodboard.id)">
                 <span>{{ moodboard.name || 'Moodboard sem nome' }}</span>
                 <small>{{ moodboard.ParentWorld?.name || 'Quadro visual' }}</small>
               </button>
             </div>
-            <div class="moodboard-compact-card-actions">
+            <div class="moodboard-compact-card-actions entity-sidebar-card-actions">
               <app-icon-button
                 size="sm"
                 buttonType="secondary"
@@ -110,29 +110,23 @@
     <main class="moodboard-directory scrollbar-dark">
       <header class="moodboard-directory-heading">
         <div class="min-w-0">
-          <p class="moodboard-eyebrow">Biblioteca visual</p>
           <h1>Moodboards</h1>
           <p class="moodboard-directory-description">Reúna referências, imagens e elementos para dar forma às suas ideias.</p>
         </div>
         <div class="moodboard-directory-actions">
           <span class="moodboard-result-count">{{ filteredMoodboards.length }} {{ filteredMoodboards.length === 1 ? 'quadro' : 'quadros' }}</span>
-          <button
-            type="button"
-            class="moodboard-create-button"
+          <app-button nativeType="button" icon="fa-plus" label="Novo moodboard"
             appFormOverlay
             [title]="'Criar Moodboard'"
             [fields]="getFormFields()"
-            (onSave)="createMoodboard($event)">
-            <i class="fa-solid fa-plus" aria-hidden="true"></i>
-            <span>Novo moodboard</span>
-          </button>
+            (onSave)="createMoodboard($event)"></app-button>
         </div>
       </header>
 
       @if (filteredMoodboards.length > 0) {
         <div class="moodboard-card-grid">
           @for (moodboard of filteredMoodboards; track moodboard.id) {
-            <article class="moodboard-card" [class.moodboard-card--selected]="selectedMoodboardId === moodboard.id">
+            <article class="moodboard-card" [class.moodboard-card--selected]="activeMoodboardId() === moodboard.id">
               <button
                 type="button"
                 class="moodboard-card-open"
@@ -140,7 +134,6 @@
                 (click)="selectMoodboard(moodboard.id)">
                 <div class="moodboard-card-cover">
                   <span class="moodboard-card-icon"><i class="fa-solid fa-table-cells-large" aria-hidden="true"></i></span>
-                  <span class="moodboard-card-type">Quadro visual</span>
                 </div>
                 <div class="moodboard-card-body">
                   <h2>{{ moodboard.name || 'Moodboard sem nome' }}</h2>
@@ -148,7 +141,6 @@
                 </div>
               </button>
               <footer class="moodboard-card-footer">
-                <span>Disponível para edição</span>
                 <div class="moodboard-card-actions">
                   <app-icon-button
                     size="sm"
@@ -174,23 +166,18 @@
           <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
           <h2>Nenhum moodboard encontrado</h2>
           <p>Não há quadros que correspondam à pesquisa ou ao mundo selecionado.</p>
-          <button type="button" class="moodboard-empty-action" (click)="clearMoodboardFilters()">Limpar filtros</button>
+          <app-button nativeType="button" buttonType="secondary" label="Limpar filtros" (click)="clearMoodboardFilters()" />
         </section>
       } @else {
         <section class="moodboard-empty-state">
           <span class="moodboard-empty-icon"><i class="fa-solid fa-table-cells-large" aria-hidden="true"></i></span>
           <h2>Sua biblioteca visual começa aqui</h2>
           <p>Crie um moodboard para reunir imagens, notas e elementos ligados ao seu universo.</p>
-          <button
-            type="button"
-            class="moodboard-create-button"
+          <app-button nativeType="button" icon="fa-plus" label="Criar moodboard"
             appFormOverlay
             [title]="'Criar Moodboard'"
             [fields]="getFormFields()"
-            (onSave)="createMoodboard($event)">
-            <i class="fa-solid fa-plus" aria-hidden="true"></i>
-            <span>Criar moodboard</span>
-          </button>
+            (onSave)="createMoodboard($event)"></app-button>
         </section>
       }
     </main>

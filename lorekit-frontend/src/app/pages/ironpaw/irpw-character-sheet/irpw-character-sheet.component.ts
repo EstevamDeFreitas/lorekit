@@ -1,5 +1,7 @@
-﻿import { buildRollPreview, buildRollFormula, executeRoll, parseRollFormula, parseConditionImpact, getRollStatus, normalizeRollInteger, signedValue, type RollModifier, type RollPreview, type RollResult, type RollStatus, type ConditionImpact as ParsedConditionImpact } from '@lorekit/ironpaw';
+import { EntityAtlasBackgroundComponent } from '../../../components/entity-atlas-background/entity-atlas-background.component';
+﻿import { buildRollFormula, executeRoll, parseRollFormula, parseConditionImpact, getRollStatus, normalizeRollInteger, signedValue, type RollModifier, type RollPreview, type RollResult, type RollStatus, type ConditionImpact as ParsedConditionImpact } from '@lorekit/ironpaw';
 import { HexColorPickerComponent } from '../../../components/hex-color-picker/hex-color-picker.component';
+import { buildTacticalRollPreview } from '@lorekit/ironpaw';
 import { IconSelectorComponent } from '../../../components/icon-selector/icon-selector.component';
 import { IconButtonComponent } from '../../../components/icon-button/icon-button.component';
 import { EntityHistoryContextDirective } from '../../../directives/entity-history-context.directive';
@@ -27,7 +29,7 @@ import { IrpwCharacterSheetService } from '../../../services/irpw-character-shee
 import { IrpwItemCatalogService } from '../../../services/irpw-item-catalog.service';
 import { WorldService } from '../../../services/world.service';
 import { WorldStateService } from '../../../services/world-state.service';
-import { getPersonalizationValue, getTextColorStyle, getTextClass } from '../../../models/personalization.model';
+import { getPersonalizationValue, getTextColorStyle } from '../../../models/personalization.model';
 import { ATTRIBUTE_GROUP_SKILLS, ATTRIBUTE_GROUP_LABEL, ATTRIBUTE_GROUP_ICON, SKILL, SKILL_LABEL, AttributeGroupCode, SkillCode } from '../../../models/irpw-attributes-skills.model';
 import { ComboBoxComponent } from '../../../components/combo-box/combo-box.component';
 import { getImageByUsageKey } from '../../../models/image.model';
@@ -37,6 +39,7 @@ import { normalizeAbilityMechanics, abilitySummary, changeAbilityType } from '..
 import { IrpwHabilityType, IrpwVocation, IrpwVocationAttributes, IrpwVocationHability } from '../../../models/irpw-vocation.model';
 import {
   getIronpawLifeMinimum,
+  getIrpwLifeStatus,
   getVocationSkillMinimums,
   IrpwPerceptions,
   normalizeIrpwInteger,
@@ -142,7 +145,7 @@ interface ResourceValueState {
 
 @Component({
   selector: 'irpw-character-sheet',
-  imports: [HexColorPickerComponent, IconSelectorComponent, IconButtonComponent, EntityHistoryContextDirective, HistoryFieldDirective, CommonModule, NgClass, FormsModule, OverlayModule, EditorComponent, ComboBoxComponent, NavButtonComponent, AssetUrlPipe, IrpwInventoryComponent, IrpwAbilityMechanicsComponent],
+  imports: [EntityAtlasBackgroundComponent, HexColorPickerComponent, IconSelectorComponent, IconButtonComponent, EntityHistoryContextDirective, HistoryFieldDirective, CommonModule, NgClass, FormsModule, OverlayModule, EditorComponent, ComboBoxComponent, NavButtonComponent, AssetUrlPipe, IrpwInventoryComponent, IrpwAbilityMechanicsComponent],
   templateUrl: './irpw-character-sheet.component.html',
   styleUrl: './irpw-character-sheet.component.css',
 })
@@ -340,8 +343,11 @@ export class IrpwCharacterSheetComponent implements OnInit {
   get temporaryResistanceSegments(): number[] { return Array.from({ length: this.defensepointsData.temporaryPoints ?? 0 }, (_, i) => i + 1); }
 
   public getPersonalizationValue = getPersonalizationValue;
+
+  protected get characterAtlasColor(): string | undefined {
+    return this.selectedCharacter ? getPersonalizationValue(this.selectedCharacter, 'color') || undefined : undefined;
+  }
   public getTextColorStyle = getTextColorStyle;
-  public getTextClass = getTextClass;
   public getImageByUsageKey = getImageByUsageKey;
 
   isRollPanelOpen = false;
@@ -1308,12 +1314,7 @@ export class IrpwCharacterSheetComponent implements OnInit {
   }
 
   private getLifeStatus(): 'healthy' | 'injured' | 'critical' | 'critically-injured' | 'undefined' {
-    const current = this.lifepointsData.currentPoints;
-    if (current == null || !Number.isFinite(current)) return 'undefined';
-    if (current <= 0) return 'critically-injured';
-    if (current <= 1 && current < this.getMaxLifePoints()) return 'critical';
-    if (current <= this.getMaxLifePoints() / 2) return 'injured';
-    return 'healthy';
+    return getIrpwLifeStatus(this.lifepointsData.currentPoints, this.getMaxLifePoints());
   }
 
   getResistanceFillState(segment: number): 0 | 2 {
@@ -2252,43 +2253,23 @@ export class IrpwCharacterSheetComponent implements OnInit {
   }
 
   private buildAutoRollPreview(): RollPreview {
-    const modifiers: RollModifier[] = [];
-    const baseAttempts = this.getAutoRollAttempts();
-    const skillModifier = this.getSkillTrainingModifier();
-    if (skillModifier !== 0) {
-      modifiers.push({ key: 'skill-training', label: 'Treino da perícia', value: skillModifier, category: 'skill' });
-    }
-
-    const sourceModifier = this.getSelectedSourceModifier();
-    if (sourceModifier) {
-      modifiers.push(sourceModifier);
-    }
-
-    const manualModifier = this.normalizeIntegerValue(this.rollManualModifier);
-    if (manualModifier !== 0) {
-      modifiers.push({ key: 'manual-adjustment', label: 'Ajuste manual', value: manualModifier, category: 'manual' });
-    }
-
-    return buildRollPreview(baseAttempts, modifiers, this.getApplicableConditionImpacts());
+    return buildTacticalRollPreview(
+      this.getSelectedRollSkillLevel(),
+      this.getSelectedSourceModifier(),
+      this.normalizeIntegerValue(this.rollManualModifier),
+      this.getApplicableConditionImpacts(),
+    );
   }
 
   private buildRollFormula(preview: RollPreview): string {
     return buildRollFormula(preview);
   }
 
-  private getAutoRollAttempts(): number {
-    if (!this.selectedRollSkill) return 1;
-    const group = this.skillToAttributeGroup[this.selectedRollSkill];
-    if (!group) return 1;
-    const skillLevel = this.getSkillLevel(group, this.selectedRollSkill);
-    return skillLevel >= 2 ? skillLevel : 1;
-  }
-
-  private getSkillTrainingModifier(): number {
+  private getSelectedRollSkillLevel(): number {
     if (!this.selectedRollSkill) return 0;
     const group = this.skillToAttributeGroup[this.selectedRollSkill];
     if (!group) return 0;
-    return this.getSkillLevel(group, this.selectedRollSkill) >= 1 ? 1 : 0;
+    return this.getSkillLevel(group, this.selectedRollSkill);
   }
 
   private getSelectedSourceModifier(): RollModifier | null {

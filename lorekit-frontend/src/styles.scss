@@ -190,8 +190,8 @@ html[data-lorekit-glass] .entity-properties-panel {
   background-color: rgb(24 24 27 / 52%);
   background-image: linear-gradient(140deg, rgb(255 255 255 / 4%), transparent 48%);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 5%), 0 12px 32px rgb(0 0 0 / 18%);
-  backdrop-filter: blur(22px) saturate(140%);
-  -webkit-backdrop-filter: blur(22px) saturate(140%);
+  backdrop-filter: blur(28px) saturate(140%);
+  -webkit-backdrop-filter: blur(28px) saturate(140%);
 }
 
 html[data-lorekit-glass] .entity-properties-panel:focus-within {
@@ -227,6 +227,47 @@ html[data-lorekit-glass] .entity-properties-panel:focus-within {
 
 .workspace-tab-viewport.workspace-tab-full-bleed > app-world-info > [data-history-table] {
   min-height: 100%;
+}
+
+.atlas-entity-shell {
+  position: relative;
+  isolation: isolate;
+  min-height: 100%;
+  --atlas-cover-height: clamp(6rem, 19vh, 12rem);
+}
+
+.atlas-entity-shell > .entity-cover { height: var(--atlas-cover-height); }
+
+.atlas-entity-shell:has(> .entity-cover__portrait) {
+  --atlas-portrait-height: clamp(8rem, 27vh, 19rem);
+  --atlas-cover-height: calc(var(--atlas-portrait-height) + 1.7rem);
+}
+
+.atlas-entity-shell > .entity-cover__portrait { height: var(--atlas-portrait-height); }
+
+@media (max-width: 640px) {
+  .atlas-entity-shell:has(> .entity-cover__portrait) {
+    --atlas-portrait-height: clamp(7rem, 22vh, 12rem);
+  }
+}
+
+.atlas-entity-shell:has(> .entity-cover > .entity-cover__image) {
+  --atlas-start: var(--atlas-cover-height);
+}
+
+.atlas-entity-panel { min-width: 0; }
+.atlas-entity-tabs {
+  display: flex;
+  overflow-x: auto;
+  gap: .4rem;
+  padding: .5rem .75rem 0;
+  border-bottom: 1px solid rgb(161 161 170 / 20%);
+}
+.atlas-entity-tabs > app-nav-button { flex: 0 0 auto; }
+
+html[data-lorekit-glass] .atlas-entity-shell > .entity-titlebar {
+  background-color: rgb(26 20 31 / 78%);
+  backdrop-filter: blur(20px) saturate(125%);
 }
 
 html[data-lorekit-glass] .entity-edit-shell {
@@ -425,8 +466,8 @@ html[data-lorekit-glass] :where(.moodboard-directory, .timeline-directory) {
 
 html[data-lorekit-glass] app-input input,
 html[data-lorekit-glass] app-text-area textarea,
-html[data-lorekit-glass] app-combo-box [class~="bg-zinc-940"] {
-  background-color: var(--color-zinc-940) !important;
+html[data-lorekit-glass] app-combo-box .combo-control {
+  background-color: var(--entity-field-bg, var(--color-zinc-940)) !important;
   backdrop-filter: blur(20px) saturate(135%);
   -webkit-backdrop-filter: blur(20px) saturate(135%);
 }
@@ -439,7 +480,7 @@ html[data-lorekit-noise] body::after {
   background-repeat: repeat;
   background-size: 256px 256px;
   content: "";
-  opacity: 0.1;
+  opacity: 0.14;
   mix-blend-mode: soft-light;
   pointer-events: none;
 }
@@ -565,6 +606,23 @@ html[data-lorekit-glass] .screen-dialog {
   -webkit-backdrop-filter: blur(32px) saturate(150%);
 }
 
+.settings-global-fields,
+app-ui-field-config-editor {
+  --field-layout-surface: color-mix(in srgb, var(--color-zinc-800) 42%, transparent);
+  --field-layout-inset: color-mix(in srgb, var(--color-zinc-950) 52%, transparent);
+  --field-layout-hover: color-mix(in srgb, var(--color-zinc-700) 42%, transparent);
+  --field-layout-overlay: color-mix(in srgb, var(--color-zinc-900) 94%, transparent);
+  --entity-field-bg: var(--field-layout-surface);
+  --entity-field-outline: rgb(255 255 255 / 20%);
+}
+
+.screen-dialog.field-layout-dialog,
+html[data-lorekit-glass] .screen-dialog.field-layout-dialog {
+  border-color: color-mix(in srgb, var(--action-focus) 25%, transparent);
+  background-color: rgb(25 19 27 / 90%);
+  backdrop-filter: blur(24px);
+}
+
 .screen-dialog.ironpaw-dialog {
   padding: 0;
   overflow: hidden;
@@ -652,6 +710,10 @@ html[data-lorekit-glass] :is(.world-sidebar-panel, .timeline-browser-inner, .moo
   -webkit-backdrop-filter: blur(22px) saturate(140%);
 }
 
+html[data-lorekit-glass] .world-sidebar-panel {
+  background-image: radial-gradient(ellipse 26rem 22rem at 0% 0%, color-mix(in srgb, var(--action-primary-bg) 10%, transparent), transparent 75%);
+}
+
 html[data-lorekit-glass] :is(.timeline-browser--panel .timeline-browser-inner, .moodboard-browser--panel .moodboard-browser-inner) {
   background-color: rgb(24 24 27 / 50%);
   background-image: linear-gradient(140deg, rgb(255 255 255 / 3%), transparent 52%);
@@ -669,28 +731,37 @@ html[data-lorekit-glass] :is(.timeline-directory, .moodboard-directory) {
   -webkit-backdrop-filter: blur(20px) saturate(140%);
 }
 
-html[data-lorekit-glass] :is(.world-listing-card, .world-card, .timeline-compact-card, .timeline-card, .moodboard-compact-card, .moodboard-card) {
+html[data-lorekit-glass] :is(.entity-sidebar-card, .world-card, .timeline-card, .moodboard-card) {
   border-color: rgb(161 161 170 / 17%);
   background-color: rgb(24 24 27 / 40%);
   background-image: linear-gradient(140deg, rgb(255 255 255 / 4%), transparent 56%);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 5%), 0 10px 26px rgb(0 0 0 / 14%);
-  backdrop-filter: blur(15px) saturate(135%);
-  -webkit-backdrop-filter: blur(15px) saturate(135%);
+  backdrop-filter: blur(var(--card-glass-blur, 15px)) saturate(135%);
+  -webkit-backdrop-filter: blur(var(--card-glass-blur, 15px)) saturate(135%);
 }
 
-html[data-lorekit-glass] :is(.world-listing-card:hover, .world-card:hover, .timeline-compact-card:hover, .timeline-card:hover, .moodboard-compact-card:hover, .moodboard-card:hover) {
+html[data-lorekit-glass] .entity-sidebar-card {
+  --card-glass-blur: 20px;
+}
+
+html[data-lorekit-glass] :is(.entity-sidebar-card:hover, .world-card:hover, .timeline-card:hover, .moodboard-card:hover) {
   border-color: rgb(212 212 216 / 34%);
   background-color: rgb(39 39 42 / 48%);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 6%), 0 12px 28px rgb(0 0 0 / 18%);
 }
 
-html[data-lorekit-glass] :is(.world-listing-card.border-yellow-500, .world-card--selected, .world-card--default, .timeline-compact-card--selected, .moodboard-compact-card--selected, .moodboard-card--selected) {
-  border-color: rgb(250 204 21 / 42%);
-  background-image: linear-gradient(140deg, rgb(250 204 21 / 6%), rgb(255 255 255 / 3%) 48%, transparent 72%);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 6%), 0 12px 28px rgb(0 0 0 / 18%), 0 0 22px rgb(250 204 21 / 7%);
+:root {
+  --action-primary-bg: var(--color-rose-600);
+  --action-primary-fg: var(--color-white);
+  --action-focus: var(--color-rose-300);
 }
 
-html[data-lorekit-glass] :is(.world-listing-card > div:last-child, .timeline-compact-card-actions, .timeline-card-footer, .moodboard-compact-card-actions, .moodboard-card-footer) {
+html[data-lorekit-glass] :is(.entity-sidebar-card--selected, .world-card--default, .moodboard-card--selected) {
+  border-color: color-mix(in srgb, var(--color-rose-400) 58%, transparent);
+  background-image: linear-gradient(140deg, rgb(244 63 94 / 9%), transparent 65%);
+}
+
+html[data-lorekit-glass] :is(.entity-sidebar-card-actions, .timeline-card-footer, .moodboard-card-footer) {
   border-color: rgb(161 161 170 / 13%);
 }
 
@@ -720,3 +791,20 @@ html[data-lorekit-glass] .tree-view-root--glossy .tree-view-node__row:not(.tree-
     height: 2.5rem !important;
   }
 }
+body:has(app-main-ui) #titlebar { pointer-events: none; }
+
+.window-control {
+  display: grid;
+  width: 2rem;
+  height: 1.75rem;
+  place-items: center;
+  border: 0;
+  border-radius: .45rem;
+  background: transparent;
+  color: #f4f4f5;
+  font-size: .7rem;
+  cursor: pointer;
+}
+.window-control:hover { background: var(--color-zinc-800); color: #fff; }
+.window-control--close:hover { background: #be123c; }
+.window-control:focus-visible { outline: 2px solid #fda4af; outline-offset: 1px; }

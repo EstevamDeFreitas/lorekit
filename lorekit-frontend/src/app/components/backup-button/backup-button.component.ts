@@ -1,24 +1,23 @@
 import { inject, DestroyRef, Component, ElementRef, HostListener, ViewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
+import { IconButtonComponent } from '../icon-button/icon-button.component';
 import { BackupService, BackupStatus } from '../../services/backup.service';
 
 @Component({
   selector: 'app-backup-button',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, IconButtonComponent],
   template: `
     <div class="relative">
-      <!-- Trigger button -->
-      <button
-        type="button"
-        (click)="toggleMenu()"
+      <app-icon-button
+        nativeType="button"
+        buttonType="secondary"
         title="Backup"
-        class="h-7 w-7 flex items-center justify-center rounded-md bg-zinc-925 border border-zinc-700 text-white hover:border-white transition-colors"
-        [class.border-white]="isOpen"
-      >
-        <i class="fa-solid fa-database text-xs"></i>
-      </button>
+        icon="fa-solid fa-database"
+        [expanded]="isOpen"
+        (click)="toggleMenu()"
+      />
 
       <!-- Dropdown -->
       @if (isOpen) {
