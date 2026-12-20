@@ -332,7 +332,7 @@ export class BackupService {
 
   private resetDeviceSyncMetadata(db: Database): void {
     db.run(`UPDATE "_SyncControl" SET "suppressCapture" = 1 WHERE "id" = 1`);
-    for (const table of ['_SyncDirty', '_SyncOutbox', '_SyncVersions', '_SyncState', '_SyncConflicts', '_BlobOutbox']) {
+    for (const table of ['_SyncDirty', '_SyncOutbox', '_SyncQuarantine', '_SyncVersions', '_SyncState', '_SyncConflicts', '_BlobOutbox']) {
       db.run(`DELETE FROM ${quoteIdentifier(table)}`);
     }
   }

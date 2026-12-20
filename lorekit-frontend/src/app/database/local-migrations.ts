@@ -2,7 +2,7 @@ import type { BindParams, SqlValue } from 'sql.js';
 import { schema, TableDef } from './schema';
 import { SYNC_ENTITIES } from './sync-entity-registry';
 
-export const LOCAL_SCHEMA_VERSION = 11;
+export const LOCAL_SCHEMA_VERSION = 12;
 
 interface SqlDatabase {
   exec(sql: string, params?: BindParams): Array<{
@@ -154,6 +154,11 @@ const migrations: readonly LocalMigration[] = [
       createSyncTriggers(db);
     },
   },
+  {
+    version: 12,
+    name: 'quarentena-de-sincronizacao',
+    up: createSyncTables,
+  },
 ];
 
 export function runLocalMigrations(db: SqlDatabase): void {
@@ -257,6 +262,18 @@ function createSyncTables(db: SqlDatabase): void {
       "changeId" TEXT
     );
     CREATE INDEX IF NOT EXISTS "idx_sync_outbox_created" ON "_SyncOutbox" ("createdAt");
+
+    CREATE TABLE IF NOT EXISTS "_SyncQuarantine" (
+      "sourceId" TEXT NOT NULL PRIMARY KEY,
+      "entityType" TEXT NOT NULL,
+      "entityId" TEXT NOT NULL,
+      "original" TEXT NOT NULL,
+      "reason" TEXT NOT NULL,
+      "detectedAt" TEXT NOT NULL,
+      "resolvedAt" TEXT
+    );
+    CREATE INDEX IF NOT EXISTS "idx_sync_quarantine_pending"
+      ON "_SyncQuarantine" ("entityType", "entityId") WHERE "resolvedAt" IS NULL;
 
     CREATE TABLE IF NOT EXISTS "_SyncVersions" (
       "entityType" TEXT NOT NULL,

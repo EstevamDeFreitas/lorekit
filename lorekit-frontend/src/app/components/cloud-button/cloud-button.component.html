@@ -45,6 +45,12 @@
         </div>
       }
 
+      @for (issue of syncEngine.quarantineSummary(); track issue.reason) {
+        <div role="status" class="border-b border-zinc-800 px-3 py-2 text-xs text-yellow-300">
+          {{ issue.count }} alteração(ões) isolada(s) por {{ issue.reason }}. As demais continuam sincronizando.
+        </div>
+      }
+
       @if (workspace.desktopRecoveryRequired()) {
         <button
           type="button"
@@ -93,7 +99,7 @@
               <div class="grid grid-cols-2 gap-2">
                 <div>
                   <span class="text-[10px] font-semibold uppercase text-zinc-400">Minha versão</span>
-                  <pre class="mt-1 max-h-28 overflow-auto whitespace-pre-wrap break-all rounded bg-zinc-900 p-2 text-[10px] text-zinc-300">{{ formatPayload(conflict.localPayload) }}</pre>
+                  <pre class="mt-1 max-h-28 overflow-auto whitespace-pre-wrap break-all rounded bg-zinc-900 p-2 text-[10px] text-zinc-300">{{ conflict.missingLocalData ? 'Dados locais indisponíveis' : formatPayload(conflict.localPayload) }}</pre>
                 </div>
                 <div>
                   <span class="text-[10px] font-semibold uppercase text-zinc-400">Nuvem</span>
@@ -109,6 +115,7 @@
                 <button
                   type="button"
                   class="rounded bg-amber-400 px-2 py-1 text-[11px] font-medium text-zinc-950 hover:brightness-90"
+                  [disabled]="conflict.missingLocalData"
                   (click)="keepMine(conflict)"
                 >Manter minha versão</button>
               </div>
