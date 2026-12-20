@@ -44,10 +44,10 @@
             @for (item of headlessItems; track $index) {
               <li class="flex items-center gap-2 border-b border-zinc-800 px-2 py-1.5 last:border-b-0">
                 <span class="min-w-0 flex-1 truncate text-xs text-zinc-200">{{ item }}</span>
-                <button type="button" class="list-action" [disabled]="$index === 0" (click)="moveRow($index, -1)" aria-label="Mover item para cima">↑</button>
-                <button type="button" class="list-action" [disabled]="$index === headlessItems.length - 1" (click)="moveRow($index, 1)" aria-label="Mover item para baixo">↓</button>
-                <button type="button" class="list-action" (click)="editHeadlessItem($index)">Editar</button>
-                <button type="button" class="list-action list-action--danger" (click)="removeRow($index)">×</button>
+                <app-icon-button nativeType="button" buttonType="secondary" size="xs" icon="fa-solid fa-arrow-up" title="Mover item para cima" [disabled]="$index === 0" (click)="moveRow($index, -1)" />
+                <app-icon-button nativeType="button" buttonType="secondary" size="xs" icon="fa-solid fa-arrow-down" title="Mover item para baixo" [disabled]="$index === headlessItems.length - 1" (click)="moveRow($index, 1)" />
+                <app-icon-button nativeType="button" buttonType="secondary" size="xs" icon="fa-solid fa-pen" title="Editar item" (click)="editHeadlessItem($index)" />
+                <app-icon-button nativeType="button" buttonType="danger" size="xs" icon="fa-solid fa-trash" title="Remover item" (click)="removeRow($index)" />
               </li>
             }
           </ol>
@@ -56,12 +56,12 @@
         }
         @if (editingIndex !== null) {
           <div class="flex gap-2">
-            <input class="list-input min-w-0 flex-1" [ngModel]="draftItem" (ngModelChange)="draftItem = $event" (keydown.enter)="saveHeadlessItem()" placeholder="Novo item" />
-            <button type="button" class="list-button" (click)="saveHeadlessItem()">Salvar</button>
-            <button type="button" class="list-button list-button--secondary" (click)="cancelEdit()">×</button>
+            <input class="list-input min-w-0 flex-1" [ngModel]="draftItem" (ngModelChange)="draftItem = $event" (keydown.enter)="$event.preventDefault(); saveHeadlessItem()" placeholder="Novo item" />
+            <app-button nativeType="button" size="xs" label="Salvar" (click)="saveHeadlessItem()" />
+            <app-icon-button nativeType="button" size="xs" buttonType="secondary" icon="fa-solid fa-xmark" title="Cancelar" (click)="cancelEdit()" />
           </div>
         } @else {
-          <button type="button" class="list-button self-start" (click)="startNewHeadlessItem()">+ Adicionar item</button>
+          <app-button class="self-start" nativeType="button" size="xs" buttonType="secondary" icon="fa-plus" label="Adicionar item" (click)="startNewHeadlessItem()" />
         }
         @if (errorMessage) { <p class="text-xs text-red-300" role="alert">{{ errorMessage }}</p> }
       }

@@ -1,9 +1,12 @@
+import { provideRouter } from '@angular/router';
 import { TestBed } from '@angular/core/testing';
 import { OverlayContainer } from '@angular/cdk/overlay';
 import { DynamicListFieldComponent } from './dynamic-list-field.component';
 import { defaultListFieldOptions, parseListValue } from '../../models/dynamicfields.model';
 
 describe('DynamicListFieldComponent floating table editor', () => {
+  beforeEach(() => { TestBed.configureTestingModule({ providers: [provideRouter([])] }); });
+
   it('keeps long tables and lists in their own scroll region', () => {
     const fixture = TestBed.createComponent(DynamicListFieldComponent);
     fixture.componentRef.setInput('label', 'Inventário');

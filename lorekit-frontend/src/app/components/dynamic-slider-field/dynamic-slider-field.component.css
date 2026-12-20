@@ -4,5 +4,5 @@
 .slider-limits { display: flex; justify-content: space-between; gap: 0.5rem; color: rgb(161 161 170); font-size: 0.65rem; font-variant-numeric: tabular-nums; }
 .slider-limits > span { overflow-wrap: anywhere; }
 .slider-limits > span:last-child { text-align: right; }
-.slider-limit--active { color: rgb(250 204 21); font-weight: 600; }
-.dynamic-slider { min-height: 1.25rem; cursor: pointer; }
+.slider-limit--active { color: var(--action-focus); font-weight: 600; }
+.dynamic-slider { accent-color: var(--action-primary-bg); min-height: 1.25rem; cursor: pointer; }

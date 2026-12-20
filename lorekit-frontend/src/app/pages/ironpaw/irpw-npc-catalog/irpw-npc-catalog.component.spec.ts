@@ -1,3 +1,4 @@
+import { provideRouter } from '@angular/router';
 import { TestBed, ComponentFixture } from '@angular/core/testing';
 import { Dialog } from '@angular/cdk/dialog';
 import { By } from '@angular/platform-browser';
@@ -39,6 +40,7 @@ describe('NPC constructor', () => {
     await TestBed.configureTestingModule({
       imports: [IrpwNpcCatalogComponent],
       providers: [
+        provideRouter([]),
         { provide: IrpwNpcCatalogService, useValue: catalog },
         { provide: ImageService, useValue: { getImage: () => null } },
         { provide: Dialog, useValue: {} },
@@ -65,6 +67,71 @@ describe('NPC constructor', () => {
     component.form.controls.resistanceAdjustment.setValue(2);
     expect(component.preview()?.resistance).toBe(5);
   });
+  it('shows the relevant resources and keeps the roll visible across sections', () => {
+    const component = fixture.componentInstance;
+    component.create();
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    expect(root.querySelector('.rule-summary')).toBeNull();
+    component.form.controls.threatLevel.setValue(3);
+    fixture.detectChanges();
+    expect(root.querySelectorAll('.life-square').length).toBe(6);
+    expect(root.querySelectorAll('.resistance-square').length).toBe(0);
+    component.form.controls.protection.setValue('Carapaça');
+    fixture.detectChanges();
+    expect(root.querySelectorAll('.resistance-square').length).toBe(3);
+    root.querySelector('details')!.open = true;
+    for (const width of [420, 760, 1100]) {
+      root.style.width = width + 'px';
+      const editor = root.querySelector('.npc-editor')!;
+      expect(editor.scrollWidth).withContext(String(width)).toBeLessThanOrEqual(editor.clientWidth + 1);
+    }
+    component.editorSection.set('actions');
+    fixture.detectChanges();
+    expect(root.querySelector('.editor-heading')!.textContent).toContain('1d10+3');
+    component.form.controls.threatLevel.setValue(null);
+    fixture.detectChanges();
+    expect(root.querySelector('.rule-summary')).toBeNull();
+  });
+
+  for (const field of ['lifeAdjustment', 'resistanceAdjustment'] as const) {
+    it('saves after correcting an invalid ' + field + ' in the input', () => {
+      const component = fixture.componentInstance;
+      component.create();
+      component.form.patchValue({ name: 'Guarda', threatLevel: 3, protection: 'Armadura' });
+      fixture.detectChanges();
+      const inputs = fixture.nativeElement.querySelectorAll('.rule-summary input[type="range"]');
+      const input: HTMLInputElement = inputs[field === 'lifeAdjustment' ? 0 : 1];
+      const enter = (value: string) => {
+        input.value = value;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        fixture.detectChanges();
+      };
+      component.form.controls[field].setValue(6);
+      component.save();
+      expect(catalog.save).not.toHaveBeenCalled();
+      expect(component.ruleErrors().length).toBeGreaterThan(0);
+      enter('2');
+      expect(component.ruleErrors()).toEqual([]);
+      component.save();
+      expect(catalog.save.calls.mostRecent().args[0].definition[field]).toBe(2);
+      expect(component.error()).toBe('');
+    });
+  }
+
+  it('keeps both adjustments within the new threat level when lowering it', () => {
+    const component = fixture.componentInstance;
+    component.create();
+    component.form.patchValue({ threatLevel: 6, protection: 'Armadura', lifeAdjustment: -5, resistanceAdjustment: -5 });
+    component.updateThreatLevel(1);
+    fixture.detectChanges();
+    const sliders = fixture.nativeElement.querySelectorAll('.rule-summary input[type="range"]');
+    expect(sliders[0].min).toBe('-2');
+    expect(sliders[1].min).toBe('-1');
+    expect(component.preview()?.life).toBe(0);
+    expect(component.preview()?.resistance).toBe(0);
+  });
+
   it('limits basic actions and refuses rule errors without saving', () => {
     const component = fixture.componentInstance;
     component.create();

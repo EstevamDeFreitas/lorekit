@@ -1,5 +1,6 @@
+import { DynamicSliderFieldComponent } from '../../../components/dynamic-slider-field/dynamic-slider-field.component';
 import { DynamicListFieldComponent } from '../../../components/dynamic-list-field/dynamic-list-field.component';
-import { ListFieldOptions, parseListValue, serializeListValue } from '../../../models/dynamicfields.model';
+import { SliderFieldOptions, ListFieldOptions, parseListValue, serializeListValue } from '../../../models/dynamicfields.model';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -18,6 +19,7 @@ import { Dialog } from '@angular/cdk/dialog';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   calculateNpc,
+  createNpcDefinition,
   NPC_ATTRIBUTES,
   NPC_DAMAGE,
   validateNpcDefinition,
@@ -44,7 +46,7 @@ import { AssetUrlPipe } from '../../../pipes/asset-url.pipe';
 
 @Component({
   selector: 'irpw-npc-catalog',
-  imports: [ReactiveFormsModule, AssetUrlPipe, NavButtonComponent, ButtonComponent, InputComponent, TextAreaComponent, DynamicListFieldComponent, ComboBoxComponent, HexColorPickerComponent],
+  imports: [ReactiveFormsModule, AssetUrlPipe, NavButtonComponent, ButtonComponent, InputComponent, TextAreaComponent, DynamicListFieldComponent, DynamicSliderFieldComponent, ComboBoxComponent, HexColorPickerComponent],
   templateUrl: './irpw-npc-catalog.component.html',
   styleUrl: './irpw-npc-catalog.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -86,7 +88,9 @@ export class IrpwNpcCatalogComponent {
     { value: 'trigger', label: 'Gatilho' },
     { value: 'limitation', label: 'Limitação' },
   ];
-  readonly threatOptions = [1, 2, 3, 4, 5, 6].map(value => ({ value, label: `NA ${value}` }));
+  readonly threatOptions = ['Figurante', 'Comum', 'Elite', 'Chefe', 'Massiva', 'Terrível'].map(
+    (name, index) => ({ value: index + 1, label: `NA ${index + 1} · ${name}` }),
+  );
   readonly attributeOptions = this.attributes.map(value => ({ value, label: this.attributeLabels[value] }));
   readonly damageOptions = this.damages.map(value => ({ value, label: this.damageLabels[value] }));
   readonly form = this.fb.group({
@@ -136,12 +140,34 @@ export class IrpwNpcCatalogComponent {
     return parseListValue(value, this.listOptions).items.join('\n');
   }
 
+  private adjustmentOptions(base: number): SliderFieldOptions {
+    return { version: 1, kind: 'slider', min: Math.max(-5, -base), max: 5, step: 1, defaultValue: 0 };
+  }
+
+  updateThreatLevel(level: number | null): void {
+    const controls = this.form.controls;
+    this.updateControl(controls.threatLevel, level);
+    if (level === null) return;
+    for (const [control, base] of [
+      [controls.lifeAdjustment, 2 * level],
+      [controls.resistanceAdjustment, level],
+    ] as const) {
+      if (control.value < -base) this.updateControl(control, -base);
+    }
+  }
+
   readonly preview = computed(() => {
     this.version();
     try {
-      const values = calculateNpc(this.definition());
+      // Incomplete tags and actions should not hide the resource controls.
+      const { threatLevel, protection, lifeAdjustment, resistanceAdjustment } = this.form.getRawValue();
+      const values = calculateNpc({
+        ...createNpcDefinition(), threatLevel, protection, lifeAdjustment, resistanceAdjustment,
+      });
       return values && {
         ...values,
+        lifeOptions: this.adjustmentOptions(values.lifeBase),
+        resistanceOptions: this.adjustmentOptions(values.resistanceBase),
         lifeBoxes: Array.from({ length: values.life }),
         resistanceBoxes: Array.from({ length: values.resistance }),
       };
@@ -175,6 +201,10 @@ export class IrpwNpcCatalogComponent {
     if (control.value === value) return;
     control.setValue(value);
     control.markAsDirty();
+  }
+
+  updateModifier(control: FormControl<number>, value: string | number | null): void {
+    this.updateControl(control, Number(value ?? 0));
   }
 
   updateTagType(index: number, value: NpcTagType | null): void {
@@ -212,7 +242,12 @@ export class IrpwNpcCatalogComponent {
     if (!selected) return;
     this.form.markAllAsTouched();
     if (this.form.invalid) {
+      this.editorSection.set('base');
       this.error.set('Confira o nome do PNJ.');
+      return;
+    }
+    if (this.ruleErrors().length) {
+      this.error.set('');
       return;
     }
     try {
