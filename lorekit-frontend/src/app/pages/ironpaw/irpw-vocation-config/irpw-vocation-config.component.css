@@ -162,7 +162,7 @@
 }
 
 .circle-checkbox:focus-visible {
-  outline: 2px solid #facc15;
+  outline: 2px solid var(--action-focus);
   outline-offset: 2px;
 }
 

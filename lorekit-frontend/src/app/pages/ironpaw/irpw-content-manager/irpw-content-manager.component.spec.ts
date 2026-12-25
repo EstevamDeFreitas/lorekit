@@ -1,3 +1,5 @@
+import { IrpwConditionCatalogService } from '../../../services/irpw-condition-catalog.service';
+import { CONDITIONS } from '../../../models/irpw-conditions.model';
 import { fakeAsync, TestBed, ComponentFixture, tick } from '@angular/core/testing';
 import { IrpwContentManagerComponent } from './irpw-content-manager.component';
 import {
@@ -30,6 +32,10 @@ describe('Ironpaw content manager UI', () => {
     await TestBed.configureTestingModule({
       imports: [IrpwContentManagerComponent],
       providers: [
+        { provide: IrpwConditionCatalogService, useValue: {
+          getDefinitions: () => Object.values(CONDITIONS),
+          saveDefinitions: jasmine.createSpy('saveDefinitions'),
+        } },
         { provide: IrpwItemCatalogService, useValue: catalog },
         { provide: IrpwItemPortabilityService, useValue: {} },
       ],
@@ -37,6 +43,27 @@ describe('Ironpaw content manager UI', () => {
     fixture = TestBed.createComponent(IrpwContentManagerComponent);
     fixture.detectChanges();
   });
+  it('edits conditions in the manager and keeps the draft when switching tabs', () => {
+    const root: HTMLElement = fixture.nativeElement;
+    const click = (selector: string) => {
+      root.querySelector<HTMLButtonElement>(selector)!.click();
+      fixture.detectChanges();
+    };
+    const tab = '.content-tabs [aria-label="Condições"]';
+    click(tab);
+    click('.manager-grid .toolbar app-button button');
+    const name = root.querySelector<HTMLInputElement>('irpw-conditions .condition-catalog__identity input')!;
+    name.value = 'Ofuscado';
+    name.dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+    click('.content-tabs [aria-label="Itens"]');
+    click(tab);
+    click('.manager-grid .editor-header app-button button');
+    expect(TestBed.inject(IrpwConditionCatalogService).saveDefinitions)
+      .toHaveBeenCalledWith(jasmine.arrayContaining([jasmine.objectContaining({ label: 'Ofuscado' })]));
+    expect(root.querySelector('irpw-conditions .condition-catalog__header')).toBeNull();
+  });
+
   it('opens an item with shared fields and a live preview', () => {
     fixture.nativeElement.querySelector('.catalog-row').click();
     fixture.detectChanges();

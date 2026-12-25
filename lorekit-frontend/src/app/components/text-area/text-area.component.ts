@@ -5,6 +5,7 @@ import { HistoryFieldDirective } from '../../directives/history-field.directive'
 import { HistoryField } from '../../models/entity-history.model';
 
 @Component({
+  host: { '[style.--field-accent]': 'accentColor()' },
   selector: 'app-text-area',
   imports: [FormsModule, NgClass, HistoryFieldDirective],
   template: `
@@ -16,6 +17,7 @@ import { HistoryField } from '../../models/entity-history.model';
   styleUrl: './text-area.component.css',
 })
 export class TextAreaComponent {
+  readonly accentColor = input<string>();
   historyField = input<string | HistoryField | null>(null);
   historyRead = input<(() => string) | null>(null);
   label = input.required<string>();

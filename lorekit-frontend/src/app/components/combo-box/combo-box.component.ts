@@ -24,6 +24,7 @@ import { fromEvent } from 'rxjs';
   host: { '(window:resize)': 'closeDropdown()' },
 })
 export class ComboBoxComponent {
+  readonly accentColor = input<string>();
   label = input.required<string>();
   labelColor = input<string | null>(null);
   items = input.required<any[]>();

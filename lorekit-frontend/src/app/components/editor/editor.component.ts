@@ -46,6 +46,10 @@ type TextStyleSnapshot = {
 
 @Component({
   selector: 'app-editor',
+  host: {
+    '[style.--action-primary-bg]': 'accentColor()',
+    '[style.--action-focus]': 'accentColor()',
+  },
   imports: [IconButtonComponent, HexColorPickerComponent],
   template: `
     <div class="relative">
@@ -124,6 +128,7 @@ type TextStyleSnapshot = {
   encapsulation: ViewEncapsulation.Emulated
 })
 export class EditorComponent implements AfterViewInit, OnDestroy{
+  readonly accentColor = input<string>();
   readonly historyField = input<string | HistoryField | null>(null);
   private readonly historyContext = inject(EntityHistoryContextDirective, { optional: true });
   private readonly history = inject(EntityHistoryService);

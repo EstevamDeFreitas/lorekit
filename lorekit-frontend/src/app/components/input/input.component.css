@@ -1,3 +1,8 @@
 :host {
   display: block;
 }
+
+:host input:focus {
+  --tw-ring-color: var(--field-accent, var(--color-zinc-100));
+  caret-color: var(--field-accent, auto);
+}

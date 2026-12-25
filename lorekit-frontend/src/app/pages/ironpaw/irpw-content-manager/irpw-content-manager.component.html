@@ -47,7 +47,47 @@
     <app-nav-button label="Dinheiro" icon="fa-solid fa-coins" size="sm" [active]="contentTab === 'money'" (click)="contentTab = 'money'" />
     <app-nav-button label="PNJs" icon="fa-solid fa-masks-theater" size="sm" [active]="contentTab === 'npcs'" (click)="contentTab = 'npcs'; npcTabOpened = true" />
     <app-nav-button label="Vocações" icon="fa-solid fa-hat-wizard" size="sm" [active]="contentTab === 'vocations'" (click)="contentTab = 'vocations'; vocationsTabOpened = true" />
+    <app-nav-button label="Condições" icon="fa-solid fa-heart-pulse" size="sm" [active]="contentTab === 'conditions'" (click)="contentTab = 'conditions'; conditionsTabOpened = true" />
   </nav>
+  @if (conditionsTabOpened) {
+    <div [hidden]="contentTab !== 'conditions'">
+      <div class="manager-grid" [class.show-editor]="conditionEditorOpen">
+        <aside class="catalog-panel entity-properties-panel">
+          <div class="catalog-heading">
+            <h2>Condições</h2>
+            <span class="count">{{ conditions.filteredDefinitions.length }}</span>
+          </div>
+          <div class="toolbar">
+            <app-input type="search" label="Buscar condições" placeholder="Buscar condições..." [(value)]="conditions.search" />
+            <app-button nativeType="button" size="xs" icon="fa-plus" label="Nova condição"
+              (click)="conditions.createCondition(); conditionEditorOpen = true" />
+          </div>
+          <div class="catalog-list scrollbar-dark">
+            @for (definition of conditions.filteredDefinitions; track definition.code) {
+              <button type="button" class="catalog-row" [class.selected]="conditions.draft?.code === definition.code"
+                [attr.aria-current]="conditions.draft?.code === definition.code ? 'true' : null"
+                (click)="conditions.selectCondition(definition); conditionEditorOpen = true">
+                <span class="item-icon" aria-hidden="true"><i [class]="'fa-solid ' + definition.icon" [style.color]="definition.color"></i></span>
+                <span class="item-copy"><strong>{{ definition.label }}</strong><small>{{ conditions.categoryLabel[definition.category] }}</small></span>
+              </button>
+            } @empty {
+              <p class="p-3 text-sm text-zinc-400">Nenhuma condição encontrada.</p>
+            }
+          </div>
+        </aside>
+        <main class="editor-panel entity-properties-panel">
+          <button type="button" class="back-link" (click)="conditionEditorOpen = false">Voltar às condições</button>
+          <header class="editor-header">
+            <h2>{{ conditions.draft?.label || 'Nova condição' }}</h2>
+            <span role="status" class="text-xs text-zinc-300">{{ conditions.status() }}</span>
+            <app-button nativeType="button" size="xs" icon="fa-check" label="Salvar condições"
+              [disabled]="!conditions.draft?.label?.trim()" (click)="conditions.save()" />
+          </header>
+          <irpw-conditions #conditions [catalogMode]="true" />
+        </main>
+      </div>
+    </div>
+  }
   @if (vocationsTabOpened) {
     <div [hidden]="contentTab !== 'vocations'"><irpw-vocations [catalogMode]="true" /></div>
   }

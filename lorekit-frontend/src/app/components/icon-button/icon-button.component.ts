@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 
 @Component({
   selector: 'app-icon-button',
+  host: { '[style.--button-accent]': 'accentColor()', '[class.has-accent]': '!!accentColor()', '[class.accent-primary]': "buttonType() === 'primary'" },
   imports: [NgClass, RouterLink],
   template: `<button [attr.type]="nativeType()" [attr.aria-expanded]="expanded()" [ngClass]="buttonClasses" [routerLink]="this.route()" [title]="title()" [attr.aria-label]="title()" [disabled]="disabled()">
   <i [ngClass]="icon()" aria-hidden="true"></i>
@@ -13,6 +14,7 @@ import { RouterLink } from '@angular/router';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class IconButtonComponent {
+  readonly accentColor = input<string>();
   buttonType = input<string>('primary');
   size = input<string>('base');
   icon = input<string>('fa-solid fa-plus');

@@ -5,6 +5,7 @@ import { Params, Router, RouterLink, RouterLinkActive } from '@angular/router';
 
 @Component({
   selector: 'app-button',
+  host: { '[style.--button-accent]': 'accentColor()', '[class.has-accent]': '!!accentColor()', '[class.accent-primary]': "buttonType() === 'primary'" },
   imports: [NgClass, RouterLink, RouterLinkActive],
   template: `
     @if (this.route() == null){
@@ -36,6 +37,7 @@ import { Params, Router, RouterLink, RouterLinkActive } from '@angular/router';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ButtonComponent {
+  readonly accentColor = input<string>();
   label = input.required<string>();
   buttonType = input<StyleType>('primary');
   disabled = input<boolean>(false);

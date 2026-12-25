@@ -102,7 +102,7 @@
 .nav-button--section.nav-button--active:hover {
   background-color: transparent;
   box-shadow: none;
-  color: var(--action-primary-bg);
+  color: var(--nav-accent, var(--action-primary-bg));
 }
 
 .nav-button--section.nav-button--active .nav-button-content {
@@ -112,7 +112,7 @@
 
 .nav-button--section:focus-visible {
   border-radius: .25rem .25rem 0 0;
-  outline-color: var(--color-rose-300);
+  outline-color: var(--nav-accent, var(--color-rose-300));
   outline-offset: -2px;
 }
 

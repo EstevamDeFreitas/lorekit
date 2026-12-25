@@ -808,3 +808,24 @@ body:has(app-main-ui) #titlebar { pointer-events: none; }
 .window-control:hover { background: var(--color-zinc-800); color: #fff; }
 .window-control--close:hover { background: #be123c; }
 .window-control:focus-visible { outline: 2px solid #fda4af; outline-offset: 1px; }
+
+/* Ironpaw dialogs are mounted outside the character sheet in CDK overlays. */
+.screen-dialog.ironpaw-dialog,
+html[data-lorekit-glass] .screen-dialog.ironpaw-dialog {
+  background: transparent;
+  border: 0;
+  backdrop-filter: none;
+}
+.irpw-glass-dialog {
+  --entity-glass-color: var(--action-primary-bg);
+  --irpw-accent: var(--action-primary-bg);
+  color: #fafafa;
+  background:
+    radial-gradient(ellipse 36rem 21rem at 0 0, color-mix(in srgb, var(--irpw-accent) 17%, transparent), transparent 80%),
+    linear-gradient(145deg, rgb(39 39 42 / 82%), rgb(12 12 16 / 79%));
+  border: 1px solid rgb(212 212 216 / 23%);
+  border-radius: 1rem;
+  box-shadow: inset 0 1px rgb(255 255 255 / 10%), 0 24px 64px rgb(0 0 0 / 36%);
+  backdrop-filter: blur(26px) saturate(140%);
+  -webkit-backdrop-filter: blur(26px) saturate(140%);
+}

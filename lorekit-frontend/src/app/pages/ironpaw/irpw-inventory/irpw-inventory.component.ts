@@ -51,7 +51,7 @@ import { EntityHistoryService } from '../../../services/entity-history.service';
 })
 export class IrpwInventoryComponent {
   readonly characterId = input<string>('');
-  readonly accentColor = input<string>('#eab308');
+  readonly accentColor = input<string>('#e11d48');
   private readonly dialog = inject(Dialog);
   readonly addModal = viewChild.required<TemplateRef<unknown>>('addModal');
   private addDialog: DialogRef<unknown> | undefined;

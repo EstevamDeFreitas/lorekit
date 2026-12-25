@@ -5,6 +5,7 @@ import { HistoryFieldDirective } from '../../directives/history-field.directive'
 import { HistoryField } from '../../models/entity-history.model';
 
 @Component({
+  host: { '[style.--field-accent]': 'accentColor()' },
   selector: 'app-input',
   imports: [FormsModule, CommonModule, HistoryFieldDirective],
   template: `
@@ -37,6 +38,7 @@ import { HistoryField } from '../../models/entity-history.model';
   styleUrl: './input.component.css'
 })
 export class InputComponent {
+  readonly accentColor = input<string>();
   historyField = input<string | HistoryField | null>(null);
   historyRead = input<(() => string) | null>(null);
   label = input<string>('');

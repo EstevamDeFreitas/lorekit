@@ -1,3 +1,4 @@
+import { IrpwConditionsComponent } from '../irpw-conditions/irpw-conditions.component';
 import { EntityAtlasBackgroundComponent } from '../../../components/entity-atlas-background/entity-atlas-background.component';
 import { IrpwVocationsComponent } from '../irpw-vocations/irpw-vocations.component';
 import { NavButtonComponent } from '../../../components/nav-button/nav-button.component';
@@ -53,6 +54,7 @@ import { SKILL, SKILL_LABEL } from '../../../models/irpw-attributes-skills.model
   imports: [
     EntityAtlasBackgroundComponent,
     IrpwVocationsComponent,
+    IrpwConditionsComponent,
     IrpwNpcCatalogComponent,
     FormsModule,
     NavButtonComponent,
@@ -72,7 +74,9 @@ import { SKILL, SKILL_LABEL } from '../../../models/irpw-attributes-skills.model
 })
 export class IrpwContentManagerComponent implements OnInit, OnDestroy {
   private readonly cdr = inject(ChangeDetectorRef);
-  contentTab: 'items' | 'money' | 'npcs' | 'vocations' = 'items';
+  contentTab: 'items' | 'money' | 'npcs' | 'vocations' | 'conditions' = 'items';
+  conditionsTabOpened = false;
+  conditionEditorOpen = false;
   npcTabOpened = false;
   vocationsTabOpened = false;
   previewOpen = false;

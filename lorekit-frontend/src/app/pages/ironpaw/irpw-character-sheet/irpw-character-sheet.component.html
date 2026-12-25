@@ -17,7 +17,7 @@
 
             <!-- World filter -->
             <div class="mb-3">
-              <app-combo-box
+              <app-combo-box [accentColor]="characterAtlasColor"
                 class="w-full"
                 label="Filtro de mundo"
                 [items]="availableWorlds"
@@ -89,7 +89,7 @@
                   }
                   <div class="flex-1 flex flex-col gap-2">
                     <div class="flex items-end gap-2">
-                      <app-combo-box
+                      <app-combo-box [accentColor]="characterAtlasColor"
                         class="min-w-0 flex-1"
                         label="Espécie"
                         [items]="availableSpecies"
@@ -111,7 +111,7 @@
                       }
                     </div>
                     <div class="flex items-end gap-2">
-                      <app-combo-box
+                      <app-combo-box [accentColor]="characterAtlasColor"
                         class="min-w-0 flex-1"
                         label="Vocação"
                         [items]="availableVocations"
@@ -735,19 +735,24 @@
                         }
                       </div>
                     </section>
-                    <div class="rounded-md bg-zinc-925 border border-zinc-800 p-3">
-                      <h1 class="text-center mb-3">Subespecializações</h1>
+                    <section class="specialties ironpaw-overview-section">
+                      <h3 class="text-sm font-semibold">Subespecializações</h3>
+                      <p class="my-2 text-xs leading-5 text-zinc-300"><strong>+1 no teste</strong> quando o conhecimento for relevante. Não se aplica diretamente a rolagens ofensivas.</p>
                       <div class="flex flex-col gap-2">
                         @for (subspecialization of subspecializationsData; track $index; let subspecializationIndex = $index) {
-                          <input [historyField]="{ column: 'subspecialization', label: 'Subespecializações' }" [historyRead]="readSubspecializationHistory"
+                          <label class="specialty">
+                            <i [class]="subspecialization ? 'fa-solid fa-tag' : 'fa-solid fa-plus'" aria-hidden="true"></i>
+                            <input [attr.aria-label]="'Subespecialização ' + (subspecializationIndex + 1)" [historyField]="{ column: 'subspecialization', label: 'Subespecializações' }" [historyRead]="readSubspecializationHistory"
                             type="text"
                             class="w-full rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-white outline-none transition focus:border-zinc-500"
                             [ngModel]="subspecialization"
                             (ngModelChange)="onSubspecializationChange(subspecializationIndex, $event)"
                             [placeholder]="subspecializationIndex === subspecializationsData.length - 1 ? 'Adicionar subespecialização...' : 'Subespecialização'">
+                          </label>
                         }
                       </div>
-                    </div>
+                      <p class="mt-3 text-xs leading-5 text-zinc-400">Não há níveis. Vocações e marcos podem aumentar o bônus ou conceder habilidades.</p>
+                    </section>
                   </div>
                   <div class="character-tabs-column p-3">
                     <div class="flex-4 flex flex-col">
@@ -781,7 +786,6 @@
                                       <h2 id="overview-shortcuts-title" class="text-sm font-semibold text-zinc-100">Atalhos favoritos</h2>
                                       <p class="mt-1 text-xs text-zinc-500">Armas equipadas e poderes favoritos ficam prontos para abrir daqui.</p>
                                     </div>
-                                    <button type="button" class="text-xs text-rose-300 transition hover:text-rose-200" (click)="selectTab('skills')">Ver poderes</button>
                                   </div>
                                   <div class="flex flex-wrap gap-2">
                                     @for (attack of getFavoriteAttacks(); track attack.favoriteKey) {
@@ -936,14 +940,9 @@
                               <div class="flex items-center justify-between gap-3 mb-4">
                                 <div>
                                   <h2 class="text-sm font-semibold text-zinc-100">Marcos narrativos</h2>
-                                  <p class="text-xs text-zinc-500">Cada marco usa JSON próprio com tipo, habilidades e atributos/perícias.</p>
+                                  <p class="text-xs text-zinc-500">Marcos ativos concedem efeitos e definem valores mínimos para atributos e perícias.</p>
                                 </div>
-                                <button
-                                  type="button"
-                                  class="ironpaw-action-button"
-                                  (click)="addMark()">
-                                  <i class="fa-solid fa-plus" aria-hidden="true"></i> Adicionar marco
-                                </button>
+                                <app-button nativeType="button" size="xs" icon="fa-plus" label="Adicionar marco" [accentColor]="characterAtlasColor" (click)="addMark()" />
                               </div>
 
                               <section class="ironpaw-skill-section mark-section">
@@ -1000,13 +999,13 @@
                                     </div>
 
                                     <ng-template #markDialog>
-                                      <section class="ability-modal mark-modal" role="dialog" aria-modal="true" aria-label="Editar marco narrativo">
+                                      <section class="ability-modal mark-modal irpw-glass-dialog" role="dialog" aria-modal="true" aria-label="Editar marco narrativo">
                                       <header class="mark-modal__header"><div><h3>{{ mark.name || 'Editar marco' }}</h3><p>Detalhes, efeitos e atributos do marco narrativo.</p></div><button type="button" aria-label="Fechar" (click)="closeAbilityDialog()"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></header>
                                       <nav class="mark-modal__tabs scrollbar-dark" aria-label="Seções do marco">
-                                        <app-nav-button [accentColor]="characterAtlasColor" label="Base" icon="fa-solid fa-sliders" size="sm" [active]="markEditorTab === 'base'" (click)="markEditorTab = 'base'"></app-nav-button>
-                                        <app-nav-button [accentColor]="characterAtlasColor" label="Poderes e passivas" icon="fa-solid fa-book-open" size="sm" [active]="markEditorTab === 'effects'" (click)="markEditorTab = 'effects'"></app-nav-button>
-                                        <app-nav-button [accentColor]="characterAtlasColor" label="Fraquezas" icon="fa-solid fa-triangle-exclamation" size="sm" [active]="markEditorTab === 'weaknesses'" (click)="markEditorTab = 'weaknesses'"></app-nav-button>
-                                        <app-nav-button [accentColor]="characterAtlasColor" label="Atributos e perícias" icon="fa-solid fa-dice-d20" size="sm" [active]="markEditorTab === 'attributes'" (click)="markEditorTab = 'attributes'"></app-nav-button>
+                                        <app-nav-button label="Base" icon="fa-solid fa-sliders" size="sm" [active]="markEditorTab === 'base'" (click)="markEditorTab = 'base'"></app-nav-button>
+                                        <app-nav-button label="Poderes e passivas" icon="fa-solid fa-book-open" size="sm" [active]="markEditorTab === 'effects'" (click)="markEditorTab = 'effects'"></app-nav-button>
+                                        <app-nav-button label="Fraquezas" icon="fa-solid fa-triangle-exclamation" size="sm" [active]="markEditorTab === 'weaknesses'" (click)="markEditorTab = 'weaknesses'"></app-nav-button>
+                                        <app-nav-button label="Atributos e perícias" icon="fa-solid fa-dice-d20" size="sm" [active]="markEditorTab === 'attributes'" (click)="markEditorTab = 'attributes'"></app-nav-button>
                                       </nav>
                                       <div class="mark-modal__body scrollbar-dark">
                                       <div class="mark-modal__layout">
@@ -1089,7 +1088,7 @@
                                         }
                                       </div>
                                       </div>
-                                      <footer class="mark-modal__footer"><span>As alterações são salvas automaticamente.</span><button type="button" class="ironpaw-action-button" (click)="closeAbilityDialog()">Concluído</button></footer>
+                                      <footer class="mark-modal__footer"><span>As alterações são salvas automaticamente.</span><app-button nativeType="button" size="xs" label="Concluído" (click)="closeAbilityDialog()" /></footer>
                                       </section>
                                     </ng-template>
                                   </article>
@@ -1105,22 +1104,23 @@
                             }
                             @case ('notes') {
                               @if (currentSheet; as sheet) {
-                                <section class="sheet-notes"><h3>Anotações gerais</h3><app-editor [historyField]="{ column: 'notes', label: 'Anotações gerais' }" [entityId]="sheet.id" entityTable="IRPWCharacterSheet" [entityName]="selectedCharacter.name" docTitle="Anotações" [document]="sheet.notes || ''" (saveDocument)="saveNotes(sheet, $event)"></app-editor><small>As alterações são salvas automaticamente.</small></section>
+                                <section class="sheet-notes"><h3>Anotações gerais</h3><app-editor [accentColor]="characterAtlasColor" [historyField]="{ column: 'notes', label: 'Anotações gerais' }" [entityId]="sheet.id" entityTable="IRPWCharacterSheet" [entityName]="selectedCharacter.name" docTitle="Anotações" [document]="sheet.notes || ''" (saveDocument)="saveNotes(sheet, $event)"></app-editor><small>As alterações são salvas automaticamente.</small></section>
                               }
                             }
                             @case ('inventory') {
-                              <irpw-inventory [characterId]="selectedCharacterId" [accentColor]="characterAtlasColor || '#eab308'"></irpw-inventory>
+                              <irpw-inventory [characterId]="selectedCharacterId" [accentColor]="characterAtlasColor || '#e11d48'"></irpw-inventory>
                             }
                             @case ('skills') {
                               <div class="flex flex-col gap-4">
-                                <div class="flex items-center justify-between gap-3">
+                                <div class="flex flex-wrap items-center justify-between gap-3">
                                   <div>
                                     <h3 class="text-sm font-semibold text-zinc-100">Poderes</h3>
                                     <p class="text-xs text-zinc-500">Poderes, magias e passivas ficam organizados por tipo. Favoritos aparecem nos atalhos da aba Geral.</p>
                                   </div>
-                                  <button
-                                    type="button"
-                                    class="ironpaw-action-button" (click)="addHability('technical')">Adicionar poder</button><button type="button" class="ironpaw-action-button" (click)="addHability('magic')">Adicionar magia</button>
+                                  <div class="flex flex-wrap gap-2">
+                                    <app-button nativeType="button" size="xs" icon="fa-plus" label="Adicionar poder" [accentColor]="characterAtlasColor" (click)="addHability('technical')" />
+                                    <app-button nativeType="button" size="xs" icon="fa-plus" label="Adicionar magia" [accentColor]="characterAtlasColor" (click)="addHability('magic')" />
+                                  </div>
                                 </div>
 
                                 @for (type of habilityTypeOptions; track type.value) {
@@ -1151,7 +1151,7 @@
                                               <p class="ability-card-description">{{ hability.description || 'Adicione a descrição e o efeito desta habilidade.' }}</p>
                                             </div>
                                             <button type="button" class="ironpaw-action-button" (click)="openAbilityDialog(ownAbilityDialog)">Editar habilidade e efeitos</button>
-                                            <ng-template #ownAbilityDialog><section class="ability-modal" role="dialog" aria-modal="true" aria-label="Editar habilidade"><header><h3>{{ hability.name || 'Nova habilidade' }}</h3><button type="button" aria-label="Fechar" (click)="closeAbilityDialog()"><i class="fa-solid fa-xmark"></i></button></header>
+                                            <ng-template #ownAbilityDialog><section class="ability-modal irpw-glass-dialog" [style.--irpw-accent]="characterAtlasColor" role="dialog" aria-modal="true" aria-label="Editar habilidade"><header><h3>{{ hability.name || 'Nova habilidade' }}</h3><button type="button" aria-label="Fechar" (click)="closeAbilityDialog()"><i class="fa-solid fa-xmark"></i></button></header>
                                             <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
                                               <label class="flex flex-col gap-1 text-xs text-zinc-400">
                                                 Nome
@@ -1175,8 +1175,8 @@
                                                 <textarea [historyField]="{ column: 'habilities', label: 'Habilidades' }" [historyRead]="readHabilitiesHistory" class="min-h-20 rounded-lg border border-zinc-700 bg-zinc-950/70 px-3 py-2 text-sm text-white outline-none transition focus:border-zinc-500" [(ngModel)]="hability.description" (ngModelChange)="onHabilitiesChange()" placeholder="Descreva o efeito da habilidade."></textarea>
                                               </label>
                                             </div>
-                                            <irpw-ability-mechanics [ability]="hability" [favoritePrefix]="getOwnedAbilityFavoriteKey(hability, habilityIndex)" [favorites]="favoriteActionsData" (favoriteToggle)="toggleActionFavorite($event)" (changed)="onHabilitiesChange()"></irpw-ability-mechanics></section></ng-template>
-                                            <app-icon-button size="lg" buttonType="secondary" [title]="(hability.rollSkill ? 'Preparar rolagem de ' : 'Ver efeito de ') + hability.name" [icon]="hability.rollSkill ? 'fa-solid fa-dice' : 'fa-solid fa-eye'" (click)="activateAbilityShortcut(hability)"></app-icon-button>
+                                            <irpw-ability-mechanics [accentColor]="characterAtlasColor" [ability]="hability" [favoritePrefix]="getOwnedAbilityFavoriteKey(hability, habilityIndex)" [favorites]="favoriteActionsData" (favoriteToggle)="toggleActionFavorite($event)" (changed)="onHabilitiesChange()"></irpw-ability-mechanics></section></ng-template>
+                                            <app-icon-button nativeType="button" [accentColor]="characterAtlasColor" size="lg" buttonType="secondary" [title]="(hability.rollSkill ? 'Preparar rolagem de ' : 'Ver efeito de ') + hability.name" [icon]="hability.rollSkill ? 'fa-solid fa-dice' : 'fa-solid fa-eye'" (click)="activateAbilityShortcut(hability)"></app-icon-button>
                                           </article>
                                         }
                                       }
@@ -1192,7 +1192,7 @@
                                               <button type="button" class="ironpaw-favorite-button" [class.is-favorite]="isActionFavorite(hability.favoriteKey)" [attr.aria-pressed]="isActionFavorite(hability.favoriteKey)" [attr.aria-label]="isActionFavorite(hability.favoriteKey) ? 'Remover habilidade dos favoritos' : 'Adicionar habilidade aos favoritos'" (click)="toggleActionFavorite(hability.favoriteKey)">
                                                 <i class="fa-solid fa-star" aria-hidden="true"></i>
                                               </button>
-                                              <app-icon-button size="lg" buttonType="secondary" [title]="(hability.rollSkill ? 'Preparar rolagem de ' : 'Ver efeito de ') + hability.name" [icon]="hability.rollSkill ? 'fa-solid fa-dice' : 'fa-solid fa-eye'" (click)="activateAbilityShortcut(hability)"></app-icon-button>
+                                              <app-icon-button nativeType="button" [accentColor]="characterAtlasColor" size="lg" buttonType="secondary" [title]="(hability.rollSkill ? 'Preparar rolagem de ' : 'Ver efeito de ') + hability.name" [icon]="hability.rollSkill ? 'fa-solid fa-dice' : 'fa-solid fa-eye'" (click)="activateAbilityShortcut(hability)"></app-icon-button>
                                             </div>
                                           </div>
                                           <div class="ability-card-content">
@@ -1200,7 +1200,7 @@
                                             <p class="ability-card-description">{{ hability.description || 'Sem descrição.' }}</p>
                                           </div>
                                           <button type="button" class="ironpaw-action-button" (click)="openAbilityDialog(inheritedAbilityDialog)">Descrição completa e efeitos</button>
-                                          <ng-template #inheritedAbilityDialog><section class="ability-modal" role="dialog" aria-modal="true" aria-label="Detalhes da habilidade"><header><h3>{{ hability.name }}</h3><button type="button" aria-label="Fechar" (click)="closeAbilityDialog()"><i class="fa-solid fa-xmark"></i></button></header><p>{{ hability.description || 'Sem descrição.' }}</p><irpw-ability-mechanics [ability]="hability" [readonly]="true" [favoritePrefix]="hability.favoriteKey" [favorites]="favoriteActionsData" (favoriteToggle)="toggleActionFavorite($event)"></irpw-ability-mechanics></section></ng-template>
+                                          <ng-template #inheritedAbilityDialog><section class="ability-modal irpw-glass-dialog" [style.--irpw-accent]="characterAtlasColor" role="dialog" aria-modal="true" aria-label="Detalhes da habilidade"><header><h3>{{ hability.name }}</h3><button type="button" aria-label="Fechar" (click)="closeAbilityDialog()"><i class="fa-solid fa-xmark"></i></button></header><p>{{ hability.description || 'Sem descrição.' }}</p><irpw-ability-mechanics [accentColor]="characterAtlasColor" [ability]="hability" [readonly]="true" [favoritePrefix]="hability.favoriteKey" [favorites]="favoriteActionsData" (favoriteToggle)="toggleActionFavorite($event)"></irpw-ability-mechanics></section></ng-template>
                                           @if (hability.type === 'magic') { <button type="button" class="ironpaw-action-button ability-roll-button" (click)="personalizeAbility(hability)">Criar cópia na ficha para remodelar</button> }
                                         </article>
                                       }
@@ -1263,15 +1263,15 @@
 
         <div class="roll-panel-body">
           <div class="roll-fields">
-            <app-combo-box class="min-w-0" label="Perícia" [items]="rollSkillOptions" compareProp="id" displayProp="name"
+            <app-combo-box [accentColor]="characterAtlasColor" class="min-w-0" label="Perícia" [items]="rollSkillOptions" compareProp="id" displayProp="name"
               [clearable]="true" [(comboValue)]="selectedRollSkill" (comboValueChange)="onRollSkillChange()">
             </app-combo-box>
-            <app-combo-box class="min-w-0" label="Bônus base" [items]="rollBonusSourceOptions" compareProp="id" displayProp="name"
+            <app-combo-box [accentColor]="characterAtlasColor" class="min-w-0" label="Bônus base" [items]="rollBonusSourceOptions" compareProp="id" displayProp="name"
               [(comboValue)]="selectedRollBonusSource" (comboValueChange)="onRollBonusSourceChange()">
             </app-combo-box>
           </div>
           @if (selectedRollBonusSource === 'perception') {
-            <app-combo-box class="block mt-3" label="Percepção usada no bônus" [items]="rollPerceptionOptions" compareProp="id" displayProp="name"
+            <app-combo-box [accentColor]="characterAtlasColor" class="block mt-3" label="Percepção usada no bônus" [items]="rollPerceptionOptions" compareProp="id" displayProp="name"
               [clearable]="true" [(comboValue)]="selectedRollPerception" (comboValueChange)="onRollPerceptionChange()">
             </app-combo-box>
           }

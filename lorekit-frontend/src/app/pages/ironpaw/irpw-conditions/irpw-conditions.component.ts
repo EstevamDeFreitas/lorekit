@@ -1,7 +1,7 @@
 import { HexColorPickerComponent } from '../../../components/hex-color-picker/hex-color-picker.component';
 import { IconSelectorComponent } from '../../../components/icon-selector/icon-selector.component';
 import { CommonModule } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { Component, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DialogRef } from '@angular/cdk/dialog';
 import {
@@ -47,7 +47,8 @@ interface ConditionDraft {
   selector: 'irpw-conditions',
   imports: [HexColorPickerComponent, IconSelectorComponent, CommonModule, FormsModule],
   template: `
-    <section class="condition-catalog">
+    <section class="condition-catalog" [class.is-embedded]="catalogMode()" [class.irpw-glass-dialog]="!catalogMode()">
+      @if (!catalogMode()) {
       <header class="condition-catalog__header">
         <div>
           <h2>Condições</h2>
@@ -57,8 +58,10 @@ interface ConditionDraft {
           <i class="fa-solid fa-xmark" aria-hidden="true"></i>
         </button>
       </header>
+      }
 
       <div class="condition-catalog__layout">
+        @if (!catalogMode()) {
         <nav class="condition-catalog__list" aria-label="Catálogo de condições">
           <button type="button" class="condition-catalog__new" (click)="createCondition()">
             <i class="fa-solid fa-plus" aria-hidden="true"></i>
@@ -74,6 +77,7 @@ interface ConditionDraft {
             </button>
           }
         </nav>
+        }
 
         @if (draft; as condition) {
           <div class="condition-catalog__editor">
@@ -182,6 +186,7 @@ interface ConditionDraft {
               }
             </div>
 
+            @if (!catalogMode()) {
             <footer class="condition-catalog__footer">
               <span class="condition-catalog__code">Código: {{ condition.code }}</span>
               <div>
@@ -189,6 +194,7 @@ interface ConditionDraft {
                 <button type="button" class="condition-catalog__save" [disabled]="!condition.label.trim()" (click)="save()">Salvar condições</button>
               </div>
             </footer>
+            }
           </div>
         } @else {
           <div class="condition-catalog__empty">Selecione uma condição ou crie uma nova.</div>
@@ -199,7 +205,14 @@ interface ConditionDraft {
   styleUrl: './irpw-conditions.component.css',
 })
 export class IrpwConditionsComponent {
-  private readonly dialogRef = inject(DialogRef<boolean>);
+  readonly catalogMode = input(false);
+  search: string | null = '';
+  readonly status = signal('');
+  private readonly dialogRef = inject(DialogRef<boolean>, { optional: true });
+  get filteredDefinitions(): ConditionDefinition[] {
+    const query = this.search?.trim().toLocaleLowerCase('pt-BR');
+    return query ? this.definitions.filter(entry => entry.label.toLocaleLowerCase('pt-BR').includes(query)) : this.definitions;
+  }
   private readonly catalog = inject(IrpwConditionCatalogService);
 
   definitions = this.catalog.getDefinitions();
@@ -230,7 +243,7 @@ export class IrpwConditionsComponent {
 
   selectCondition(definition: ConditionDefinition): void {
     this.commitDraftToList();
-    this.draft = this.toDraft(definition);
+    this.draft = this.toDraft(this.definitions.find(entry => entry.code === definition.code) ?? definition);
   }
 
   createCondition(): void {
@@ -258,17 +271,23 @@ export class IrpwConditionsComponent {
   }
 
   save(): void {
+    if (!this.draft?.label.trim()) return;
     this.commitDraftToList();
     this.catalog.saveDefinitions(this.definitions);
-    this.dialogRef.close(true);
+    if (this.catalogMode()) {
+      this.status.set('Condições salvas.');
+      setTimeout(() => this.status.set(''), 3000);
+    } else {
+      this.dialogRef?.close(true);
+    }
   }
 
   close(): void {
-    this.dialogRef.close(false);
+    this.dialogRef?.close(false);
   }
 
   private commitDraftToList(): void {
-    if (!this.draft) return;
+    if (!this.draft?.label.trim()) return;
     const saved = this.fromDraft(this.draft);
     const existingIndex = this.definitions.findIndex(definition => definition.code === saved.code);
     if (existingIndex === -1) this.definitions = [...this.definitions, saved];

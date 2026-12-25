@@ -5,12 +5,14 @@ import { IrpwVocationHability, IrpwSpellRemodeling } from '../../../models/irpw-
 
 @Component({
   selector: 'irpw-ability-mechanics',
+  host: { '[style.--irpw-accent]': 'accentColor()' },
   imports: [FormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './irpw-ability-mechanics.component.html',
   styleUrl: './irpw-ability-mechanics.component.css',
 })
 export class IrpwAbilityMechanicsComponent {
+  readonly accentColor = input<string>();
   readonly ability = input.required<IrpwVocationHability>();
   readonly readonly = input(false);
   readonly changed = output<void>();

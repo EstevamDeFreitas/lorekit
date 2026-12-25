@@ -5,6 +5,7 @@ import { NgClass } from '@angular/common';
 
 @Component({
   selector: 'app-nav-button',
+  host: { '[style.--nav-accent]': 'accentColor()' },
   imports: [NgClass, RouterLink, RouterLinkActive],
   templateUrl: './nav-button.component.html',
   styleUrl: './nav-button.component.css',
