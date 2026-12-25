@@ -6,7 +6,7 @@
         Organize suas posses e escolha o que está pronto para uso.
       </p>
     </div>
-    <app-button nativeType="button" [accentColor]="accentColor()"
+    <app-button class="hover-accent" nativeType="button" [accentColor]="accentColor()"
       size="xs"
       buttonType="primary"
       icon="fa-plus" label="Adicionar item"
@@ -15,7 +15,7 @@
     ></app-button>
   </div>
   <ng-template #addModal>
-    <div class="add-panel" [style.--inventory-accent]="accentColor()">
+    <div class="add-panel scrollbar-dark" [style.--inventory-accent]="accentColor()">
       <div class="details-heading"><h3>Adicionar item</h3><app-button nativeType="button" [accentColor]="accentColor()" label="Fechar" size="xs" buttonType="secondary" (click)="closeAdd()"></app-button></div>
       <nav class="add-tabs" aria-label="Adicionar item">
         <app-nav-button label="Do catálogo" icon="fa-solid fa-book" size="sm" [accentColor]="accentColor()" [active]="addMode === 'catalog'" (click)="addMode = 'catalog'"></app-nav-button>
@@ -30,7 +30,7 @@
           <app-text-area [accentColor]="accentColor()" label="Descrição" [(value)]="quickItem.description" height="h-24"></app-text-area>
           <app-text-area [accentColor]="accentColor()" label="Efeito" [(value)]="quickItem.effects" height="h-24"></app-text-area>
           <details><summary>Equipamento e pilhas</summary><div class="quick-options"><label>Limite da pilha<input type="number" min="1" [(ngModel)]="quickItem.definition.stackLimit" /></label>
-            @for (slot of slots; track slot) { <label><input type="checkbox" [checked]="quickItem.definition.equipmentSlots.includes(slot)" (change)="toggleQuickSlot(slot, $any($event.target).checked)" />{{ slotLabel[slot] }}</label> }
+            @for (slot of slots; track slot) { <label><input type="checkbox" [app-checkbox]="accentColor()" [checked]="quickItem.definition.equipmentSlots.includes(slot)" (change)="toggleQuickSlot(slot, $any($event.target).checked)" />{{ slotLabel[slot] }}</label> }
           </div></details>
           <p class="hint">O item ficará disponível no catálogo e nesta ficha.</p>
           <app-button nativeType="button" [accentColor]="accentColor()" label="Criar e adicionar" size="sm" [disabled]="!quickItem.name.trim()" (click)="createQuickItem()"></app-button>
@@ -43,7 +43,7 @@
         placeholder="Buscar no catálogo"
         label="Buscar no catálogo"
       ></app-input>
-      <div class="add-list">
+      <div class="add-list scrollbar-dark">
         @for (item of visibleCatalogItems(); track item.id) {
           <button type="button" (click)="addItem(item)">
             <span class="catalog-item-icon" aria-hidden="true">
@@ -87,20 +87,21 @@
                 <span>Arsenal</span><small>Armas e reserva</small>
               </div>
             }
+            @let equippedEntry = entryForSlot(slot);
             <div
               class="slot-card"
               cdkDropList
               [cdkDropListData]="emptyDropList"
               (cdkDropListDropped)="dropOnSlot($event, slot)"
-              [style.background-color]="entryForSlot(slot)?.snapshot?.definition?.backgroundColor || null"
-              [style.border-color]="entryForSlot(slot)?.snapshot?.definition?.color || null"
-              [class.active]="equipment[slot]"
+              [style.background-color]="equippedEntry?.snapshot?.definition?.backgroundColor || null"
+              [style.border-color]="equippedEntry?.snapshot?.definition?.color || null"
+              [class.active]="!!equippedEntry"
               [class.drag-target-compatible]="isSlotCompatible(slot)"
               [class.drag-target-incompatible]="!!draggedEntry && !isSlotCompatible(slot)"
               [class.blocked]="slot === 'secondary' && secondaryBlocked"
             >
               <span class="slot-label">{{ slotLabel[slot] }}</span>
-              @if (entryForSlot(slot); as entry) {
+              @if (equippedEntry; as entry) {
                 <button
                   type="button"
                   class="equipped"

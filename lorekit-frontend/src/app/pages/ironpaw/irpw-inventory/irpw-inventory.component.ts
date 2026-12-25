@@ -1,3 +1,4 @@
+import { CheckboxDirective } from '../../../components/checkbox/checkbox.directive';
 import { Dialog, DialogRef } from '@angular/cdk/dialog';
 import { TemplateRef, viewChild } from '@angular/core';
 import { NavButtonComponent } from '../../../components/nav-button/nav-button.component';
@@ -44,7 +45,7 @@ import { EntityHistoryService } from '../../../services/entity-history.service';
 
 @Component({
   selector: 'irpw-inventory',
-  imports: [NavButtonComponent, ComboBoxComponent, IrpwWalletComponent, CdkConnectedOverlay, CdkOverlayOrigin, FormsModule, ButtonComponent, InputComponent, TextAreaComponent, AssetUrlPipe, CdkDrag, CdkDropList, CdkDropListGroup],
+  imports: [CheckboxDirective, NavButtonComponent, ComboBoxComponent, IrpwWalletComponent, CdkConnectedOverlay, CdkOverlayOrigin, FormsModule, ButtonComponent, InputComponent, TextAreaComponent, AssetUrlPipe, CdkDrag, CdkDropList, CdkDropListGroup],
   templateUrl: './irpw-inventory.component.html',
   styleUrl: './irpw-inventory.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

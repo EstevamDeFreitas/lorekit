@@ -4,19 +4,19 @@
 
 - 
 
-**[🍀Introdução do Ironpaw🌿	3](#🍀introdução-do-ironpaw🌿)**
+**[🍀Introdução do Ironpaw🌿	4](#🍀introdução-do-ironpaw🌿)**
 
 [Conceitos Básicos	4](#conceitos-básicos)
 
 [**⏱️Ironpaw Resumido	4**](#⏱️ironpaw-resumido)
 
-[Como funcionam as Rolagens	4](#como-funcionam-as-rolagens)
+[Como funcionam as Rolagens	5](#como-funcionam-as-rolagens)
 
 [Testes Comuns e Adversativos	5](#testes-comuns-e-adversativos)
 
 [Resultados	5](#resultados)
 
-[Combate Narrativo (Visão Geral)	5](#combate-narrativo-\(visão-geral\))
+[Combate Narrativo (Visão Geral)	6](#combate-narrativo-\(visão-geral\))
 
 [Vida e Defesa (Conceito)	6](#vida-e-defesa-\(conceito\))
 
@@ -24,7 +24,7 @@
 
 [Personagens jogáveis em poucas palavras	6](#personagens-jogáveis-em-poucas-palavras)
 
-[**🌿Regras Fundamentais	6**](#🌿regras-fundamentais)
+[**🌿Regras Fundamentais	7**](#🌿regras-fundamentais)
 
 [🎲 Rolagens Comuns	7](#🎲-rolagens-comuns)
 
@@ -34,211 +34,243 @@
 
 [🔃 Aplicando Vantagens e Penalidades de rolagem	8](#🔃-aplicando-vantagens-e-penalidades-de-rolagem)
 
-[🔷Atributos e Perícias	9](#🔷atributos-e-perícias)
+[🔷Atributos e Perícias	10](#🔷atributos-e-perícias)
 
 [💪 CORPO	11](#💪-corpo)
 
 [🧠 MENTE	11](#🧠-mente)
 
-[🗣️ PRESENÇA	11](#🗣️-presença)
+[🗣️ PRESENÇA	12](#🗣️-presença)
 
 [🛠️ TÉCNICA	12](#🛠️-técnica)
 
 [👁️ PERCEPÇÃO	12](#👁️-percepção)
 
-[💛Perícias de Defesas	12](#💛perícias-de-defesas)
+[💛Perícias de Defesas	13](#💛perícias-de-defesas)
 
 [🏷️ Subespecializações	13](#🏷️-subespecializações)
 
 [🎬Cenas	13](#🎬cenas)
 
-[❤️‍🩹Descanso Breve	14](#❤️‍🩹descanso-breve)
+[🕵️ Furtividade e Investigação	14](#🕵️-furtividade-e-investigação)
 
-[👊 Combate Narrativo	14](#👊-combate-narrativo)
+[❤️‍🩹Descanso Breve	15](#❤️‍🩹descanso-breve)
 
-[💥Ataques	15](#💥ataques)
+[👊 Combate Narrativo	16](#👊-combate-narrativo)
 
-[🗝️ Marcos Narrativos	16](#🗝️-marcos-narrativos)
+[💥Ataques	16](#💥ataques)
 
-[🔁Alterações possíveis com Marcos Narrativos	16](#🔁alterações-possíveis-com-marcos-narrativos)
+[🗝️ Marcos Narrativos	17](#🗝️-marcos-narrativos)
 
-[🔐Marcos Ativos e Marcos Dormentes	18](#🔐marcos-ativos-e-marcos-dormentes)
+[🔁Alterações possíveis com Marcos Narrativos	18](#🔁alterações-possíveis-com-marcos-narrativos)
 
-[🔅Tipos de Marco Narrativo	18](#🔅tipos-de-marco-narrativo)
+[🔐Marcos Ativos e Marcos Dormentes	19](#🔐marcos-ativos-e-marcos-dormentes)
 
-[✨ Criando um Personagem e os seus Marcos Narrativos	20](#✨-criando-um-personagem-e-os-seus-marcos-narrativos)
+[🔅Tipos de Marco Narrativo	20](#🔅tipos-de-marco-narrativo)
 
-[📌 Conceito	20](#📌-conceito)
+[✨ Criando um Personagem e os seus Marcos Narrativos	21](#✨-criando-um-personagem-e-os-seus-marcos-narrativos)
 
-[📌 Base de atributos	20](#📌-base-de-atributos)
+[📌 Conceito	21](#📌-conceito)
 
-[📌 Espécie	20](#📌-espécie)
+[📌 Base de atributos	22](#📌-base-de-atributos)
 
-[📌 Vocação	22](#📌-vocação)
+[📌 Espécie	22](#📌-espécie)
 
-[📌O Passado e História	23](#📌o-passado-e-história)
+[📌 Vocação	23](#📌-vocação)
 
-[**🔮 Pontos, Recursos e Condições	24**](#🔮-pontos,-recursos-e-condições)
+[📌O Passado e História	25](#📌o-passado-e-história)
 
-[❤️ Caixas de Vida (CV)	24](#❤️-caixas-de-vida-\(cv\))
+[**🔮 Pontos, Recursos e Condições	26**](#🔮-pontos,-recursos-e-condições)
 
-[🪟Tabela de danos	25](#🪟tabela-de-danos)
+[❤️ Caixas de Vida (CV)	26](#❤️-caixas-de-vida-\(cv\))
 
-[💪🥶Resistências e Vulnerabilidades	26](#💪🥶resistências-e-vulnerabilidades)
+[🪟Tabela de danos	26](#🪟tabela-de-danos)
 
-[🪟Tabela de Resistências	26](#🪟tabela-de-resistências)
+[💪🥶Resistências e Vulnerabilidades	27](#💪🥶resistências-e-vulnerabilidades)
 
-[❣️ Estados de Saúde	26](#❣️-estados-de-saúde)
+[🪟Tabela de Resistências	27](#🪟tabela-de-resistências)
 
-[🖤Ferida Grave	27](#🖤ferida-grave)
+[❣️ Estados de Saúde	28](#❣️-estados-de-saúde)
 
-[⏳Recuperando-se de uma Ferida Grave	28](#⏳recuperando-se-de-uma-ferida-grave)
+[🖤Ferida Grave	29](#🖤ferida-grave)
 
-[👩‍🦽Traumas Permanentes	28](#👩‍🦽traumas-permanentes)
+[⏳Recuperando-se de uma Ferida Grave	29](#⏳recuperando-se-de-uma-ferida-grave)
 
-[🩹 Curando dano recebido	28](#🩹-curando-dano-recebido)
+[👩‍🦽Traumas Permanentes	29](#👩‍🦽traumas-permanentes)
 
-[🛡️Caixas de Resistência (CR)	29](#🛡️caixas-de-resistência-\(cr\))
+[🩹 Curando dano recebido	30](#🩹-curando-dano-recebido)
 
-[✴️ Medidor de Estresse	30](#✴️-medidor-de-estresse)
+[🛡️Caixas de Resistência (CR)	30](#🛡️caixas-de-resistência-\(cr\))
 
-[📉 Níveis de Estresse	31](#📉-níveis-de-estresse)
+[✴️ Medidor de Estresse	31](#✴️-medidor-de-estresse)
 
-[🔵 Calmo	31](#🔵-calmo)
+[📉 Níveis de Estresse	32](#📉-níveis-de-estresse)
 
-[🟠 Ansioso	31](#🟠-ansioso)
+[🔵 Calmo	33](#🔵-calmo)
 
-[🔴 Transtornado	32](#🔴-transtornado)
+[🟠 Ansioso	33](#🟠-ansioso)
 
-[🟣 Pertubado	32](#🟣-pertubado)
+[🔴 Transtornado	33](#🔴-transtornado)
 
-[⚫ Perdido	32](#⚫-perdido)
+[🟣 Pertubado	33](#🟣-pertubado)
 
-[⬇️Reduzindo Estresse	33](#⬇️reduzindo-estresse)
+[⚫ Perdido	34](#⚫-perdido)
 
-[😮‍💨Recompor-se	33](#😮‍💨recompor-se)
+[⬇️Reduzindo Estresse	34](#⬇️reduzindo-estresse)
 
-[🤝Acalmar o Próximo	33](#🤝acalmar-o-próximo)
+[😮‍💨Recompor-se	35](#😮‍💨recompor-se)
 
-[Fim de Cena tensa	34](#fim-de-cena-tensa)
+[🤝Acalmar o Próximo	35](#🤝acalmar-o-próximo)
 
-[Descanso Breve	34](#descanso-breve)
+[Fim de Cena tensa	35](#fim-de-cena-tensa)
 
-[Descanso Completo	34](#descanso-completo)
+[Descanso Breve	35](#descanso-breve)
 
-[🌀 Pontos de Essência	34](#🌀-pontos-de-essência)
+[Descanso Completo	35](#descanso-completo)
 
-[🪄Regras de Conjuração	34](#🪄regras-de-conjuração)
+[🌀 Pontos de Essência	36](#🌀-pontos-de-essência)
 
-[🎇 Magias-Chaves	35](#🎇-magias-chaves)
+[🪄Regras de Conjuração	36](#🪄regras-de-conjuração)
 
-[Truques	36](#truques)
+[🎇 Magias-Chaves	37](#🎇-magias-chaves)
 
-[Tabelas de Conjuração:	37](#tabelas-de-conjuração:)
+[Truques	38](#truques)
 
-[Essência Máxima e Grau de Magia	37](#essência-máxima-e-grau-de-magia)
+[Tabelas de Conjuração:	38](#tabelas-de-conjuração:)
 
-[Quantidade de Magias por nível de Conjuração	37](#quantidade-de-magias-por-nível-de-conjuração)
+[Essência Máxima e Grau de Magia	38](#essência-máxima-e-grau-de-magia)
 
-[Severidade de dano por grau de magia	38](#severidade-de-dano-por-grau-de-magia)
+[Quantidade de Magias por nível de Conjuração	39](#quantidade-de-magias-por-nível-de-conjuração)
 
-[✴️Estresse e Conjuração🌀	38](#✴️estresse-e-conjuração🌀)
+[Severidade de dano por grau de magia	39](#severidade-de-dano-por-grau-de-magia)
 
-[❇️Pontos de Vigor	39](#❇️pontos-de-vigor)
+[✴️Estresse e Conjuração🌀	40](#✴️estresse-e-conjuração🌀)
 
-[🪓Realizando Técnicas	39](#🪓realizando-técnicas)
+[❇️Pontos de Vigor	40](#❇️pontos-de-vigor)
 
-[💫Condições	40](#💫condições)
+[🪓Realizando Técnicas	41](#🪓realizando-técnicas)
 
-[Condições de Atributo:	40](#condições-de-atributo:)
+[💫Condições	42](#💫condições)
 
-[Atrapalhado	40](#atrapalhado)
+[Condições de Atributo:	42](#condições-de-atributo:)
 
-[Abalado	41](#abalado)
+[Atrapalhado	42](#atrapalhado)
 
-[Desconcentrado	41](#desconcentrado)
+[Abalado	42](#abalado)
 
-[Desorientado	41](#desorientado)
+[Desconcentrado	42](#desconcentrado)
 
-[Enfraquecido	41](#enfraquecido)
+[Desorientado	43](#desorientado)
 
-[Condições Especiais:	41](#condições-especiais:)
+[Enfraquecido	43](#enfraquecido)
 
-[Atordoado	41](#atordoado)
+[Condições Especiais:	43](#condições-especiais:)
 
-[Amedrontado	41](#amedrontado)
+[Atordoado	43](#atordoado)
 
-[Desacelerado	42](#desacelerado)
+[Amedrontado	43](#amedrontado)
 
-[Desequilibrado	42](#desequilibrado)
+[Desacelerado	43](#desacelerado)
 
-[Exaustão	42](#exaustão)
+[Desequilibrado	43](#desequilibrado)
 
-[Vulnerável	42](#vulnerável)
+[Exaustão	44](#exaustão)
 
-[Dano Persistente	42](#dano-persistente)
+[Vulnerável	44](#vulnerável)
 
-> > > [Sangramento	43](#sangramento)
+[Dano Persistente	44](#dano-persistente)
 
-> > > [Em chamas	43](#em-chamas)
+> > > [Sangramento	44](#sangramento)
 
-[Desmaiando	43](#desmaiando)
+> > > [Em chamas	45](#em-chamas)
 
-[Morrendo	43](#morrendo)
+[Desmaiando	45](#desmaiando)
 
-[Em Pânico	44](#em-pânico)
+[Morrendo	45](#morrendo)
 
-[Imobilizado	44](#imobilizado)
+[Inconsciente	45](#inconsciente)
 
-[**⚙️ Armas, Proteções e Itens	44**](#⚙️-armas,-proteções-e-itens)
+[Em Pânico	46](#em-pânico)
 
-[🪓Armas	45](#🪓armas)
+[Imobilizado	46](#imobilizado)
 
-[🛡️Proteções	46](#🛡️proteções)
+[**⚙️ Armas, Proteções e Itens	46**](#⚙️-armas,-proteções-e-itens)
 
-[🫙Itens 🔦	47](#🫙itens-🔦)
+[🪓Armas	46](#🪓armas)
 
-[Raridade de Itens	47](#raridade-de-itens)
+[🛡️Proteções	48](#🛡️proteções)
 
-[Categorias de Raridade	48](#categorias-de-raridade)
+[🫙Itens 🔦	49](#🫙itens-🔦)
 
-[🎒Itens Comuns	49](#🎒itens-comuns)
+[Raridade de Itens	49](#raridade-de-itens)
 
-[⛏️Ferramentas	49](#⛏️ferramentas)
+[Categorias de Raridade	49](#categorias-de-raridade)
 
-[🏺Consumíveis	50](#🏺consumíveis)
+[🎒Itens Comuns	50](#🎒itens-comuns)
 
-[Tipos de consumíveis	50](#tipos-de-consumíveis)
+[⛏️Ferramentas	51](#⛏️ferramentas)
 
-[Recuperação	50](#recuperação)
+[🏺Consumíveis	52](#🏺consumíveis)
 
-[Ofensivos	51](#ofensivos)
+[Tipos de consumíveis	52](#tipos-de-consumíveis)
 
-[Utilitários	51](#utilitários)
+[Recuperação	52](#recuperação)
 
-[🥾Equipamentos Vestíveis (Anéis, Joias, Talismãs, Roupas)	51](#🥾equipamentos-vestíveis-\(anéis,-joias,-talismãs,-roupas\))
+[Ofensivos	52](#ofensivos)
 
-[🔖Itens Únicos	52](#🔖itens-únicos)
+[Utilitários	52](#utilitários)
 
-[**👿 PNJS e Inimigos	53**](#👿-pnjs-e-inimigos)
+[🥾Equipamentos Vestíveis (Anéis, Joias, Talismãs, Roupas)	53](#🥾equipamentos-vestíveis-\(anéis,-joias,-talismãs,-roupas\))
 
-[Criação, Estrutura central e Nível de Ameaça	53](#heading=h.b94cdc5wpnne)
+[🔖Itens Únicos	53](#🔖itens-únicos)
 
-[Regras básicas	53](#heading=h.4vujoxmc90gc)
+[**👿 PNJS e Inimigos	54**](#👿-pnjs-e-inimigos)
 
-[Atributos Implícitos	53](#heading=h.o7sgzu61lh2r)
+[Estrutura de um PNJs	55](#heading=)
 
-[Nível de Ameaça	54](#heading=h.hgkxeay2shz9)
+[Regras básicas	55](#heading=)
 
-[Função	56](#heading=h.kwg4qg6cdamo)
+[Nível de Ameaça (NA)	56](#heading=)
 
-[CV, CR e Fraquezas	57](#heading=h.u7mqc4jajp2g)
+[Atributos implícitos	56](#heading=)
 
-[Ações Básicas e Assinaturas	58](#heading=h.tf9117kyy65l)
+[Caixas de Vida e Caixas de Resistência	57](#heading=)
 
-[Ações Básicas	58](#heading=h.kueg6pk7hz6)
+[Limites de dano	57](#heading=)
 
-[Assinaturas	59](#heading=h.be88enrl9btt)
+[Tags de Personalização	58](#heading=)
+
+[Tags de Competência	58](#heading=)
+
+[Diretriz de intensidade para modificadores fixos	59](#diretriz-de-intensidade-para-modificadores-fixos)
+
+[Limite por atributo em uma rolagem	59](#limite-por-atributo-em-uma-rolagem)
+
+[Tags de Propriedade	59](#heading=)
+
+[Resistências	60](#resistências)
+
+[Tags de Gatilho	60](#heading=)
+
+[Tags de Limitação	61](#heading=)
+
+[Fraquezas	62](#fraquezas)
+
+[Aplicação das Tags e ordem de resolução	62](#aplicação-das-tags-e-ordem-de-resolução)
+
+[Ações Básicas	63](#heading=)
+
+[Assinaturas	63](#heading=)
+
+[Informações adicionais pertinentes\!	64](#heading=)
+
+[PNJs fora de combate	65](#pnjs-fora-de-combate)
+
+[Exemplos de PNJs completos	65](#exemplos-de-pnjs-completos)
+
+[Modelo de ficha de PNJ	66](#modelo-de-ficha-de-pnj)
+
+[Regras de consistência resumidamente	67](#regras-de-consistência-resumidamente)
 
 # **🍀Introdução do Ironpaw🌿** {#🍀introdução-do-ironpaw🌿}
 
@@ -552,7 +584,7 @@ Entretanto existem dois tipos de Cena que não são separados por esse tipo de d
 
 Um **Descanso Completo** é um tipo de Cena que é mais duradouro e obrigatoriamente no final dela existem as demarcações de fim de Cena.
 
-### **🕵️ Furtividade e Investigação**
+### **🕵️ Furtividade e Investigação** {#🕵️-furtividade-e-investigação}
 
 A furtividade é resolvida pela ficção da cena e pelas regras normais de rolagem. Role quando houver risco real de ser percebido e o resultado puder mudar a situação.
 
@@ -572,10 +604,24 @@ Não existe falha automática para todo o grupo nem proteção automática por e
 **Resultados na narrativa**
 
 * ✅ **Sucesso** \- o personagem passa despercebido.   
-* **⚠️ Sucesso Parcial** \- consegue, mas deixa uma pista, perde tempo ou desperta suspeita.   
-* ❌ **Falha \-**  a tentativa é comprometida ou o observador ganha uma vantagem concreta. 
+* **⚠️ Sucesso Parcial** \- consegue, mas deixa uma pista, perde tempo ou desperta suspeita, dando uma vantagem leve para os procuradores ou vigilantes.  
+* ❌ **Falha \-**  a tentativa é comprometida e os personagens são avistados.
 
 Resultados naturais 10 e 1 aplicam seus efeitos especiais normais, adaptados à cena.
+
+#### **Execução Furtiva**
+
+Quando um PNJ estiver completamente vulnerável e o jogador conseguir preparar uma abordagem letal coerente, um ataque furtivo bem-sucedido pode matá-lo imediatamente.
+
+Essa resolução depende de três fatores:
+
+* **Preparação:** o jogador conseguiu criar uma oportunidade favorável por meio de furtividade, estratégia ou exploração do ambiente.  
+* **Vulnerabilidade:** o alvo não possui proteção ou resistência capaz de impedir a execução.  
+* **Execução:** o jogador obteve sucesso total no teste necessário.
+
+Se os três fatores forem atendidos, o PNJ pode ser eliminado imediatamente, sem precisar passar por uma sequência convencional de combate ou perder todas as suas CV.
+
+A execução não é garantida apenas por estar escondido: o narrador deve considerar a anatomia, resistência, proteção e circunstâncias do alvo.
 
 ### **❤️‍🩹Descanso Breve** {#❤️‍🩹descanso-breve}
 
@@ -589,7 +635,7 @@ Para que um Descanso Breve ocorra deve-se:
 
 Ao terminar um Descanso Breve são recuperados:
 
-* Recupera todos seus Pontos de Resistência  
+* Recupera todos seus Caixas de Resistência  
 * Cargas do Poder de Vocação  
 * Vigor   
 * Condições que não são permanentes ou com tempo indeterminado (caso haja tratamento para tal.)
@@ -769,7 +815,7 @@ Com a frase criada podemos ir para o próximo passo, definir uma **Espécie**. A
 Outra forma de criar uma Linhagem é torná-la **profunda**. Uma **Linhagem Profunda** influência a Espécie do personagem de forma que altera as suas características, transformando-as em outras, mas mantendo a identidade da principal da Espécie. Elas fazem isso através de uma **temática** específica, que auxilia a modificar habilidades existentes.
 
 **O Canino**  
-**Olfato 3 | Visão 0 | Audição 1**  
+**Olfato 3 \| Visão 0 \| Audição 1**  
 **CV base: \+ 3**  
 **Passiva de Espécie:** O Canino sempre sabe onde seus aliados estão, a lealdade o guia até eles inconscientemente.  
 **Fraqueza:** Odores fortes desnorteiam tremendamente O Canino, tornando difícil se concentrar em ambientes com alta quantidade de cheiros diferentes. Para testes,que exigem de sua **atenção e foco,** ele possui \-1 até sair do ambiente.  
@@ -898,8 +944,7 @@ Estados de Vida representam o quão bem um personagem está em um combate ou Cen
 * **Crítico:**  
   Esse personagem está por um fio, tendo apenas **um CV restante** antes de começar a desmaiar. Quando nesse estado é recomendado recuar e fugir do perigo, já que **seus testes para evitar uma Ferida Grave passam a receber \-2**.  
 * **Criticamente Ferido (0 MV restante):**  
-  Quando um personagem não tem mais **nenhum CV restante**, o personagem ganha a condição [**Desmaiando**](#desmaiando). Ele ainda pode agir, mas de forma debilitada. Curar remove a condição.   
-  * Se ele chegar neste estado **três vezes em uma mesma cena de confronto**, as próximas vezes que ele entrará em no estado **Morrendo** ao invés de **Desmaiando** perdendo a capacidade de agir.
+  Quando um personagem não tem mais **nenhum CV restante**, o personagem ganha a condição [**Desmaiando**](#desmaiando). Ele ainda pode agir, mas de forma debilitada. Curar remove a condição. 
 
 #### **🖤Ferida Grave** {#🖤ferida-grave}
 
@@ -911,7 +956,7 @@ Infelizmente, receber uma Ferida Grave é fácil se um personagem não estiver p
 * **⚠️ Sucesso Parcial** \- **evita a Ferida Grave** mas **contraí uma Condição Moderada temporariamente**.  
 * ❌ **Falha** \- Em uma falha contrai uma **Condição Severa** condizente com o trauma da sua ferida.
 
-Um personagem pode acumular até 3 Feridas Graves antes de cair para Morrendo imediatamente, podendo apenas ser **estabilizado** e removido da cena de Combate.
+Sempre que um personagem tiver uma Ferida Grave não tratada e estabilizada, **cair para 0 CV aplica Morrendo**.  Um personagem pode acumular até 3 Feridas Graves, ao atingir o máximo ele é retirado da cena de combate, podendo até mesmo morrer.
 
 ##### **⏳Recuperando-se de uma Ferida Grave** {#⏳recuperando-se-de-uma-ferida-grave}
 
@@ -934,7 +979,7 @@ A forma mais comum de se recuperar é através do **descanso completo** — quan
 Outra forma de cura, que pode ser feita durante o dia, é o **Tratamento de Ferimentos**, que exige uma hora de dedicação, geralmente dentro de um descanso breve.
 
 * O personagem treinado realiza um **Teste de Medicina** com dificuldade normal (ou difícil, dependendo da situação).  
-  * Se for bem-sucedido, recupera **metade das suas CV**, remove condições causadas por ferimentos comuns e estabiliza temporariamente as condições causadas por Feridas Graves.  
+  * Se for bem-sucedido, recupera **1d4 de CV**, remove condições causadas por ferimentos comuns e estabiliza temporariamente as condições causadas por Feridas Graves.  
   * Personagens sem treinamento em Medicina também podem tentar, mas recuperam apenas **1 CV ainda removendo condições causadas por ferimentos.**  
 * Um personagem só pode ser curado dessa forma novamente apenas após receber dano.
 
@@ -1191,8 +1236,8 @@ Observações:
 | Quantidade de Magias por nível de Conjuração |  |  |
 | ----- | :---: | :---: |
 | **Nível de Conjuração** | **Quantidade de Truques** | **Quantidade de Magias-Chave** |
-| **Sem Treinamento** | **3** | **0** |
-| **Conjuração Treinada** | **3** | **3** |
+| **Sem Treinamento** | **2** | **0** |
+| **Conjuração Treinada** | **2** | **3** |
 | **Conjuração Intermediária** | **3** | **4** |
 | **Conjuração Mestre** | **3** | **5** |
 
@@ -1295,6 +1340,14 @@ A não ser que seja dito o contrário, ou que a situação não seja favorável,
 * Moderado \= \-1d10 em rolagens de **Mente, Presença, Técnica e Percepção**  
 * Severa \= **Desvantagem** em rolagens de **Mente, Presença, Técnica e Percepção**.
 
+##### **Desprevenido**
+
+A criatura foi surpreendida por uma ameaça que não percebeu ou não teve oportunidade de antecipar, ficando temporariamente incapaz de reagir adequadamente.
+
+* Enquanto estiver Desprevenida diante da ameaça, não pode realizar uma defesa ativa contra o primeiro ataque que a surpreender.  
+* O atacante recebe **Vantagem Forte (+1d10)** nesse ataque.  
+* A condição termina após a resolução desse primeiro ataque ou quando a criatura percebe a ameaça e consegue se preparar para reagir.
+
 ##### **Amedrontado**  {#amedrontado}
 
 * Leve \= \-2 em rolagens e testes que não envolvem fugir ou evitar a fonte de medo.  
@@ -1362,7 +1415,9 @@ Enquanto tiver essa condição a criatura está recebendo dano por rodada. Essa 
   * A dificuldade “pausa” quando a condição termina, e resume seu crescimento ao adquiri-la novamente. Ela apenas retorna à rotineira no final de um Descanso Completo.  
 * A condição termina automaticamente quando a fonte que está provocando ela se extingue. 
 
-##### **Inconsciente** 
+##### **Inconsciente**  {#inconsciente}
+
+* O personagem é considerado fora da cena, e não pode agir de forma alguma a não ser que seja acordado.
 
 ##### **Em Pânico** {#em-pânico}
 
@@ -1787,11 +1842,11 @@ Representam aptidões, deficiências e especializações que alteram rolagens. U
 | Movimentos Desajeitados | −1 ao modificador fixo em tarefas que exijam coordenação motora precisa. |
 | Especialista em Emboscadas | \+1d10 ao atacar um alvo que ainda não percebeu a presença do PNJ. |
 
-#### **Diretriz de intensidade para modificadores fixos**
+#### **Diretriz de intensidade para modificadores fixos** {#diretriz-de-intensidade-para-modificadores-fixos}
 
  ±1 a ±2 são valores usuais; ±3 representa uma especialização excepcional; valores maiores podem existir, mas exigem justificativa clara e atenção ao impacto na cena. Esta é uma diretriz de consistência, não um orçamento de pontos nem um limite rígido.
 
-#### **Limite por atributo em uma rolagem**
+#### **Limite por atributo em uma rolagem** {#limite-por-atributo-em-uma-rolagem}
 
 Em uma mesma rolagem, no máximo uma Tag de Competência pode modificar numericamente o atributo principal da ação. Não se acumulam automaticamente duas Tags de Competência que beneficiem ou prejudiquem a mesma rolagem. Se mais de uma parecer aplicável, o narrador escolhe o mais relevante para a ação.
 
@@ -1811,7 +1866,7 @@ Representam características relativamente constantes do PNJ. Uma Propriedade n�
 | Autoridade Reconhecida | Pode justificar acesso ou cooperação de quem reconheça a posição do PNJ. |
 | Corpo Incorpóreo | Define quais obstáculos atravessa e quais interações ainda podem afetá-lo. |
 
-#### **Resistências**
+#### **Resistências** {#resistências}
 
 Resistências são Tags de Propriedade que representam interações específicas com tipos de dano, condições, ambientes ou abordagens. Toda resistência mecânica deve indicar o que afeta e qual efeito produz.  
 • Resistência a fogo: reduz dano de fogo pelo valor ou grau definido.  
@@ -1848,7 +1903,7 @@ Representam vulnerabilidades, restrições e condições que impedem o PNJ de us
 
 Uma descrição como 'é impulsivo' pode ser apenas narrativa. Uma Limitação jogável explica o que acontece, quando acontece e como os personagens podem explorá-la.
 
-#### **Fraquezas**
+#### **Fraquezas** {#fraquezas}
 
 Fraquezas expressam vulnerabilidades narrativas ou mecânicas. PNJs importantes devem possuir ao menos uma vulnerabilidade, Fraqueza ou Limitação explorável quando isso fizer sentido para seu conceito. PNJs simples ou descartáveis podem não possuir Fraquezas.  
 Uma Fraqueza pode, por exemplo:
@@ -1864,7 +1919,7 @@ Uma Fraqueza pode, por exemplo:
 
 ### 
 
-### **Aplicação das Tags e ordem de resolução**
+### **Aplicação das Tags e ordem de resolução** {#aplicação-das-tags-e-ordem-de-resolução}
 
 1\. Identifique a ação e seu atributo principal.  
 2\. Defina a rolagem-base pelo NA.  
@@ -1921,7 +1976,7 @@ Exemplo de Assinatura: **Rugido de Ruína (Presença) —** a criatura emite um 
 
 ## **Informações adicionais pertinentes\!**
 
-### **PNJs fora de combate**
+### **PNJs fora de combate** {#pnjs-fora-de-combate}
 
 O sistema de Tags também se aplica a PNJs sociais, investigadores, comerciantes, guias, autoridades, artesãos e outras figuras que não sejam combatentes. O NA só precisa ser definido quando houver risco ou consequência relevante que exija resolução mecânica. Ações sem oposição ou sem consequência relevante podem ser resolvidas narrativamente.
 
@@ -1935,7 +1990,7 @@ O sistema de Tags também se aplica a PNJs sociais, investigadores, comerciantes
 • Ação Básica — Localizar Registro (Mente): procura um documento dentro dos arquivos a que tem acesso.  
 • Assinaturas: nenhuma, salvo se houver uma capacidade especial relevante para a história.
 
-### **Exemplos de PNJs completos**
+### **Exemplos de PNJs completos** {#exemplos-de-pnjs-completos}
 
 **Predador de Ruínas — NA 3**  
 Conceito: criatura que espreita exploradores, ataca de surpresa e recua quando perde a vantagem.  
@@ -1964,7 +2019,7 @@ Conceito: guarda treinado que protege uma entrada e tenta impedir a passagem sem
 • Assinaturas: nenhuma necessária para uma aparição simples.  
 • Fraquezas: podem ser omitidas se o guarda for incidental; para um guarda importante, definir uma vulnerabilidade explorável.
 
-### **Modelo de ficha de PNJ**
+### **Modelo de ficha de PNJ** {#modelo-de-ficha-de-pnj}
 
 Use apenas os campos relevantes para a cena. Categorias sem Tags podem ser omitidas.  
 Nome:  
@@ -1983,7 +2038,7 @@ Fraquezas:
 Observações:  
 As Tags podem ser descritas de forma compacta. Uma resistência, Fraqueza ou propriedade já definida em uma Tag não precisa ser repetida em outra seção, desde que fique fácil encontrar seu efeito durante a cena.
 
-### **Regras de consistência resumidamente**
+### **Regras de consistência resumidamente** {#regras-de-consistência-resumidamente}
 
 * O NA define a rolagem-base; as Tags personalizam o PNJ.  
 * Nenhuma rolagem ultrapassa 4d10.  

@@ -1,3 +1,4 @@
+import { CheckboxDirective } from '../../../components/checkbox/checkbox.directive';
 import { ButtonComponent } from '../../../components/button/button.component';
 import { IrpwRepertoireEditorComponent } from '../irpw-repertoire-editor/irpw-repertoire-editor.component';
 import { EntityAtlasBackgroundComponent } from '../../../components/entity-atlas-background/entity-atlas-background.component';
@@ -147,7 +148,7 @@ interface ResourceValueState {
 
 @Component({
   selector: 'irpw-character-sheet',
-  imports: [ButtonComponent, IrpwRepertoireEditorComponent, EntityAtlasBackgroundComponent, HexColorPickerComponent, IconSelectorComponent, IconButtonComponent, EntityHistoryContextDirective, HistoryFieldDirective, CommonModule, NgClass, FormsModule, OverlayModule, EditorComponent, ComboBoxComponent, NavButtonComponent, AssetUrlPipe, IrpwInventoryComponent, IrpwAbilityMechanicsComponent],
+  imports: [A11yModule, CheckboxDirective, ButtonComponent, IrpwRepertoireEditorComponent, EntityAtlasBackgroundComponent, HexColorPickerComponent, IconSelectorComponent, IconButtonComponent, EntityHistoryContextDirective, HistoryFieldDirective, CommonModule, NgClass, FormsModule, OverlayModule, EditorComponent, ComboBoxComponent, NavButtonComponent, AssetUrlPipe, IrpwInventoryComponent, IrpwAbilityMechanicsComponent],
   templateUrl: './irpw-character-sheet.component.html',
   styleUrl: './irpw-character-sheet.component.css',
 })
@@ -161,7 +162,6 @@ export class IrpwCharacterSheetComponent implements OnInit {
     this.parseSubspecializations();
     this.parseHabilities();
     this.parseLifepoints();
-    this.parseSeriousWounds();
     this.parseConditions();
     this.parseMarks();
     this.refreshInheritedHabilities();
@@ -241,6 +241,7 @@ export class IrpwCharacterSheetComponent implements OnInit {
 
   isSaving = false;
   private readonly saveTask = new FlushableDebounce(inject(DestroyRef), 600);
+  lifePanel: 'status' | 'wounds' | null = null;
   isLifeSettingsOpen = false;
   pendingLifeMaxPoints: number | null = null;
   pendingLifeTemporaryPoints = 0;
@@ -317,7 +318,7 @@ export class IrpwCharacterSheetComponent implements OnInit {
     return mapping;
   }
 
-  lifepointsData: { maxPoints: number | null; currentPoints: number | null; temporaryPoints?: number; temporaryCurrentPoints?: number } = { maxPoints: null, currentPoints: null };
+  lifepointsData: { stabilizedWounds?: boolean[]; maxPoints: number | null; currentPoints: number | null; temporaryPoints?: number; temporaryCurrentPoints?: number } = { maxPoints: null, currentPoints: null };
   defensepointsData: IrpwDefensePointsEnvelope = parseIrpwDefensePoints(null);
   resourceData: Record<ResourceKey, ResourceValueState> = {
     stress: { currentPoints: 0, maxPoints: null },
@@ -386,7 +387,6 @@ export class IrpwCharacterSheetComponent implements OnInit {
     this.parseHabilities();
     this.parseFavoriteActions();
     this.parseLifepoints();
-    this.parseSeriousWounds();
     this.parseDefensepoints();
     this.parseResources();
     this.parseConditions();
@@ -497,6 +497,8 @@ export class IrpwCharacterSheetComponent implements OnInit {
       this.saveTask.flush();
     }
 
+    this.lifePanel = null;
+    this.isLifeSettingsOpen = this.isResistanceSettingsOpen = false;
     this.selectedCharacterId = characterId;
     this.activeAbilityDetail = null;
     this.rollShortcutLabel = '';
@@ -535,7 +537,6 @@ export class IrpwCharacterSheetComponent implements OnInit {
     this.parseHabilities();
     this.parseFavoriteActions();
     this.parseLifepoints();
-    this.parseSeriousWounds();
     this.parseDefensepoints();
     this.parseResources();
     this.parseConditions();
@@ -1224,57 +1225,51 @@ export class IrpwCharacterSheetComponent implements OnInit {
   }
 
   parseLifepoints() {
+    const count = Number(this.currentSheet?.seriousWoundCount ?? 0);
+    this.seriousWoundCount = Number.isFinite(count) ? Math.min(3, Math.max(0, Math.trunc(count))) : 0;
     try {
       const parsed = this.currentSheet?.lifepoints
         ? JSON.parse(this.currentSheet.lifepoints)
         : { maxPoints: null, currentPoints: null };
       const maxPoints = Math.max(this.normalizeLifeMaxPoints(parsed.maxPoints) ?? 0, this.getLifeMinimum());
       this.lifepointsData = {
+        stabilizedWounds: Array.from({ length: this.seriousWoundCount }, (_, i) => parsed.stabilizedWounds?.[i] === true),
         maxPoints,
         temporaryPoints: this.normalizeTemporaryCount(parsed.temporaryPoints),
         temporaryCurrentPoints: Math.min(this.normalizeTemporaryCount(parsed.temporaryPoints), this.normalizeTemporaryCount(parsed.temporaryCurrentPoints)),
         currentPoints: this.normalizeLifeCurrentPoints(parsed.currentPoints, maxPoints),
       };
     } catch {
-      this.lifepointsData = { maxPoints: this.getLifeMinimum(), currentPoints: null };
+      this.lifepointsData = { maxPoints: this.getLifeMinimum(), currentPoints: null, stabilizedWounds: Array(this.seriousWoundCount).fill(false) };
     }
   }
 
-  private parseSeriousWounds(): void {
-    const value = Number(this.currentSheet?.seriousWoundCount ?? 0);
-    this.seriousWoundCount = Number.isFinite(value)
-      ? Math.min(3, Math.max(0, Math.trunc(value)))
-      : 0;
+  get hasUntreatedWound(): boolean {
+    return this.seriousWoundCount > (this.lifepointsData.stabilizedWounds?.filter(Boolean).length ?? 0);
   }
 
   addSeriousWound(): void {
-    if (!this.currentSheet || this.seriousWoundCount >= 3) {
-      return;
-    }
-
-    this.seriousWoundCount += 1;
-    this.onSeriousWoundCountChange();
-  }
-
-  removeSeriousWound(): void {
-    if (!this.currentSheet || this.seriousWoundCount <= 0) {
-      return;
-    }
-
-    this.seriousWoundCount -= 1;
-    this.onSeriousWoundCountChange();
-  }
-
-  private onSeriousWoundCountChange(): void {
-    if (!this.currentSheet) {
-      return;
-    }
-
+    if (!this.currentSheet || this.seriousWoundCount >= 3) return;
+    const wounds = this.lifepointsData.stabilizedWounds ??= [];
+    wounds[this.seriousWoundCount] = false;
+    this.seriousWoundCount++;
     this.currentSheet.seriousWoundCount = this.seriousWoundCount;
-    if (this.syncLifeCriticalConditionState()) {
-      this.updateRollFormulaIfAuto();
-    }
-    this.scheduleAutoSave();
+    this.onLifepointsChange();
+  }
+
+  removeSeriousWound(index = this.seriousWoundCount - 1): void {
+    if (!this.currentSheet || index < 0 || index >= this.seriousWoundCount) return;
+    this.lifepointsData.stabilizedWounds?.splice(index, 1);
+    this.seriousWoundCount--;
+    this.currentSheet.seriousWoundCount = this.seriousWoundCount;
+    this.onLifepointsChange();
+  }
+
+  setWoundStabilized(index: number, stabilized: boolean): void {
+    if (!this.currentSheet || index < 0 || index >= this.seriousWoundCount) return;
+    const wounds = this.lifepointsData.stabilizedWounds ??= [];
+    wounds[index] = stabilized;
+    this.onLifepointsChange();
   }
 
   onLifepointsChange() {
@@ -1305,6 +1300,7 @@ export class IrpwCharacterSheetComponent implements OnInit {
   setLifePointsToZero(): void {
     this.lifepointsData.currentPoints = 0;
     this.onLifepointsChange();
+    this.closeLifeSettingsOverlay();
   }
 
   formatLifeValue(value: number | null | undefined): string {
@@ -1338,9 +1334,9 @@ export class IrpwCharacterSheetComponent implements OnInit {
       case 'healthy': return 'Saudável: acima da metade das caixas de vida.';
       case 'injured': return 'Ferido: com metade ou menos das caixas de vida. Recebe Exaustão Leve até sair deste estado.';
       case 'critical': return 'Crítico: resta 1 caixa de vida. Testes para evitar uma Ferida Grave recebem -2.';
-      case 'critically-injured': return this.seriousWoundCount > 0
-        ? 'Sem caixas de vida e com Ferida Grave: recebe Morrendo.'
-        : 'Sem caixas de vida e sem Ferida Grave: recebe Desmaiando.';
+      case 'critically-injured': return this.hasUntreatedWound
+        ? 'Morrendo. Você chegou a 0 CV com uma ferida grave não estabilizada. Teste Fortitude ao fim de cada rodada.'
+        : 'Desmaiando. Com 0 CV, faça um teste de Fortitude ao fim de cada ação livre ou ofensiva para continuar acordado.';
       default: return 'Defina a vida atual para acompanhar o estado do personagem.';
     }
   }
@@ -2426,11 +2422,9 @@ export class IrpwCharacterSheetComponent implements OnInit {
   private syncLifeCriticalConditionState(): boolean {
     const currentPoints = this.lifepointsData.currentPoints;
     const isAtZero = currentPoints !== null && currentPoints <= 0;
-    const targetCode = this.seriousWoundCount >= 3
-      ? CONDITION.DYING
-      : isAtZero
-        ? this.seriousWoundCount > 0 ? CONDITION.DYING : CONDITION.FAINTING
-        : null;
+    const targetCode = isAtZero
+      ? (this.hasUntreatedWound ? CONDITION.DYING : CONDITION.FAINTING)
+      : null;
 
     const nextConditions = targetCode
       ? this.activeConditionsData.filter(condition =>

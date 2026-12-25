@@ -30,7 +30,7 @@
               <label>Custo<input type="number" min="0" step="1" [(ngModel)]="variation.cost" (ngModelChange)="changed.emit()"></label>
             </div>
           }
-          @if (readonly()) { <p>{{ variation.description }}</p> } @else { <label>Efeito neste grau<textarea rows="2" [(ngModel)]="variation.description" (ngModelChange)="changed.emit()"></textarea></label><button type="button" class="remove" (click)="removeVariation(index)">Remover variação</button> }
+          @if (readonly()) { <p>{{ variation.description }}</p> } @else { <label>Efeito neste grau<textarea class="scrollbar-dark" rows="2" [(ngModel)]="variation.description" (ngModelChange)="changed.emit()"></textarea></label><button type="button" class="remove" (click)="removeVariation(index)">Remover variação</button> }
         </div>
       } @empty { @if (!readonly()) { <p class="hint">Cadastre os efeitos e custos da habilidade nos outros graus.</p> } }
       @if (ability().type === 'magic') {
@@ -44,7 +44,7 @@
                 <label>Remodelação<select [(ngModel)]="remodeling.kind" (ngModelChange)="changeRemodeling(remodeling)">@for (kind of kinds; track kind.value) { <option [value]="kind.value">{{ kind.label }} · +{{ kind.cost }} Essência · {{ kind.level }}</option> }</select></label>
                 <label>Grau da magia<select [(ngModel)]="remodeling.grade" (ngModelChange)="changed.emit()">@for (grade of remodelingGrades(remodeling); track grade.value) { <option [value]="grade.value">{{ grade.label }}</option> }</select></label>
               </div>
-              <label>Efeito remodelado<textarea rows="2" [(ngModel)]="remodeling.description" (ngModelChange)="changed.emit()"></textarea></label>
+              <label>Efeito remodelado<textarea class="scrollbar-dark" rows="2" [(ngModel)]="remodeling.description" (ngModelChange)="changed.emit()"></textarea></label>
               @if (remodeling.kind === 'potential') { <p class="hint">Moldar Potencial exige grau Médio ou Maior. Falha na conjuração causa 1d4 de Estresse.</p> }
               <button type="button" class="remove" (click)="removeRemodeling(index)">Remover remodelação</button>
             }

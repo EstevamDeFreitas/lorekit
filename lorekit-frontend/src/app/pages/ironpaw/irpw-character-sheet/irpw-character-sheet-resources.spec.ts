@@ -27,6 +27,51 @@ describe('Ironpaw resource and conjuration persistence', () => {
     expect(sheet.currentSheet!.conditions).toBeNull();
     expect(sheet.scheduleAutoSave).toHaveBeenCalledTimes(3);
   });
+  it('applies Morrendo only at zero with an untreated wound, including legacy wounds', () => {
+    const sheet = createSheet();
+    sheet.conditionDefinitions = Object.values(CONDITIONS);
+    sheet.currentSheet!.lifepoints = JSON.stringify({ maxPoints: 6, currentPoints: 4 });
+    sheet.currentSheet!.seriousWoundCount = 2;
+    sheet.parseLifepoints();
+    sheet.addSeriousWound();
+    sheet.addSeriousWound();
+    expect(sheet.currentSheet!.seriousWoundCount).toBe(3);
+    expect(sheet.activeConditionsData).toEqual([]);
+    sheet.openLifeSettingsOverlay();
+    sheet.setLifePointsToZero();
+    expect(sheet.isLifeSettingsOpen).toBeFalse();
+    expect(sheet.activeConditionsData.map(c => c.code)).toEqual([CONDITION.DYING]);
+    sheet.setWoundStabilized(0, true);
+    sheet.setWoundStabilized(2, true);
+    sheet.parseLifepoints();
+    expect(sheet.lifepointsData.stabilizedWounds).toEqual([true, false, true]);
+    expect(sheet.hasUntreatedWound).toBeTrue();
+    sheet.removeSeriousWound(1);
+    expect(sheet.activeConditionsData.map(c => c.code)).toEqual([CONDITION.FAINTING]);
+    expect(sheet.currentSheet!.seriousWoundCount).toBe(2);
+    sheet.setWoundStabilized(1, false);
+    expect(sheet.activeConditionsData.map(c => c.code)).toEqual([CONDITION.DYING]);
+    sheet.setLifePoints(1, 2);
+    expect(sheet.activeConditionsData).toEqual([]);
+    expect(sheet.currentSheet!.conditions).toBeNull();
+  });
+
+  it('keeps zero CV without open wounds in Desmaiando and saves stabilization', () => {
+    const sheet = createSheet();
+    sheet.conditionDefinitions = Object.values(CONDITIONS);
+    sheet.currentSheet!.lifepoints = JSON.stringify({ maxPoints: 6, currentPoints: 0 });
+    sheet.parseLifepoints();
+    sheet.parseConditions();
+    expect(sheet.activeConditionsData.map(c => c.code)).toEqual([CONDITION.FAINTING]);
+    sheet.addSeriousWound();
+    expect(sheet.activeConditionsData.map(c => c.code)).toEqual([CONDITION.DYING]);
+    sheet.setWoundStabilized(0, true);
+    sheet.parseLifepoints();
+    sheet.parseConditions();
+    expect(sheet.activeConditionsData.map(c => c.code)).toEqual([CONDITION.FAINTING]);
+    expect(sheet.hasUntreatedWound).toBeFalse();
+  });
+
   it('loads legacy quarter values into half-box life states', () => {
     const sheet = createSheet();
     sheet.currentSheet!.lifepoints = JSON.stringify({ maxPoints: 4, currentPoints: 2.25 });

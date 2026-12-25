@@ -124,7 +124,7 @@
                       @if (selectedVocationId) {
                         <button
                           type="button"
-                          class="mb-0.5 h-8 w-8 shrink-0 rounded-md border border-zinc-700 bg-zinc-850 text-zinc-400 transition hover:border-rose-500 hover:text-rose-300"
+                          class="mb-0.5 h-8 w-8 shrink-0 rounded-md border border-zinc-700 bg-zinc-850 text-zinc-400 transition hover:border-zinc-500 hover:text-zinc-200"
                           title="Configurar vocação Ironpaw"
                           aria-label="Configurar vocação Ironpaw"
                           (click)="openVocationConfig()">
@@ -148,56 +148,60 @@
               <!-- Lifepoints & Defensepoints -->
               <div class="character-overview-card character-vitality-card entity-properties-panel rounded-md bg-zinc-925 border border-zinc-800 p-3 flex flex-col gap-3">
                 <div>
-                  <div class="flex items-center justify-between gap-3 mb-2">
-                    <div class="flex items-center gap-2">
-                      <h2 class="text-xs font-semibold text-zinc-400 uppercase tracking-wide">Vida</h2>
-                      <span class="text-[10px] text-zinc-500">{{ formatLifeValue(lifepointsData.currentPoints) }}/{{ formatLifeValue(lifepointsData.maxPoints) }}</span>
-                    </div>
-                    <div class="life-controls flex items-center gap-2">
-                      <span class="life-status" [ngClass]="getLifeStatusClass()" [title]="getLifeStatusDescription()">{{ getLifeStatusLabel() }}</span>
-                      <button
-                        type="button"
-                        class="life-zero-button"
-                        [disabled]="lifepointsData.currentPoints === 0"
-                        (click)="setLifePointsToZero()"
-                        aria-label="Definir vida em zero"
-                        title="Definir vida em zero">0 CV</button>
-                      <span class="serious-wound-count" [class.has-wounds]="seriousWoundCount > 0" [attr.aria-label]="'Feridas graves: ' + seriousWoundCount + ' de 3'">
-                        <i class="fa-solid fa-heart-crack" aria-hidden="true"></i>
-                        {{ seriousWoundCount }}/3
-                      </span>
-                      <button
-                        type="button"
-                        class="serious-wound-add"
-                        [disabled]="seriousWoundCount >= 3"
-                        (click)="addSeriousWound()"
-                        aria-label="Adicionar Ferida Grave"
-                        title="Adicionar Ferida Grave">
-                        <i class="fa-solid fa-plus" aria-hidden="true"></i>
-                        <span>Ferida Grave</span>
-                      </button>
-                      @if (seriousWoundCount > 0) {
-                        <button
-                          type="button"
-                          class="serious-wound-remove"
-                          (click)="removeSeriousWound()"
-                          aria-label="Remover uma Ferida Grave"
-                          title="Remover uma Ferida Grave">
-                          <i class="fa-solid fa-minus" aria-hidden="true"></i>
-                        </button>
-                      }
-                      <button
-                        type="button"
-                        class="px-1 rounded-md border border-zinc-700 bg-zinc-850 text-zinc-400 transition hover:border-zinc-500 hover:text-zinc-200"
-                        cdkOverlayOrigin
-                        #lifeSettingsOrigin="cdkOverlayOrigin"
-                        (click)="toggleLifeSettingsOverlay()"
-                        aria-label="Configurar caixas de vida"
-                        title="Configurar caixas de vida">
-                        <i class="fa-solid fa-gear text-xs"></i>
-                      </button>
-                    </div>
+                  <div class="vitality-heading">
+                    <h2>Vida</h2>
+                    <span class="vitality-count">{{ formatLifeValue(lifepointsData.currentPoints) }}/{{ formatLifeValue(lifepointsData.maxPoints) }}</span>
+                    <button type="button" class="life-status" [ngClass]="getLifeStatusClass()"
+                      cdkOverlayOrigin #statusOrigin="cdkOverlayOrigin" aria-haspopup="dialog"
+                      [attr.aria-expanded]="lifePanel === 'status'" [title]="getLifeStatusDescription()"
+                      (click)="lifePanel = 'status'">{{ getLifeStatusLabel() }}</button>
+                    <button type="button" class="serious-wound-count" [class.has-wounds]="seriousWoundCount > 0"
+                      cdkOverlayOrigin #woundOrigin="cdkOverlayOrigin" aria-haspopup="dialog"
+                      [attr.aria-expanded]="lifePanel === 'wounds'" (click)="lifePanel = 'wounds'"
+                      [title]="seriousWoundCount === 3 ? 'Fora de combate' : 'Gerenciar feridas graves'"
+                      [attr.aria-label]="'Feridas graves: ' + seriousWoundCount + ' de 3' + (seriousWoundCount === 3 ? ', fora de combate' : '')">
+                      <i class="fa-solid fa-heart-crack" aria-hidden="true"></i>{{ seriousWoundCount }}/3
+                      @if (seriousWoundCount === 3) { <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> }
+                    </button>
+                    <button type="button" class="resource-settings-button" cdkOverlayOrigin #lifeSettingsOrigin="cdkOverlayOrigin"
+                      (click)="toggleLifeSettingsOverlay()" aria-label="Configurar caixas de vida" title="Configurar caixas de vida"
+                      aria-haspopup="dialog" [attr.aria-expanded]="isLifeSettingsOpen">
+                      <i class="fa-solid fa-gear" aria-hidden="true"></i>
+                    </button>
                   </div>
+                  <ng-template cdkConnectedOverlay [cdkConnectedOverlayOrigin]="lifePanel === 'wounds' ? woundOrigin : statusOrigin"
+                    [cdkConnectedOverlayOpen]="lifePanel !== null" [cdkConnectedOverlayHasBackdrop]="true"
+                    [cdkConnectedOverlayOffsetY]="8" [cdkConnectedOverlayPush]="true"
+                    (backdropClick)="lifePanel = null" (overlayKeydown)="$event.key === 'Escape' && (lifePanel = null)">
+                    <section class="resource-settings-panel" role="dialog" aria-modal="true" cdkTrapFocus [cdkTrapFocusAutoCapture]="true"
+                      [attr.aria-label]="lifePanel === 'wounds' ? 'Feridas graves' : 'Estado de vida'">
+                      <div class="resource-settings-heading">
+                        <h3>{{ lifePanel === 'wounds' ? 'Feridas graves · ' + seriousWoundCount + '/3' : getLifeStatusLabel() }}</h3>
+                        <app-icon-button nativeType="button" title="Fechar" icon="fa-solid fa-xmark" buttonType="secondary" (click)="lifePanel = null" />
+                      </div>
+                      @if (lifePanel === 'status') {
+                        <p class="resource-settings-hint">{{ getLifeStatusDescription() }}</p>
+                      } @else {
+                        <p class="resource-settings-hint">A 0 CV, uma ferida não estabilizada causa Morrendo. Marque cada ferida após o tratamento e a estabilização.</p>
+                        @for (stable of lifepointsData.stabilizedWounds; track $index; let index = $index) {
+                          <div class="wound-row">
+                            <i class="fa-solid fa-heart-crack" [class.is-stable]="stable" aria-hidden="true"></i>
+                            <label>
+                              <input type="checkbox" [checked]="stable" (change)="setWoundStabilized(index, $any($event.target).checked)">
+                              Ferida {{ index + 1 }} estabilizada
+                            </label>
+                            <app-icon-button nativeType="button" buttonType="secondary" icon="fa-solid fa-minus"
+                              [title]="'Remover ferida ' + (index + 1)" (click)="removeSeriousWound(index)" />
+                          </div>
+                        }
+                        <app-button class="mt-3" nativeType="button" size="xs" icon="fa-plus" label="Adicionar ferida grave"
+                          [disabled]="seriousWoundCount >= 3" (click)="addSeriousWound()" />
+                      }
+                      @if (seriousWoundCount === 3) {
+                        <p role="status" class="mt-3 text-xs text-rose-200">Fora de combate. O personagem atingiu o limite de três feridas graves.</p>
+                      }
+                    </section>
+                  </ng-template>
                   <div class="flex flex-wrap gap-1.5">
                     @for (lifeSegment of lifeSegments; track lifeSegment) {
                       <div class="life-square" [attr.aria-label]="'Caixa de vida ' + lifeSegment">
@@ -240,7 +244,7 @@
                     [cdkConnectedOverlayOffsetY]="8"
                     (backdropClick)="closeLifeSettingsOverlay()"
                     (overlayOutsideClick)="closeLifeSettingsOverlay()" (overlayKeydown)="$event.key === 'Escape' && closeLifeSettingsOverlay()">
-                    <div class="w-56 rounded-md border border-zinc-700 bg-zinc-900 p-3 shadow-xl">
+                    <div class="resource-settings-panel" role="dialog" aria-label="Caixas de vida" aria-modal="true" cdkTrapFocus [cdkTrapFocusAutoCapture]="true">
                       <div class="flex items-center justify-between gap-2 mb-3">
                         <h3 class="text-xs font-semibold uppercase tracking-wide text-zinc-300">Caixas de vida</h3>
                         <button
@@ -262,27 +266,24 @@
                       </label>
                       <label class="resource-settings-label">Caixas temporárias<input type="number" min="0" max="100" step="1" [(ngModel)]="pendingLifeTemporaryPoints"></label>
                       <p class="resource-settings-hint">Temporárias quebram por inteiro com qualquer dano.</p>
-                      <div class="flex justify-end gap-2">
-                        <button
-                          type="button"
-                          class="rounded-md border border-zinc-700 px-2 py-1 text-xs text-zinc-300 transition hover:border-zinc-500 hover:text-white"
-                          (click)="closeLifeSettingsOverlay()">
-                          Cancelar
-                        </button>
-                        <button
-                          type="button"
-                          class="rounded-md border border-rose-700 bg-rose-500/10 px-2 py-1 text-xs text-rose-200 transition hover:bg-rose-500/20"
-                          (click)="saveLifeMaxPoints()">
-                          Salvar
-                        </button>
+                      <div class="resource-settings-actions">
+                        <app-button nativeType="button" size="xs" buttonType="danger" label="Zerar vida"
+                          [disabled]="lifepointsData.currentPoints === 0" (click)="setLifePointsToZero()" />
+                        <app-button nativeType="button" size="xs" buttonType="secondary" label="Cancelar" (click)="closeLifeSettingsOverlay()" />
+                        <app-button nativeType="button" size="xs" label="Salvar" (click)="saveLifeMaxPoints()" />
                       </div>
                     </div>
                   </ng-template>
                 </div>
                 <div class="resistance-resource">
-                  <div class="resistance-heading">
+                  <div class="vitality-heading">
                     <h2>Resistência</h2>
-                    <div class="resource-heading-actions"><span>{{ formatLifeValue(defensepointsData.currentPoints) }}/{{ formatLifeValue(getMaxDefensePoints()) }}</span><button type="button" class="resource-settings-button" cdkOverlayOrigin #resistanceSettingsOrigin="cdkOverlayOrigin" (click)="toggleResistanceSettings()" aria-label="Configurar caixas de resistência" title="Configurar caixas de resistência"><i class="fa-solid fa-gear" aria-hidden="true"></i></button></div>
+                    <span class="vitality-count">{{ formatLifeValue(defensepointsData.currentPoints) }}/{{ formatLifeValue(getMaxDefensePoints()) }}</span>
+                    <button type="button" class="resource-settings-button" cdkOverlayOrigin #resistanceSettingsOrigin="cdkOverlayOrigin"
+                      (click)="toggleResistanceSettings()" aria-label="Configurar caixas de resistência" title="Configurar caixas de resistência"
+                      aria-haspopup="dialog" [attr.aria-expanded]="isResistanceSettingsOpen">
+                      <i class="fa-solid fa-gear" aria-hidden="true"></i>
+                    </button>
                   </div>
                   <div class="flex flex-wrap gap-1.5">
                     @for (resistanceSegment of resistanceSegments; track resistanceSegment) {
@@ -300,11 +301,14 @@
                     }
                   </div>
                   <ng-template cdkConnectedOverlay [cdkConnectedOverlayOrigin]="resistanceSettingsOrigin" [cdkConnectedOverlayOpen]="isResistanceSettingsOpen" [cdkConnectedOverlayHasBackdrop]="true" [cdkConnectedOverlayOffsetY]="8" (backdropClick)="isResistanceSettingsOpen = false" (overlayKeydown)="$event.key === 'Escape' && (isResistanceSettingsOpen = false)">
-                    <div class="resource-settings-panel"><div class="resource-settings-heading"><h3>Caixas de resistência</h3><button type="button" aria-label="Fechar configuração de resistência" (click)="isResistanceSettingsOpen = false"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></div>
+                    <div class="resource-settings-panel" role="dialog" aria-label="Caixas de resistência" aria-modal="true" cdkTrapFocus [cdkTrapFocusAutoCapture]="true"><div class="resource-settings-heading"><h3>Caixas de resistência</h3><button type="button" aria-label="Fechar configuração de resistência" (click)="isResistanceSettingsOpen = false"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></div>
                       <label class="resource-settings-label">Caixas permanentes<input type="number" min="0" max="100" step="1" [(ngModel)]="pendingResistanceMaxPoints"></label>
                       <p class="resource-settings-hint">Base: {{ defensepointsData.vocationContribution }} da vocação + {{ defensepointsData.protectionContribution }} de proteção. A diferença é um ajuste manual.</p>
                       <label class="resource-settings-label">Caixas temporárias<input type="number" min="0" max="100" step="1" [(ngModel)]="pendingResistanceTemporaryPoints"></label>
-                      <div class="resource-settings-actions"><button type="button" (click)="isResistanceSettingsOpen = false">Cancelar</button><button type="button" (click)="saveResistanceSettings()">Salvar</button></div>
+                      <div class="resource-settings-actions">
+                        <app-button nativeType="button" size="xs" buttonType="secondary" label="Cancelar" (click)="isResistanceSettingsOpen = false" />
+                        <app-button nativeType="button" size="xs" label="Salvar" (click)="saveResistanceSettings()" />
+                      </div>
                     </div>
                   </ng-template>
                 </div>
@@ -388,7 +392,7 @@
                                 <div class="flex items-start gap-3">
                                   <input
                                     type="checkbox"
-                                    class="mt-0.5 h-4 w-4 accent-rose-500"
+                                    class="mt-0.5" [app-checkbox]="characterAtlasColor"
                                     [checked]="isPendingConditionActive(definition.code)"
                                     (change)="onPendingConditionToggle(definition.code, $any($event.target).checked)">
 
@@ -790,7 +794,7 @@
                                   <div class="flex flex-wrap gap-2">
                                     @for (attack of getFavoriteAttacks(); track attack.favoriteKey) {
                                       <button type="button" class="ironpaw-shortcut" (click)="openAttackRoll(attack)" [title]="attack.skillLabel + ' · ' + attack.entry.snapshot.name">
-                                        <i class="fa-solid fa-burst text-rose-300" aria-hidden="true"></i>
+                                        <i class="fa-solid fa-burst" aria-hidden="true"></i>
                                         <span>{{ attack.entry.snapshot.name }}</span>
                                         <small>{{ attack.skillLabel }}</small>
                                       </button>
@@ -815,7 +819,7 @@
                                       <h2 id="overview-attacks-title" class="text-sm font-semibold text-zinc-100">Ataques equipados</h2>
                                       <p class="mt-1 text-xs text-zinc-500">As armas ativas do inventário aparecem automaticamente.</p>
                                     </div>
-                                    <button type="button" class="text-xs text-zinc-400 transition hover:text-zinc-100" (click)="selectTab('inventory')">Inventário</button>
+                                    <button type="button" class="ironpaw-action-button" (click)="selectTab('inventory')">Inventário</button>
                                   </div>
                                   <div class="flex flex-col gap-2">
                                     @for (attack of getEquippedAttacks(); track attack.favoriteKey) {
@@ -830,7 +834,7 @@
                                         </div>
                                         <div class="flex shrink-0 items-center gap-1.5">
                                           <button type="button" class="ironpaw-favorite-button" [class.is-favorite]="isActionFavorite(attack.favoriteKey)" [attr.aria-pressed]="isActionFavorite(attack.favoriteKey)" [attr.aria-label]="isActionFavorite(attack.favoriteKey) ? 'Remover ataque dos favoritos' : 'Adicionar ataque aos favoritos'" (click)="toggleActionFavorite(attack.favoriteKey)">
-                                            <i class="fa-solid fa-star" aria-hidden="true"></i>
+                                            <i class="fa-regular fa-star" aria-hidden="true"></i>
                                           </button>
                                           <button type="button" class="ironpaw-action-button" (click)="openAttackRoll(attack)">Rolar</button>
                                         </div>
@@ -911,7 +915,7 @@
                                       <h2 id="overview-equipment-title" class="text-sm font-semibold text-zinc-100">Equipamentos em uso</h2>
                                       <p class="mt-1 text-xs text-zinc-500">Resumo dos efeitos descritos nos espaços equipados.</p>
                                     </div>
-                                    <button type="button" class="text-xs text-zinc-400 transition hover:text-zinc-100" (click)="selectTab('inventory')">Gerenciar</button>
+                                    <button type="button" class="ironpaw-action-button" (click)="selectTab('inventory')">Gerenciar</button>
                                   </div>
                                   <div class="flex flex-col gap-2">
                                     @for (equipment of getEquippedEquipment(); track equipment.entry.instanceId) {
@@ -942,7 +946,7 @@
                                   <h2 class="text-sm font-semibold text-zinc-100">Marcos narrativos</h2>
                                   <p class="text-xs text-zinc-500">Marcos ativos concedem efeitos e definem valores mínimos para atributos e perícias.</p>
                                 </div>
-                                <app-button nativeType="button" size="xs" icon="fa-plus" label="Adicionar marco" [accentColor]="characterAtlasColor" (click)="addMark()" />
+                                <app-button class="hover-accent" nativeType="button" size="xs" icon="fa-plus" label="Adicionar marco" [accentColor]="characterAtlasColor" (click)="addMark()" />
                               </div>
 
                               <section class="ironpaw-skill-section mark-section">
@@ -1118,8 +1122,8 @@
                                     <p class="text-xs text-zinc-500">Poderes, magias e passivas ficam organizados por tipo. Favoritos aparecem nos atalhos da aba Geral.</p>
                                   </div>
                                   <div class="flex flex-wrap gap-2">
-                                    <app-button nativeType="button" size="xs" icon="fa-plus" label="Adicionar poder" [accentColor]="characterAtlasColor" (click)="addHability('technical')" />
-                                    <app-button nativeType="button" size="xs" icon="fa-plus" label="Adicionar magia" [accentColor]="characterAtlasColor" (click)="addHability('magic')" />
+                                    <app-button class="hover-accent" nativeType="button" size="xs" icon="fa-plus" label="Adicionar poder" [accentColor]="characterAtlasColor" (click)="addHability('technical')" />
+                                    <app-button class="hover-accent" nativeType="button" size="xs" icon="fa-plus" label="Adicionar magia" [accentColor]="characterAtlasColor" (click)="addHability('magic')" />
                                   </div>
                                 </div>
 
@@ -1141,8 +1145,9 @@
                                               <span>Personagem</span>
                                               <div class="flex items-center gap-1.5">
                                                 <button type="button" class="ironpaw-favorite-button" [class.is-favorite]="isActionFavorite(getOwnedAbilityFavoriteKey(hability, habilityIndex))" [attr.aria-pressed]="isActionFavorite(getOwnedAbilityFavoriteKey(hability, habilityIndex))" [attr.aria-label]="isActionFavorite(getOwnedAbilityFavoriteKey(hability, habilityIndex)) ? 'Remover habilidade dos favoritos' : 'Adicionar habilidade aos favoritos'" (click)="toggleActionFavorite(getOwnedAbilityFavoriteKey(hability, habilityIndex))">
-                                                  <i class="fa-solid fa-star" aria-hidden="true"></i>
+                                                  <i class="fa-regular fa-star" aria-hidden="true"></i>
                                                 </button>
+                                                <app-icon-button nativeType="button" class="ability-effect-button" [class.can-roll]="!!hability.rollSkill" size="lg" buttonType="secondary" [title]="(hability.rollSkill ? 'Preparar rolagem de ' : 'Ver efeito de ') + hability.name" [icon]="hability.rollSkill ? 'fa-solid fa-dice' : 'fa-solid fa-eye'" (click)="activateAbilityShortcut(hability)"></app-icon-button>
                                                 <button type="button" class="ironpaw-remove-button" (click)="removeHability(habilityIndex)">Remover</button>
                                               </div>
                                             </div>
@@ -1151,7 +1156,7 @@
                                               <p class="ability-card-description">{{ hability.description || 'Adicione a descrição e o efeito desta habilidade.' }}</p>
                                             </div>
                                             <button type="button" class="ironpaw-action-button" (click)="openAbilityDialog(ownAbilityDialog)">Editar habilidade e efeitos</button>
-                                            <ng-template #ownAbilityDialog><section class="ability-modal irpw-glass-dialog" [style.--irpw-accent]="characterAtlasColor" role="dialog" aria-modal="true" aria-label="Editar habilidade"><header><h3>{{ hability.name || 'Nova habilidade' }}</h3><button type="button" aria-label="Fechar" (click)="closeAbilityDialog()"><i class="fa-solid fa-xmark"></i></button></header>
+                                            <ng-template #ownAbilityDialog><section class="ability-modal irpw-glass-dialog scrollbar-dark" [style.--irpw-accent]="characterAtlasColor" role="dialog" aria-modal="true" aria-label="Editar habilidade"><header><h3>{{ hability.name || 'Nova habilidade' }}</h3><button type="button" aria-label="Fechar" (click)="closeAbilityDialog()"><i class="fa-solid fa-xmark"></i></button></header>
                                             <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
                                               <label class="flex flex-col gap-1 text-xs text-zinc-400">
                                                 Nome
@@ -1172,11 +1177,10 @@
                                               </label>
                                               <label class="flex flex-col gap-1 text-xs text-zinc-400 md:col-span-2">
                                                 Descrição
-                                                <textarea [historyField]="{ column: 'habilities', label: 'Habilidades' }" [historyRead]="readHabilitiesHistory" class="min-h-20 rounded-lg border border-zinc-700 bg-zinc-950/70 px-3 py-2 text-sm text-white outline-none transition focus:border-zinc-500" [(ngModel)]="hability.description" (ngModelChange)="onHabilitiesChange()" placeholder="Descreva o efeito da habilidade."></textarea>
+                                                <textarea [historyField]="{ column: 'habilities', label: 'Habilidades' }" [historyRead]="readHabilitiesHistory" class="scrollbar-dark min-h-20 rounded-lg border border-zinc-700 bg-zinc-950/70 px-3 py-2 text-sm text-white outline-none transition focus:border-zinc-500" [(ngModel)]="hability.description" (ngModelChange)="onHabilitiesChange()" placeholder="Descreva o efeito da habilidade."></textarea>
                                               </label>
                                             </div>
                                             <irpw-ability-mechanics [accentColor]="characterAtlasColor" [ability]="hability" [favoritePrefix]="getOwnedAbilityFavoriteKey(hability, habilityIndex)" [favorites]="favoriteActionsData" (favoriteToggle)="toggleActionFavorite($event)" (changed)="onHabilitiesChange()"></irpw-ability-mechanics></section></ng-template>
-                                            <app-icon-button nativeType="button" [accentColor]="characterAtlasColor" size="lg" buttonType="secondary" [title]="(hability.rollSkill ? 'Preparar rolagem de ' : 'Ver efeito de ') + hability.name" [icon]="hability.rollSkill ? 'fa-solid fa-dice' : 'fa-solid fa-eye'" (click)="activateAbilityShortcut(hability)"></app-icon-button>
                                           </article>
                                         }
                                       }
@@ -1190,9 +1194,9 @@
                                             </div>
                                             <div class="flex items-center gap-1.5">
                                               <button type="button" class="ironpaw-favorite-button" [class.is-favorite]="isActionFavorite(hability.favoriteKey)" [attr.aria-pressed]="isActionFavorite(hability.favoriteKey)" [attr.aria-label]="isActionFavorite(hability.favoriteKey) ? 'Remover habilidade dos favoritos' : 'Adicionar habilidade aos favoritos'" (click)="toggleActionFavorite(hability.favoriteKey)">
-                                                <i class="fa-solid fa-star" aria-hidden="true"></i>
+                                                <i class="fa-regular fa-star" aria-hidden="true"></i>
                                               </button>
-                                              <app-icon-button nativeType="button" [accentColor]="characterAtlasColor" size="lg" buttonType="secondary" [title]="(hability.rollSkill ? 'Preparar rolagem de ' : 'Ver efeito de ') + hability.name" [icon]="hability.rollSkill ? 'fa-solid fa-dice' : 'fa-solid fa-eye'" (click)="activateAbilityShortcut(hability)"></app-icon-button>
+                                              <app-icon-button nativeType="button" class="ability-effect-button" [class.can-roll]="!!hability.rollSkill" size="lg" buttonType="secondary" [title]="(hability.rollSkill ? 'Preparar rolagem de ' : 'Ver efeito de ') + hability.name" [icon]="hability.rollSkill ? 'fa-solid fa-dice' : 'fa-solid fa-eye'" (click)="activateAbilityShortcut(hability)"></app-icon-button>
                                             </div>
                                           </div>
                                           <div class="ability-card-content">
@@ -1200,7 +1204,7 @@
                                             <p class="ability-card-description">{{ hability.description || 'Sem descrição.' }}</p>
                                           </div>
                                           <button type="button" class="ironpaw-action-button" (click)="openAbilityDialog(inheritedAbilityDialog)">Descrição completa e efeitos</button>
-                                          <ng-template #inheritedAbilityDialog><section class="ability-modal irpw-glass-dialog" [style.--irpw-accent]="characterAtlasColor" role="dialog" aria-modal="true" aria-label="Detalhes da habilidade"><header><h3>{{ hability.name }}</h3><button type="button" aria-label="Fechar" (click)="closeAbilityDialog()"><i class="fa-solid fa-xmark"></i></button></header><p>{{ hability.description || 'Sem descrição.' }}</p><irpw-ability-mechanics [accentColor]="characterAtlasColor" [ability]="hability" [readonly]="true" [favoritePrefix]="hability.favoriteKey" [favorites]="favoriteActionsData" (favoriteToggle)="toggleActionFavorite($event)"></irpw-ability-mechanics></section></ng-template>
+                                          <ng-template #inheritedAbilityDialog><section class="ability-modal irpw-glass-dialog scrollbar-dark" [style.--irpw-accent]="characterAtlasColor" role="dialog" aria-modal="true" aria-label="Detalhes da habilidade"><header><h3>{{ hability.name }}</h3><button type="button" aria-label="Fechar" (click)="closeAbilityDialog()"><i class="fa-solid fa-xmark"></i></button></header><p>{{ hability.description || 'Sem descrição.' }}</p><irpw-ability-mechanics [accentColor]="characterAtlasColor" [ability]="hability" [readonly]="true" [favoritePrefix]="hability.favoriteKey" [favorites]="favoriteActionsData" (favoriteToggle)="toggleActionFavorite($event)"></irpw-ability-mechanics></section></ng-template>
                                           @if (hability.type === 'magic') { <button type="button" class="ironpaw-action-button ability-roll-button" (click)="personalizeAbility(hability)">Criar cópia na ficha para remodelar</button> }
                                         </article>
                                       }

@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import '@angular/cdk/overlay-prebuilt.css';
+@import './app/components/checkbox/checkbox.css';
 
 // Runtime-built classes cannot be inferred by the Tailwind scanner.
 // This safelist keeps the color combinations used by personalization,
