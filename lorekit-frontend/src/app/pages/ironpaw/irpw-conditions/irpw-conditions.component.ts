@@ -1,3 +1,5 @@
+import { HexColorPickerComponent } from '../../../components/hex-color-picker/hex-color-picker.component';
+import { IconSelectorComponent } from '../../../components/icon-selector/icon-selector.component';
 import { CommonModule } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -32,6 +34,8 @@ interface EditableSeverity {
 }
 
 interface ConditionDraft {
+  icon: string;
+  color: string;
   code: string;
   label: string;
   category: ConditionCategoryCode;
@@ -41,7 +45,7 @@ interface ConditionDraft {
 
 @Component({
   selector: 'irpw-conditions',
-  imports: [CommonModule, FormsModule],
+  imports: [HexColorPickerComponent, IconSelectorComponent, CommonModule, FormsModule],
   template: `
     <section class="condition-catalog">
       <header class="condition-catalog__header">
@@ -65,7 +69,7 @@ interface ConditionDraft {
               class="condition-catalog__item"
               [class.is-active]="draft?.code === definition.code"
               (click)="selectCondition(definition)">
-              <span>{{ definition.label }}</span>
+              <span><i [class]="'fa-solid ' + definition.icon" [style.color]="definition.color" aria-hidden="true"></i> {{ definition.label }}</span>
               <small>{{ categoryLabel[definition.category] }}</small>
             </button>
           }
@@ -73,6 +77,11 @@ interface ConditionDraft {
 
         @if (draft; as condition) {
           <div class="condition-catalog__editor">
+            <div class="condition-catalog__appearance">
+              <app-icon-selector [selectedIcon]="condition.icon" (onIconSelected)="condition.icon = $event.iconCode"></app-icon-selector>
+              <app-hex-color-picker label="Cor da condição" [value]="condition.color" (valueChange)="condition.color = $event || '#fb7185'"></app-hex-color-picker>
+              <span><i [class]="'fa-solid ' + condition.icon" [style.color]="condition.color" aria-hidden="true"></i> {{ condition.label }}</span>
+            </div>
             <div class="condition-catalog__identity">
               <label>
                 Nome
@@ -229,6 +238,8 @@ export class IrpwConditionsComponent {
     const code = this.createCode('NOVA_CONDICAO');
     this.draft = {
       code,
+      icon: 'fa-circle-exclamation',
+      color: '#fb7185',
       label: 'Nova condição',
       category: CONDITION_CATEGORY.SPECIAL,
       description: '',
@@ -285,6 +296,8 @@ export class IrpwConditionsComponent {
 
     return {
       code: definition.code,
+      icon: definition.icon ?? 'fa-circle-exclamation',
+      color: definition.color ?? '#fb7185',
       label: definition.label,
       category: definition.category,
       description: definition.description ?? '',
@@ -307,6 +320,8 @@ export class IrpwConditionsComponent {
 
     return {
       code: draft.code,
+      icon: draft.icon,
+      color: draft.color,
       label: draft.label.trim(),
       category: draft.category,
       description: draft.description.trim() || undefined,

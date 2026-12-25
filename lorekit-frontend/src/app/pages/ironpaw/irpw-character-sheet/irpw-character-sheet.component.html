@@ -342,8 +342,9 @@
                   @for (condition of getSortedActiveConditions(); track condition.code) {
                     <div
                       class="condition-chip"
-                      [ngClass]="getConditionSeverityClass(condition.severity)"
+                      [style.--condition-color]="getConditionDefinition(condition.code).color"
                       [title]="getConditionTooltip(condition)">
+                      <i [class]="'fa-solid ' + getConditionDefinition(condition.code).icon" aria-hidden="true"></i>
                       <span class="font-medium">{{ getConditionDefinition(condition.code).label }}</span>
                       <span class="text-[10px] uppercase tracking-wide opacity-80">{{ getConditionSeverityText(condition) }}</span>
                     </div>
@@ -362,7 +363,7 @@
                   [cdkConnectedOverlayOffsetY]="8"
                   (backdropClick)="closeConditionSettingsOverlay()"
                   (overlayOutsideClick)="closeConditionSettingsOverlay()">
-                  <div class="w-[28rem] max-w-[calc(100vw-2rem)] max-h-[70vh] overflow-y-auto rounded-md border border-zinc-700 bg-zinc-900 p-3 shadow-xl scrollbar-dark">
+                  <div class="w-[28rem] max-w-[calc(100vw-2rem)] max-h-[70vh] overflow-y-auto rounded-md border border-zinc-700 bg-linear-to-br from-zinc-900/95 to-zinc-950/85 backdrop-blur-xl p-3 shadow-xl scrollbar-dark">
                     <div class="flex items-center justify-between gap-2 mb-3">
                       <div>
                         <h3 class="text-xs font-semibold uppercase tracking-wide text-zinc-300">Condições ativas</h3>
@@ -394,7 +395,7 @@
                                   <div class="flex-1 min-w-0">
                                     <div class="flex items-start justify-between gap-3">
                                       <div>
-                                        <p class="text-sm text-zinc-100">{{ definition.label }}</p>
+                                        <p class="text-sm text-zinc-100"><i [class]="'fa-solid ' + definition.icon" [style.color]="definition.color" aria-hidden="true"></i> {{ definition.label }}</p>
                                         <p class="text-[11px] leading-5 text-zinc-500">{{ getConditionDefinitionSummary(definition) }}</p>
                                       </div>
 
@@ -692,11 +693,15 @@
                             <div class="sheet-attribute-heading">
                               <span class="sheet-attribute-name"><i [class]="'fa-solid ' + attributeGroupIcon[entry[0]]" aria-hidden="true"></i>{{ attributeGroupLabel[entry[0]] }}</span>
                               <div class="sheet-attribute-actions"><button type="button" class="conjuration-toggle" [class.is-selected]="conjurationAttribute === entry[0]" [attr.aria-pressed]="conjurationAttribute === entry[0]" [title]="conjurationAttribute === entry[0] ? 'Desativar Conjuração em ' + attributeGroupLabel[entry[0]] : 'Usar ' + attributeGroupLabel[entry[0]] + ' para conjurar'" [attr.aria-label]="'Conjuração em ' + attributeGroupLabel[entry[0]]" (click)="onConjurationAttributeChange(conjurationAttribute === entry[0] ? null : entry[0])"><i class="fa-solid fa-book-open" aria-hidden="true"></i></button>
-                              <input type="number"
+                              @if (markAttributeMinimums[entry[0]] != null && effectiveAttribute(entry[0]) === markAttributeMinimums[entry[0]]) {
+                                <i class="fa-solid fa-lock text-[9px] text-sky-300" title="Mínimo de marco" aria-label="Mínimo de marco"></i>
+                              }
+                              <input type="number" [attr.min]="markAttributeMinimums[entry[0]]"
                                 class="w-12 text-center bg-zinc-800 border border-zinc-700 rounded px-1 py-0.5 text-xs text-white outline-none focus:border-zinc-500"
                                 [attr.aria-label]="'Valor de ' + attributeGroupLabel[entry[0]]"
-                                [(ngModel)]="attributesData[entry[0]].value"
-                                (ngModelChange)="onAttributesChange()">
+                                [ngModel]="effectiveAttribute(entry[0])"
+                                (ngModelChange)="setAttribute(entry[0], $event)"
+                                (blur)="$any($event.target).value = effectiveAttribute(entry[0]) ?? ''">
                               </div>
                             </div>
                             <div class="sheet-attribute-skills">
@@ -789,7 +794,7 @@
                                     @for (hability of getFavoriteHabilities(); track hability.favoriteKey) {
                                       <button type="button" class="ironpaw-shortcut" (click)="activateAbilityShortcut(hability)" [title]="hability.description || hability.sourceLabel">
                                         <i class="fa-solid" [ngClass]="getHabilityTypeIcon(hability.type)" aria-hidden="true"></i>
-                                        <span>{{ hability.name || 'Habilidade sem nome' }}</span>
+                                        <span>{{ hability.name || 'Efeito sem nome' }}</span>
                                         <small>{{ hability.sourceLabel }}</small>
                                       </button>
                                     }
@@ -833,6 +838,21 @@
                                   </div>
                                 </section>
 
+                                <section class="ironpaw-overview-section" aria-labelledby="overview-weaknesses-title">
+                                  <h2 id="overview-weaknesses-title" class="text-sm font-semibold">Fraquezas</h2>
+                                  @for (weakness of weaknesses; track $index) {
+                                    <div class="ironpaw-summary-item ironpaw-summary-item--muted mt-2">
+                                      <div class="flex flex-wrap justify-between gap-2 text-xs">
+                                        <strong>{{ weakness.name || 'Fraqueza' }}</strong>
+                                        <span class="text-zinc-300">{{ weakness.origin }}</span>
+                                      </div>
+                                      <p class="mt-1 whitespace-pre-line text-xs leading-5 text-zinc-300">{{ weakness.description }}</p>
+                                    </div>
+                                  } @empty {
+                                    <p class="mt-2 text-xs text-zinc-400">Nenhuma fraqueza ativa.</p>
+                                  }
+                                </section>
+
                                 <div class="grid grid-cols-1 gap-3 xl:grid-cols-2">
                                   <section class="ironpaw-overview-section" aria-labelledby="overview-species-title">
                                     <h2 id="overview-species-title" class="text-sm font-semibold text-zinc-100">Espécie · {{ selectedCharacter.ParentSpecies?.name || 'Não definida' }}</h2>
@@ -850,13 +870,7 @@
                                           <p class="mt-0.5 whitespace-pre-line text-xs leading-5 text-zinc-400">{{ hability.description || 'Sem descrição.' }}</p>
                                         </div>
                                       }
-                                      @for (weakness of getSpeciesWeaknesses(); track weakness.id) {
-                                        <div class="ironpaw-summary-item ironpaw-summary-item--muted">
-                                          <span class="text-xs font-medium text-zinc-300">{{ weakness.name || 'Fraqueza' }}</span>
-                                          <p class="mt-0.5 whitespace-pre-line text-xs leading-5 text-zinc-500">{{ weakness.description }}</p>
-                                        </div>
-                                      }
-                                      @if (getInheritedHabilitiesBySource('species').length === 0 && getSpeciesWeaknesses().length === 0) {
+                                      @if (getInheritedHabilitiesBySource('species').length === 0) {
                                         <p class="text-xs text-zinc-500">Nenhuma característica cadastrada.</p>
                                       }
                                     </div>
@@ -951,7 +965,7 @@
                                         </div>
                                         <p class="text-xs text-zinc-400 line-clamp-2">{{ mark.description || 'Sem descrição.' }}</p>
                                         <div class="mark-card__features">
-                                          @for (ability of mark.habilities; track $index) { <span><i class="fa-solid fa-bolt" aria-hidden="true"></i> {{ ability.name || 'Habilidade sem nome' }}</span> }
+                                          @for (ability of mark.habilities; track $index) { <span><i [class]="ability.type === 'passive' ? 'fa-solid fa-leaf' : 'fa-solid fa-bolt'" aria-hidden="true"></i> {{ ability.name || (ability.type === 'passive' ? 'Passiva sem nome' : 'Poder sem nome') }}</span> }
                                           @for (weakness of mark.weaknesses; track $index) { <span><i class="fa-solid fa-link-slash" aria-hidden="true"></i> {{ weakness.name || 'Fraqueza sem nome' }}</span> }
                                         </div>
                                         <div class="mt-3 flex flex-wrap gap-2">
@@ -990,7 +1004,8 @@
                                       <header class="mark-modal__header"><div><h3>{{ mark.name || 'Editar marco' }}</h3><p>Detalhes, efeitos e atributos do marco narrativo.</p></div><button type="button" aria-label="Fechar" (click)="closeAbilityDialog()"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></header>
                                       <nav class="mark-modal__tabs scrollbar-dark" aria-label="Seções do marco">
                                         <app-nav-button [accentColor]="characterAtlasColor" label="Base" icon="fa-solid fa-sliders" size="sm" [active]="markEditorTab === 'base'" (click)="markEditorTab = 'base'"></app-nav-button>
-                                        <app-nav-button [accentColor]="characterAtlasColor" label="Habilidades e fraquezas" icon="fa-solid fa-book-open" size="sm" [active]="markEditorTab === 'effects'" (click)="markEditorTab = 'effects'"></app-nav-button>
+                                        <app-nav-button [accentColor]="characterAtlasColor" label="Poderes e passivas" icon="fa-solid fa-book-open" size="sm" [active]="markEditorTab === 'effects'" (click)="markEditorTab = 'effects'"></app-nav-button>
+                                        <app-nav-button [accentColor]="characterAtlasColor" label="Fraquezas" icon="fa-solid fa-triangle-exclamation" size="sm" [active]="markEditorTab === 'weaknesses'" (click)="markEditorTab = 'weaknesses'"></app-nav-button>
                                         <app-nav-button [accentColor]="characterAtlasColor" label="Atributos e perícias" icon="fa-solid fa-dice-d20" size="sm" [active]="markEditorTab === 'attributes'" (click)="markEditorTab = 'attributes'"></app-nav-button>
                                       </nav>
                                       <div class="mark-modal__body scrollbar-dark">
@@ -1029,115 +1044,10 @@
                                           <label class="flex flex-col gap-1 text-xs text-zinc-400">Outras modificações na ficha<textarea class="min-h-24 rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-white" [(ngModel)]="mark.modifications" (ngModelChange)="onMarksChange()" placeholder="Registre alterações de vida, vigor, essência, cargas, resistências, poderes ou regras."></textarea><span>Registre as alterações e ajuste os valores correspondentes na ficha.</span></label>
                                           }
                                           @if (markEditorTab === 'effects') {
-                                          <div class="mark-modal__section">
-                                            <div class="flex items-center justify-between gap-3 mb-3">
-                                              <h4 class="text-xs font-semibold uppercase tracking-wide text-zinc-300">Habilidades</h4>
-                                              <button
-                                                type="button"
-                                                class="rounded-md border border-zinc-700 px-2 py-1 text-[11px] text-zinc-200 transition hover:border-zinc-500 hover:text-white"
-                                                (click)="addMarkHability(markIndex)">
-                                                Adicionar habilidade
-                                              </button>
-                                            </div>
-
-                                            <div class="flex flex-col gap-3">
-                                              @for (hability of mark.habilities; track $index; let habilityIndex = $index) {
-                                                <div class="mark-modal__entry">
-                                                  <div class="flex items-center justify-between gap-2 mb-3">
-                                                    <span class="text-[11px] font-semibold uppercase tracking-wide text-zinc-400">Habilidade {{ habilityIndex + 1 }}</span>
-                                                    <button
-                                                      type="button"
-                                                      class="rounded-md border border-red-900/70 bg-red-950/40 px-2 py-1 text-[11px] text-red-200 transition hover:bg-red-950/70"
-                                                      (click)="removeMarkHability(markIndex, habilityIndex)">
-                                                      Remover
-                                                    </button>
-                                                  </div>
-
-                                                  <div class="grid grid-cols-1 gap-3">
-                                                    <label class="flex flex-col gap-1 text-xs text-zinc-400">
-                                                      Nome
-                                                      <input [historyField]="{ column: 'marks', path: [markIndex, 'habilities', habilityIndex, 'name'], trim: true, label: 'Habilidade do marco' }"
-                                                        type="text"
-                                                        class="rounded-md border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white outline-none transition focus:border-zinc-500"
-                                                        [(ngModel)]="hability.name"
-                                                        (ngModelChange)="onMarksChange()"
-                                                        placeholder="Opcional">
-                                                    </label>
-
-                                                    <label class="flex flex-col gap-1 text-xs text-zinc-400">
-                                                      Descrição
-                                                      <textarea [historyField]="{ column: 'marks', path: [markIndex, 'habilities', habilityIndex, 'description'], trim: false, label: 'Habilidade do marco' }"
-                                                        class="min-h-24 rounded-md border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white outline-none transition focus:border-zinc-500"
-                                                        [(ngModel)]="hability.description"
-                                                        (ngModelChange)="onMarksChange()"
-                                                        placeholder="Efeito da habilidade."></textarea>
-                                                    </label>
-                                                  </div>
-                                                </div>
-                                              }
-
-                                              @if (mark.habilities.length === 0) {
-                                                <div class="rounded-md border border-dashed border-zinc-700 px-4 py-4 text-center text-xs text-zinc-500">
-                                                  Nenhuma habilidade cadastrada para este marco.
-                                                </div>
-                                              }
-                                            </div>
-                                          </div>
-
-                                          <div class="rounded-md border border-zinc-800 bg-zinc-950/40 p-3">
-                                            <div class="flex items-center justify-between gap-3 mb-3">
-                                              <h4 class="text-xs font-semibold uppercase tracking-wide text-zinc-300">Fraquezas</h4>
-                                              <button
-                                                type="button"
-                                                class="rounded-md border border-zinc-700 px-2 py-1 text-[11px] text-zinc-200 transition hover:border-zinc-500 hover:text-white"
-                                                (click)="addMarkWeakness(markIndex)">
-                                                Adicionar fraqueza
-                                              </button>
-                                            </div>
-
-                                            <div class="flex flex-col gap-3">
-                                              @for (weakness of mark.weaknesses; track $index; let weaknessIndex = $index) {
-                                                <div class="rounded-md border border-zinc-800 bg-zinc-900/80 p-3">
-                                                  <div class="flex items-center justify-between gap-2 mb-3">
-                                                    <span class="text-[11px] font-semibold uppercase tracking-wide text-zinc-400">Fraqueza {{ weaknessIndex + 1 }}</span>
-                                                    <button
-                                                      type="button"
-                                                      class="rounded-md border border-red-900/70 bg-red-950/40 px-2 py-1 text-[11px] text-red-200 transition hover:bg-red-950/70"
-                                                      (click)="removeMarkWeakness(markIndex, weaknessIndex)">
-                                                      Remover
-                                                    </button>
-                                                  </div>
-
-                                                  <div class="grid grid-cols-1 gap-3">
-                                                    <label class="flex flex-col gap-1 text-xs text-zinc-400">
-                                                      Nome
-                                                      <input [historyField]="{ column: 'marks', path: [markIndex, 'weaknesses', weaknessIndex, 'name'], trim: true, label: 'Fraqueza: nome' }"
-                                                        type="text"
-                                                        class="rounded-md border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white outline-none transition focus:border-zinc-500"
-                                                        [(ngModel)]="weakness.name"
-                                                        (ngModelChange)="onMarksChange()"
-                                                        placeholder="Opcional">
-                                                    </label>
-
-                                                    <label class="flex flex-col gap-1 text-xs text-zinc-400">
-                                                      Descrição
-                                                      <textarea [historyField]="{ column: 'marks', path: [markIndex, 'weaknesses', weaknessIndex, 'description'], trim: false, label: 'Fraqueza: descrição' }"
-                                                        class="min-h-24 rounded-md border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white outline-none transition focus:border-zinc-500"
-                                                        [(ngModel)]="weakness.description"
-                                                        (ngModelChange)="onMarksChange()"
-                                                        placeholder="Limitação, custo ou vulnerabilidade."></textarea>
-                                                    </label>
-                                                  </div>
-                                                </div>
-                                              }
-
-                                              @if (mark.weaknesses.length === 0) {
-                                                <div class="rounded-md border border-dashed border-zinc-700 px-4 py-4 text-center text-xs text-zinc-500">
-                                                  Nenhuma fraqueza cadastrada para este marco.
-                                                </div>
-                                              }
-                                            </div>
-                                          </div>
+                                            <irpw-repertoire-editor historyColumn="marks" [historyRead]="readMarksHistory" [abilities]="mark.habilities" (changed)="mark.habilities = $event; onMarksChange()"></irpw-repertoire-editor>
+                                          }
+                                          @if (markEditorTab === 'weaknesses') {
+                                            <irpw-repertoire-editor historyColumn="marks" [historyRead]="readMarksHistory" mode="weaknesses" [abilities]="mark.weaknesses" (changed)="mark.weaknesses = $event; onMarksChange()"></irpw-repertoire-editor>
                                           }
                                         </div>
 

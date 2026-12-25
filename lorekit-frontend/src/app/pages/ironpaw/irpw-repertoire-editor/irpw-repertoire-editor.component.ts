@@ -16,6 +16,7 @@ import { IrpwAbilityMechanicsComponent } from '../irpw-ability-mechanics/irpw-ab
 })
 export class IrpwRepertoireEditorComponent {
   readonly abilities = input.required<IrpwVocationHability[]>();
+  readonly historyColumn = input<'habilities' | 'marks'>('habilities');
   readonly historyRead = input<(() => string) | null>(null);
   readonly mode = input<'abilities' | 'passives' | 'weaknesses'>('abilities');
   readonly changed = output<IrpwVocationHability[]>();

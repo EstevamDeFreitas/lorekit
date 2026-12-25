@@ -2,6 +2,40 @@ import { ATTRIBUTE_GROUP_SKILLS, SKILL } from '../../../models/irpw-attributes-s
 import { IrpwCharacterSheetComponent } from './irpw-character-sheet.component';
 
 describe('Ironpaw sheet dialog edits', () => {
+  it('applies active mark floors without overwriting base values and removes dormant effects', () => {
+    const sheet = Object.create(IrpwCharacterSheetComponent.prototype);
+    sheet.currentSheet = {};
+    sheet.scheduleAutoSave = () => {};
+    sheet.entityHistory = { invalidate: () => {} };
+    sheet.expandedMarkIndexes = new Set();
+    const [group, [skill]] = Object.entries(ATTRIBUTE_GROUP_SKILLS)[0];
+    sheet.vocationSkillMinimums = { [skill]: 1 };
+    sheet.attributesData = { [group]: { value: 1, skills: { [skill]: 0 } } };
+    sheet.parseMarks();
+    sheet.addMark();
+    const mark = sheet.marksData[0];
+    mark.name = 'Lua';
+    mark.attributes[group].value = 2;
+    mark.attributes[group].skills[skill] = 3;
+    mark.habilities = [{ id: 'a', type: 'passive', name: 'Visão' }, { id: 'b', type: 'technical', name: 'Salto' }];
+    mark.weaknesses = [{ name: 'Prata' }];
+    sheet.onMarksChange();
+    sheet.parseMarks();
+    sheet.refreshInheritedHabilities();
+    expect(sheet.isSkillAtVocationMinimum(group, skill)).toBeTrue();
+    expect(sheet.getSkillLevel(group, skill)).toBe(3);
+    expect(sheet.effectiveAttribute(group)).toBe(2);
+    expect(sheet.weaknesses[0].origin).toBe('Marco · Lua');
+    expect(sheet.getInheritedHabilitiesByType('passive')[0].name).toBe('Visão');
+    expect(sheet.getInheritedHabilitiesByType('technical')[0].name).toBe('Salto');
+    sheet.marksData[0].active = false;
+    sheet.onMarksChange();
+    expect(sheet.effectiveAttribute(group)).toBe(1);
+    expect(sheet.getSkillLevel(group, skill)).toBe(1);
+    expect(sheet.weaknesses).toEqual([]);
+    expect(sheet.inheritedHabilitiesData).toEqual([]);
+  });
+
   it('keeps successive edits through serialization and reopening', () => {
     const sheet = Object.create(IrpwCharacterSheetComponent.prototype);
     sheet.currentSheet = {};

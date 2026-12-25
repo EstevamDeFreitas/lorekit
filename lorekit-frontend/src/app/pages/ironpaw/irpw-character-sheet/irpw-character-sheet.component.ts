@@ -1,3 +1,4 @@
+import { IrpwRepertoireEditorComponent } from '../irpw-repertoire-editor/irpw-repertoire-editor.component';
 import { EntityAtlasBackgroundComponent } from '../../../components/entity-atlas-background/entity-atlas-background.component';
 ﻿import { buildRollFormula, executeRoll, parseRollFormula, parseConditionImpact, getRollStatus, normalizeRollInteger, signedValue, type RollModifier, type RollPreview, type RollResult, type RollStatus, type ConditionImpact as ParsedConditionImpact } from '@lorekit/ironpaw';
 import { HexColorPickerComponent } from '../../../components/hex-color-picker/hex-color-picker.component';
@@ -102,11 +103,11 @@ interface IrpwCharacterMark {
 interface CharacterAbilityShortcut extends IrpwVocationHability {
   favoriteKey: string;
   sourceLabel: string;
-  source?: 'species' | 'vocation';
+  source?: 'species' | 'vocation' | 'mark';
 }
 
 interface InheritedCharacterHability extends CharacterAbilityShortcut {
-  source: 'species' | 'vocation';
+  source: 'species' | 'vocation' | 'mark';
 }
 
 interface EquippedAttackShortcut {
@@ -145,13 +146,14 @@ interface ResourceValueState {
 
 @Component({
   selector: 'irpw-character-sheet',
-  imports: [EntityAtlasBackgroundComponent, HexColorPickerComponent, IconSelectorComponent, IconButtonComponent, EntityHistoryContextDirective, HistoryFieldDirective, CommonModule, NgClass, FormsModule, OverlayModule, EditorComponent, ComboBoxComponent, NavButtonComponent, AssetUrlPipe, IrpwInventoryComponent, IrpwAbilityMechanicsComponent],
+  imports: [IrpwRepertoireEditorComponent, EntityAtlasBackgroundComponent, HexColorPickerComponent, IconSelectorComponent, IconButtonComponent, EntityHistoryContextDirective, HistoryFieldDirective, CommonModule, NgClass, FormsModule, OverlayModule, EditorComponent, ComboBoxComponent, NavButtonComponent, AssetUrlPipe, IrpwInventoryComponent, IrpwAbilityMechanicsComponent],
   templateUrl: './irpw-character-sheet.component.html',
   styleUrl: './irpw-character-sheet.component.css',
 })
 export class IrpwCharacterSheetComponent implements OnInit {
   private readonly entityHistory = inject(EntityHistoryService);
   readonly readSubspecializationHistory = (): string => this.currentSheet?.subspecialization || '';
+  readonly readMarksHistory = (): string => this.currentSheet?.marks || '';
   readonly readHabilitiesHistory = (): string => this.currentSheet?.habilities || '';
   restoreSheetHistory(): void {
     this.parseAttributes();
@@ -161,6 +163,7 @@ export class IrpwCharacterSheetComponent implements OnInit {
     this.parseSeriousWounds();
     this.parseConditions();
     this.parseMarks();
+    this.refreshInheritedHabilities();
   }
   private readonly destroyRef = inject(DestroyRef);
   private dialog = inject(Dialog);
@@ -211,16 +214,16 @@ export class IrpwCharacterSheetComponent implements OnInit {
   showSidebar = true;
 
   currentTab = 'general';
-  markEditorTab: 'base' | 'effects' | 'attributes' = 'base';
+  markEditorTab: 'base' | 'effects' | 'weaknesses' | 'attributes' = 'base';
   private abilityDialogRef: DialogRef | null = null;
 
   openMarkDialog(template: TemplateRef<unknown>): void {
     this.markEditorTab = 'base';
-    this.openAbilityDialog(template);
+    this.openAbilityDialog(template, 'min(78rem, 92vw)');
   }
 
-  openAbilityDialog(template: TemplateRef<unknown>): void {
-    this.abilityDialogRef = this.dialog.open(template, { width: 'min(48rem, calc(100vw - 2rem))', maxWidth: 'calc(100vw - 2rem)', positionStrategy: this.overlay.position().global().centerHorizontally().centerVertically(), autoFocus: 'first-tabbable' });
+  openAbilityDialog(template: TemplateRef<unknown>, width = 'min(48rem, calc(100vw - 2rem))'): void {
+    this.abilityDialogRef = this.dialog.open(template, { width, maxWidth: 'calc(100vw - 2rem)', positionStrategy: this.overlay.position().global().centerHorizontally().centerVertically(), autoFocus: 'first-tabbable' });
   }
 
   closeAbilityDialog(): void { this.abilityDialogRef?.close(); this.abilityDialogRef = null; }
@@ -617,14 +620,38 @@ export class IrpwCharacterSheetComponent implements OnInit {
     return base === null ? '' : `${labels[key]}: mínimo da espécie ${base}`;
   }
 
+  private getSkillMinimum(skill: string): number {
+    return Math.max(this.vocationSkillMinimums[skill as SkillCode] ?? 0, this.markSkillMinimums?.[skill] ?? 0);
+  }
+
+  markSkillMinimums: Record<string, number> = {};
+  markAttributeMinimums: Partial<Record<string, number>> = {};
+  weaknesses: Array<IrpwVocationHability & { origin: string }> = [];
+
+  effectiveAttribute(group: string): number | null {
+    const base = this.attributesData[group]?.value ?? null;
+    const minimum = this.markAttributeMinimums?.[group];
+    return minimum == null ? base : Math.max(base ?? minimum, minimum);
+  }
+
+  setAttribute(group: string, value: number | null): void {
+    const minimum = this.markAttributeMinimums[group];
+    if (minimum != null && (value == null || value < minimum)) {
+      if (this.effectiveAttribute(group) === minimum) return;
+      value = minimum;
+    }
+    this.attributesData[group].value = value;
+    this.onAttributesChange();
+  }
+
   isSkillAtVocationMinimum(group: string, skill: string): boolean {
-    const minimum = this.vocationSkillMinimums[skill as SkillCode] ?? 0;
+    const minimum = this.getSkillMinimum(skill);
     return minimum > 0 && this.getSkillLevel(group, skill) === minimum;
   }
 
   getVocationMinimumTooltip(skill: string): string {
-    const minimum = this.vocationSkillMinimums[skill as SkillCode] ?? 0;
-    return minimum > 0 ? `${SKILL_LABEL[skill as SkillCode]}: mínimo da vocação ${minimum}` : '';
+    const minimum = this.getSkillMinimum(skill);
+    return minimum > 0 ? `${SKILL_LABEL[skill as SkillCode]}: mínimo ${minimum} (${(this.markSkillMinimums?.[skill] ?? 0) > (this.vocationSkillMinimums[skill as SkillCode] ?? 0) ? 'marco' : 'vocação'})` : '';
   }
 
   private clampAttributesToVocationMinimums(): void {
@@ -741,7 +768,7 @@ export class IrpwCharacterSheetComponent implements OnInit {
     this.closeConditionSettingsOverlay();
     const { IrpwConditionsComponent } = await import('../irpw-conditions/irpw-conditions.component');
     const dialogRef = this.dialog.open(IrpwConditionsComponent, {
-      panelClass: ['screen-dialog', 'ironpaw-dialog', 'max-w-none', 'max-h-none', 'overflow-hidden'],
+      panelClass: ['rounded-2xl', 'max-w-none', 'max-h-none', 'overflow-hidden'],
       height: '86vh',
       width: 'min(88vw, 78rem)',
       autoFocus: false,
@@ -983,7 +1010,7 @@ export class IrpwCharacterSheetComponent implements OnInit {
     return this.inheritedHabilitiesData.filter(hability => hability.type === type);
   }
 
-  getInheritedHabilitiesBySource(source: 'species' | 'vocation'): InheritedCharacterHability[] {
+  getInheritedHabilitiesBySource(source: 'species' | 'vocation' | 'mark'): InheritedCharacterHability[] {
     return this.inheritedHabilitiesData.filter(hability => hability.source === source);
   }
 
@@ -1153,13 +1180,14 @@ export class IrpwCharacterSheetComponent implements OnInit {
   getSkillLevel(group: string, skill: string): number {
     if (skill === SKILL.CONJURATION) return this.conjurationLevel;
     const storedLevel = this.normalizeSkillLevel(this.attributesData[group]?.skills[skill]);
-    const minimumLevel = this.vocationSkillMinimums[skill as SkillCode] ?? 0;
+    const minimumLevel = this.getSkillMinimum(skill);
     return Math.max(storedLevel, minimumLevel);
   }
 
   onCircleClick(event: Event, group: string, skill: string, level: number) {
     event.preventDefault();
     const current = this.getSkillLevel(group, skill);
+    if (current === this.getSkillMinimum(skill) && level <= current && skill !== SKILL.CONJURATION) return;
     if (skill === SKILL.CONJURATION) this.conjurationLevel = current === level ? 0 : this.normalizeSkillLevel(level);
     else this.attributesData[group].skills[skill] = current === level ? 0 : this.normalizeSkillLevel(level);
     this.onAttributesChange();
@@ -1171,7 +1199,7 @@ export class IrpwCharacterSheetComponent implements OnInit {
 
   getSkillRollSummary(group: string, skill: string): string {
     const level = this.getSkillLevel(group, skill);
-    const attributeValue = Number(this.attributesData[group]?.value ?? 0);
+    const attributeValue = Number(this.effectiveAttribute(group) ?? 0);
     const diceCount = level >= 2 ? level : 1;
     const flatBonus = level >= 1 ? 1 : 0;
     const modifiers: string[] = [];
@@ -1557,17 +1585,6 @@ export class IrpwCharacterSheetComponent implements OnInit {
     return `${definition.label} - ${this.getConditionSeverityText(condition)}\n${this.getConditionEffectDescription(condition)}`;
   }
 
-  getConditionSeverityClass(severity: ConditionSeverityCode): string {
-    switch (severity) {
-      case CONDITION_SEVERITY.MODERATE:
-        return 'border-orange-500/35 bg-orange-950/35 text-orange-100';
-      case CONDITION_SEVERITY.SEVERE:
-        return 'border-rose-500/35 bg-rose-950/35 text-rose-100';
-      default:
-        return 'border-amber-500/35 bg-amber-950/35 text-amber-100';
-    }
-  }
-
   isPendingConditionActive(code: ConditionCode): boolean {
     return this.pendingConditionsData.some(condition => condition.code === code);
   }
@@ -1656,9 +1673,9 @@ export class IrpwCharacterSheetComponent implements OnInit {
     const source = value as Partial<IrpwCharacterMark>;
     const rawWeaknesses = (value as { weaknesses?: unknown }).weaknesses;
     const normalizedWeaknesses = Array.isArray(rawWeaknesses)
-      ? rawWeaknesses.map(weakness => this.normalizeHability(weakness))
+      ? rawWeaknesses.map(weakness => this.normalizeHability(weakness, crypto.randomUUID()))
       : (typeof rawWeaknesses === 'string' && rawWeaknesses.trim())
-        ? [{ name: null, description: rawWeaknesses.trim() }]
+        ? [{ id: crypto.randomUUID(), name: null, description: rawWeaknesses.trim() }]
         : [];
 
     return {
@@ -1671,7 +1688,7 @@ export class IrpwCharacterSheetComponent implements OnInit {
       modifications: typeof source.modifications === 'string' ? source.modifications : '',
       weaknesses: normalizedWeaknesses,
       habilities: Array.isArray(source.habilities)
-        ? source.habilities.map(hability => this.normalizeHability(hability))
+        ? source.habilities.map(hability => this.normalizeHability(hability, hability?.id || crypto.randomUUID()))
         : [],
       attributes: this.normalizeMarkAttributes(source.attributes),
     };
@@ -1736,7 +1753,29 @@ export class IrpwCharacterSheetComponent implements OnInit {
     const inheritedFromSpecies = this.getInheritedSpeciesHabilities();
     const inheritedFromVocation = this.getInheritedVocationHabilities();
 
-    this.inheritedHabilitiesData = [...inheritedFromSpecies, ...inheritedFromVocation];
+    const inherited: InheritedCharacterHability[] = [...inheritedFromSpecies, ...inheritedFromVocation];
+    this.weaknesses = this.getSpeciesWeaknesses().map(weakness => ({
+      ...weakness, origin: 'Espécie · ' + (this.selectedCharacter?.ParentSpecies?.name || 'Sem nome'),
+    }));
+    this.markAttributeMinimums = {};
+    this.markSkillMinimums = {};
+    (this.marksData ?? []).forEach((mark, index) => {
+      if (mark.active === false) return;
+      const origin = 'Marco · ' + (mark.name?.trim() || String(index + 1));
+      this.weaknesses.push(...mark.weaknesses.map(weakness => ({ ...weakness, origin })));
+      mark.habilities.forEach((ability, position) => {
+        const id = ability.id || `mark:${index}:${position}`;
+        inherited.push({ ...ability, id, source: 'mark', sourceLabel: origin, favoriteKey: 'ability:mark:' + id });
+      });
+      for (const [group, attribute] of Object.entries(mark.attributes)) {
+        const value = this.normalizeAttributeValue(attribute.value);
+        if (value != null) this.markAttributeMinimums[group] = Math.max(this.markAttributeMinimums[group] ?? value, value);
+        for (const [skill, level] of Object.entries(attribute.skills)) {
+          this.markSkillMinimums[skill] = Math.max(this.markSkillMinimums[skill] ?? 0, this.normalizeSkillLevel(level));
+        }
+      }
+    });
+    this.inheritedHabilitiesData = inherited;
   }
 
   private getInheritedSpeciesHabilities(): InheritedCharacterHability[] {
@@ -1996,8 +2035,8 @@ export class IrpwCharacterSheetComponent implements OnInit {
     if (configuredMaximum !== null) return configuredMaximum;
     if (key !== 'vigor') return null;
 
-    const body = Number(this.attributesData['BODY']?.value ?? 0);
-    const technique = Number(this.attributesData['TECHNIQUE']?.value ?? 0);
+    const body = Number(this.effectiveAttribute('BODY') ?? 0);
+    const technique = Number(this.effectiveAttribute('TECHNIQUE') ?? 0);
     const bodyValue = Number.isFinite(body) ? Math.trunc(body) : 0;
     const techniqueValue = Number.isFinite(technique) ? Math.trunc(technique) : 0;
     return 3 + Math.max(bodyValue, techniqueValue);
@@ -2030,6 +2069,8 @@ export class IrpwCharacterSheetComponent implements OnInit {
   }
 
   onMarksChange() {
+    this.refreshInheritedHabilities();
+    if (this.selectedRollSkill) this.updateRollFormulaIfAuto();
     if (this.currentSheet) {
       const marks = this.marksData.map(mark => this.normalizeMark(mark));
       this.currentSheet.marks = marks.length ? JSON.stringify(marks) : null;
@@ -2291,7 +2332,7 @@ export class IrpwCharacterSheetComponent implements OnInit {
     return {
       key: `attribute-${group}`,
       label: `Atributo: ${this.attributeGroupLabel[group]}`,
-      value: this.normalizeIntegerValue(this.attributesData[group]?.value),
+      value: this.normalizeIntegerValue(this.effectiveAttribute(group)),
       category: 'source',
     };
   }

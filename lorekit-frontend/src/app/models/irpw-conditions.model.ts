@@ -51,6 +51,8 @@ export interface ConditionSeverityEffect {
 }
 
 export interface ConditionDefinition {
+  icon?: string;
+  color?: string;
   code: ConditionCode;
   label: string;
   category: ConditionCategoryCode;
@@ -80,6 +82,8 @@ export const CONDITION_SEVERITY_LABEL: Record<ConditionSeverityCode, string> = {
 export const CONDITIONS: Record<ConditionCode, ConditionDefinition> = {
   CLUMSY: {
     code: CONDITION.CLUMSY,
+    icon: 'fa-person-falling',
+    color: '#fbbf24',
     label: 'Atrapalhado',
     category: CONDITION_CATEGORY.ATTRIBUTE,
     effects: {
@@ -103,6 +107,8 @@ export const CONDITIONS: Record<ConditionCode, ConditionDefinition> = {
 
   SHAKEN: {
     code: CONDITION.SHAKEN,
+    icon: 'fa-heart-crack',
+    color: '#fb7185',
     label: 'Abalado',
     category: CONDITION_CATEGORY.ATTRIBUTE,
     effects: {
@@ -126,6 +132,8 @@ export const CONDITIONS: Record<ConditionCode, ConditionDefinition> = {
 
   DISTRACTED: {
     code: CONDITION.DISTRACTED,
+    icon: 'fa-eye-slash',
+    color: '#c4b5fd',
     label: 'Desconcentrado',
     category: CONDITION_CATEGORY.ATTRIBUTE,
     effects: {
@@ -152,6 +160,8 @@ export const CONDITIONS: Record<ConditionCode, ConditionDefinition> = {
 
   DISORIENTED: {
     code: CONDITION.DISORIENTED,
+    icon: 'fa-compass',
+    color: '#67e8f9',
     label: 'Desorientado',
     category: CONDITION_CATEGORY.ATTRIBUTE,
     effects: {
@@ -177,6 +187,8 @@ export const CONDITIONS: Record<ConditionCode, ConditionDefinition> = {
 
   WEAKENED: {
     code: CONDITION.WEAKENED,
+    icon: 'fa-battery-quarter',
+    color: '#fda4af',
     label: 'Enfraquecido',
     category: CONDITION_CATEGORY.ATTRIBUTE,
     effects: {
@@ -200,6 +212,8 @@ export const CONDITIONS: Record<ConditionCode, ConditionDefinition> = {
 
   STUNNED: {
     code: CONDITION.STUNNED,
+    icon: 'fa-burst',
+    color: '#fde047',
     label: 'Atordoado',
     category: CONDITION_CATEGORY.SPECIAL,
     effects: {
@@ -220,6 +234,8 @@ export const CONDITIONS: Record<ConditionCode, ConditionDefinition> = {
 
   FRIGHTENED: {
     code: CONDITION.FRIGHTENED,
+    icon: 'fa-ghost',
+    color: '#c084fc',
     label: 'Amedrontado',
     category: CONDITION_CATEGORY.SPECIAL,
     effects: {
@@ -246,6 +262,8 @@ export const CONDITIONS: Record<ConditionCode, ConditionDefinition> = {
 
   SLOWED: {
     code: CONDITION.SLOWED,
+    icon: 'fa-hourglass-half',
+    color: '#7dd3fc',
     label: 'Desacelerado',
     category: CONDITION_CATEGORY.SPECIAL,
     effects: {
@@ -272,6 +290,8 @@ export const CONDITIONS: Record<ConditionCode, ConditionDefinition> = {
 
   UNBALANCED: {
     code: CONDITION.UNBALANCED,
+    icon: 'fa-scale-unbalanced',
+    color: '#fdba74',
     label: 'Desequilibrado',
     category: CONDITION_CATEGORY.SPECIAL,
     effects: {
@@ -296,6 +316,8 @@ export const CONDITIONS: Record<ConditionCode, ConditionDefinition> = {
 
   EXHAUSTION: {
     code: CONDITION.EXHAUSTION,
+    icon: 'fa-battery-empty',
+    color: '#fb923c',
     label: 'Exaustão',
     category: CONDITION_CATEGORY.SPECIAL,
     effects: {
@@ -320,6 +342,8 @@ export const CONDITIONS: Record<ConditionCode, ConditionDefinition> = {
 
   VULNERABLE: {
     code: CONDITION.VULNERABLE,
+    icon: 'fa-shield-halved',
+    color: '#fda4af',
     label: 'Vulnerável',
     category: CONDITION_CATEGORY.SPECIAL,
     description:
@@ -328,6 +352,8 @@ export const CONDITIONS: Record<ConditionCode, ConditionDefinition> = {
 
   PERSISTENT_DAMAGE: {
     code: CONDITION.PERSISTENT_DAMAGE,
+    icon: 'fa-clock-rotate-left',
+    color: '#f87171',
     label: 'Dano Persistente',
     category: CONDITION_CATEGORY.PERSISTENT_DAMAGE,
     description:
@@ -353,6 +379,8 @@ export const CONDITIONS: Record<ConditionCode, ConditionDefinition> = {
 
   BLEEDING: {
     code: CONDITION.BLEEDING,
+    icon: 'fa-droplet',
+    color: '#fb7185',
     label: 'Sangramento',
     category: CONDITION_CATEGORY.PERSISTENT_DAMAGE,
     effects: {
@@ -376,6 +404,8 @@ export const CONDITIONS: Record<ConditionCode, ConditionDefinition> = {
 
   BURNING: {
     code: CONDITION.BURNING,
+    icon: 'fa-fire',
+    color: '#fb923c',
     label: 'Em chamas',
     category: CONDITION_CATEGORY.PERSISTENT_DAMAGE,
     effects: {
@@ -399,6 +429,8 @@ export const CONDITIONS: Record<ConditionCode, ConditionDefinition> = {
 
   FAINTING: {
     code: CONDITION.FAINTING,
+    icon: 'fa-bed',
+    color: '#a5b4fc',
     label: 'Desmaiando',
     category: CONDITION_CATEGORY.CRITICAL_STATE,
     description:
@@ -407,6 +439,8 @@ export const CONDITIONS: Record<ConditionCode, ConditionDefinition> = {
 
   DYING: {
     code: CONDITION.DYING,
+    icon: 'fa-skull',
+    color: '#e2e8f0',
     label: 'Morrendo',
     category: CONDITION_CATEGORY.CRITICAL_STATE,
     description:
@@ -415,6 +449,8 @@ export const CONDITIONS: Record<ConditionCode, ConditionDefinition> = {
 
   PANICKED: {
     code: CONDITION.PANICKED,
+    icon: 'fa-face-grimace',
+    color: '#e879f9',
     label: 'Em Pânico',
     category: CONDITION_CATEGORY.SPECIAL,
     effects: {
@@ -438,6 +474,8 @@ export const CONDITIONS: Record<ConditionCode, ConditionDefinition> = {
 
   IMMOBILIZED: {
     code: CONDITION.IMMOBILIZED,
+    icon: 'fa-link',
+    color: '#94a3b8',
     label: 'Imobilizado',
     category: CONDITION_CATEGORY.SPECIAL,
     effects: {

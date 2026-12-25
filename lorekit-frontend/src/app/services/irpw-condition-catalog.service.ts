@@ -65,6 +65,10 @@ export class IrpwConditionCatalogService {
     return {
       code,
       label,
+      icon: typeof source.icon === 'string' && /^fa-[a-z0-9-]+$/.test(source.icon)
+        ? source.icon : CONDITIONS[code]?.icon ?? 'fa-circle-exclamation',
+      color: typeof source.color === 'string' && /^#[a-f0-9]{6}$/i.test(source.color)
+        ? source.color : CONDITIONS[code]?.color ?? '#fb7185',
       category: source.category,
       description: typeof source.description === 'string' ? source.description : undefined,
       ...(Object.keys(effects).length ? { effects } : {}),
