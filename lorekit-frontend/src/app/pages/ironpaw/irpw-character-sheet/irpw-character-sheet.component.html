@@ -1,6 +1,6 @@
-﻿
+
     <div [historyEntity]="{ table: 'IRPWCharacterSheet', id: selectedCharacterId }" [historyModel]="currentSheet" (historyRestored)="restoreSheetHistory()" class="irpw-sheet entity-edit-shell flex flex-col relative"
-      [style.--entity-glass-color]="characterAtlasColor">
+      [style.--entity-glass-color]="characterAtlasColor" [style.--irpw-accent]="characterAtlasColor">
       @if (selectedCharacter; as character) {
         <div class="irpw-sheet-atlas" aria-hidden="true">
           <app-entity-atlas-background [seed]="'Character:' + (character.id || character.name)" [color]="characterAtlasColor" />
@@ -747,11 +747,11 @@
                   <div class="character-tabs-column p-3">
                     <div class="flex-4 flex flex-col">
                       <div class="character-tabs flex flex-row flex-wrap items-end gap-1 ms-1">
-                        <app-nav-button [label]="'Geral'" icon="fa-solid fa-address-card" size="sm" [active]="currentTab === 'general'" (click)="selectTab('general')"></app-nav-button>
-                        <app-nav-button [label]="'Marcos'" icon="fa-solid fa-flag" size="sm" [active]="currentTab === 'marks'" (click)="selectTab('marks')"></app-nav-button>
-                        <app-nav-button [label]="'Inventário'" icon="fa-solid fa-bag-shopping" size="sm" [active]="currentTab === 'inventory'" (click)="selectTab('inventory')"></app-nav-button>
-                        <app-nav-button [label]="'Poderes'" icon="fa-solid fa-wand-magic-sparkles" size="sm" [active]="currentTab === 'skills'" (click)="selectTab('skills')"></app-nav-button>
-                        <app-nav-button label="Anotações" icon="fa-solid fa-note-sticky" size="sm" [active]="currentTab === 'notes'" (click)="selectTab('notes')"></app-nav-button>
+                        <app-nav-button [accentColor]="characterAtlasColor" [label]="'Geral'" icon="fa-solid fa-address-card" size="sm" [active]="currentTab === 'general'" (click)="selectTab('general')"></app-nav-button>
+                        <app-nav-button [accentColor]="characterAtlasColor" [label]="'Marcos'" icon="fa-solid fa-flag" size="sm" [active]="currentTab === 'marks'" (click)="selectTab('marks')"></app-nav-button>
+                        <app-nav-button [accentColor]="characterAtlasColor" [label]="'Inventário'" icon="fa-solid fa-bag-shopping" size="sm" [active]="currentTab === 'inventory'" (click)="selectTab('inventory')"></app-nav-button>
+                        <app-nav-button [accentColor]="characterAtlasColor" [label]="'Poderes'" icon="fa-solid fa-wand-magic-sparkles" size="sm" [active]="currentTab === 'skills'" (click)="selectTab('skills')"></app-nav-button>
+                        <app-nav-button [accentColor]="characterAtlasColor" label="Anotações" icon="fa-solid fa-note-sticky" size="sm" [active]="currentTab === 'notes'" (click)="selectTab('notes')"></app-nav-button>
                       </div>
                       <div class="character-tab-content entity-properties-panel p-4 pb-10 rounded-lg mt-2 flex-1 flex flex-col">
                           @switch (currentTab) {
@@ -989,9 +989,9 @@
                                       <section class="ability-modal mark-modal" role="dialog" aria-modal="true" aria-label="Editar marco narrativo">
                                       <header class="mark-modal__header"><div><h3>{{ mark.name || 'Editar marco' }}</h3><p>Detalhes, efeitos e atributos do marco narrativo.</p></div><button type="button" aria-label="Fechar" (click)="closeAbilityDialog()"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></header>
                                       <nav class="mark-modal__tabs scrollbar-dark" aria-label="Seções do marco">
-                                        <app-nav-button label="Base" icon="fa-solid fa-sliders" size="sm" [active]="markEditorTab === 'base'" (click)="markEditorTab = 'base'"></app-nav-button>
-                                        <app-nav-button label="Habilidades e fraquezas" icon="fa-solid fa-book-open" size="sm" [active]="markEditorTab === 'effects'" (click)="markEditorTab = 'effects'"></app-nav-button>
-                                        <app-nav-button label="Atributos e perícias" icon="fa-solid fa-dice-d20" size="sm" [active]="markEditorTab === 'attributes'" (click)="markEditorTab = 'attributes'"></app-nav-button>
+                                        <app-nav-button [accentColor]="characterAtlasColor" label="Base" icon="fa-solid fa-sliders" size="sm" [active]="markEditorTab === 'base'" (click)="markEditorTab = 'base'"></app-nav-button>
+                                        <app-nav-button [accentColor]="characterAtlasColor" label="Habilidades e fraquezas" icon="fa-solid fa-book-open" size="sm" [active]="markEditorTab === 'effects'" (click)="markEditorTab = 'effects'"></app-nav-button>
+                                        <app-nav-button [accentColor]="characterAtlasColor" label="Atributos e perícias" icon="fa-solid fa-dice-d20" size="sm" [active]="markEditorTab === 'attributes'" (click)="markEditorTab = 'attributes'"></app-nav-button>
                                       </nav>
                                       <div class="mark-modal__body scrollbar-dark">
                                       <div class="mark-modal__layout">
@@ -1199,7 +1199,7 @@
                               }
                             }
                             @case ('inventory') {
-                              <irpw-inventory [characterId]="selectedCharacterId"></irpw-inventory>
+                              <irpw-inventory [characterId]="selectedCharacterId" [accentColor]="characterAtlasColor || '#eab308'"></irpw-inventory>
                             }
                             @case ('skills') {
                               <div class="flex flex-col gap-4">
@@ -1320,7 +1320,7 @@
       </div>
     </div>
 
-    <div class="roll-tools">
+    <div class="roll-tools" [style.--irpw-accent]="characterAtlasColor">
     <button
       #rollPanelTrigger
       type="button"
