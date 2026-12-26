@@ -22,6 +22,8 @@ async function build() {
     fs.writeFileSync(target, after);
   }
   try {
+    patch('src/ui/map/viewbox-events.ts', 'const target = getMapTarget(event);',
+      'const target = getMapTarget(event); window.dispatchEvent(new CustomEvent("lorekit-target", {detail: target}));');
     // Lorekit owns close handling, including the desktop save barrier.
     patch('src/app/shell.ts', /if \(!isLocalhost\(\) && !isElectron\(\)\) window\.onbeforeunload = [^;]+;/, '');
     patch('src/model/story/lore.ts', 'options.map.lore.name = requireName(name);',

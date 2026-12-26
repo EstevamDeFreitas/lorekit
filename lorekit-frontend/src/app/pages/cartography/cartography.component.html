@@ -4,14 +4,18 @@
       <app-icon-button title="Voltar aos mapas" icon="fa-solid fa-arrow-left" nativeType="button"
         [buttonType]="light() ? 'white' : 'secondary'" [disabled]="busy() && ready()" (click)="back()" />
       <div class="identity">
-        <div class="context">{{ world() }} / Cartografia</div>
+        <div class="context">{{ world() }} / {{ selected()?.name || 'Cartografia' }}</div>
         <h1 [title]="name()">{{ name() }}</h1>
       </div>
       <span class="status" role="status">{{ !ready() ? 'Abrindo…' : busy() ? 'Salvando…' : dirty() ? 'Não salvo' : 'Salvo' }}</span>
       <nav aria-label="Controles do mapa">
+        @if (selected(); as feature) {
+          <app-icon-button icon="fa-solid fa-location-crosshairs" [title]="'Localizar ' + feature.name"
+            nativeType="button" [buttonType]="light() ? 'white' : 'secondary'" (click)="locate(feature)" />
+        }
         @for (tool of tools; track tool.key) {
           <app-icon-button [icon]="tool.icon" [title]="tool.label" nativeType="button"
-            [buttonType]="light() ? 'white' : 'secondary'" [disabled]="!ready()" (click)="editor.control(tool.key)" />
+            [buttonType]="light() ? 'white' : 'secondary'" [disabled]="!ready()" (click)="openPanel(tool.key)" />
         }
         <app-icon-button [icon]="light() ? 'fa-solid fa-moon' : 'fa-solid fa-sun'" nativeType="button"
           [title]="light() ? 'Usar tema escuro' : 'Usar tema claro'" [buttonType]="light() ? 'white' : 'secondary'"

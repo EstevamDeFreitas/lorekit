@@ -1,81 +1,172 @@
-import { ENGINE_VERSION } from '../../services/cartography.service';
+import { ENGINE_VERSION, MAX_MAP_BYTES } from '../../services/cartography.service';
 
-type Call = { type: 'init'; name: string; content?: string } | { type: 'serialize' };
+const kinds = ['burg', 'state', 'province', 'culture', 'religion', 'marker', 'region', 'route', 'river'] as const;
+export type FeatureKind = typeof kinds[number];
+export interface FeatureRef { kind: FeatureKind; engineId: string }
+export interface MapFeature {
+  ref: FeatureRef;
+  name: string;
+  position: { x: number; y: number };
+  population?: number;
+}
+interface Layer { id: string; visible: boolean }
+type Panel = 'layers' | 'tools' | 'options';
+type Command =
+  | { type: 'map.generate'; name: string }
+  | { type: 'map.load'; name: string; content: string }
+  | { type: 'map.serialize' | 'layer.list' }
+  | { type: 'feature.list'; kind?: FeatureKind }
+  | { type: 'feature.select'; ref: FeatureRef }
+  | { type: 'layer.setVisibility'; layer: string; visible: boolean }
+  | { type: 'theme.apply'; theme: string }
+  | { type: 'panel.open'; panel: Panel };
+type Notification = 'focus' | 'changed' | 'save' | 'feature.selected' | 'feature.updated' | 'feature.created' | 'feature.deleted';
+
+const messages = {
+  timeout: 'O editor demorou para responder. Tente novamente.',
+  closed: 'Sessão encerrada.',
+  invalid: 'Comando ou resposta do editor inválida.',
+  version: 'O editor está desatualizado. Atualize o Lorekit.',
+  busy: 'O editor ainda não está disponível.',
+  missing: 'Elemento não encontrado no mapa.',
+  editing: 'Conclua a ferramenta de edição ativa antes de continuar.',
+  engine: 'O editor não conseguiu concluir a operação. Verifique o mapa.',
+};
+export class MapSessionError extends Error {
+  constructor(readonly code: keyof typeof messages) { super(messages[code]); }
+}
+const isFeature = (item: MapFeature) => kinds.includes(item?.ref?.kind) &&
+  typeof item.ref.engineId === 'string' && /^\d{1,16}$/.test(item.ref.engineId) &&
+  typeof item.name === 'string' && item.name.length <= 300 &&
+  Number.isFinite(item.position?.x) && Number.isFinite(item.position?.y) &&
+  (item.population === undefined || Number.isFinite(item.population));
+const isLayers = (value: Layer[]) => Array.isArray(value) && value.length <= 256 &&
+  value.every(layer => typeof layer?.id === 'string' && /^[\w-]{1,64}$/.test(layer.id) && typeof layer.visible === 'boolean');
 
 export class MapSession {
   private readonly id = crypto.randomUUID();
   private port?: MessagePort;
-  private reject?: (error: Error) => void;
-  private timer?: number;
-  private pending?: { id: string; type: Call['type']; resolve: (value: string) => void };
+  private state: 'new' | 'connecting' | 'ready' | 'loading' | 'active' | 'closed' = 'new';
+  private pending = new Map<string, {
+    type: Command['type'] | 'ready';
+    resolve: (value: unknown) => void;
+    reject: (error: MapSessionError) => void;
+    timer: number;
+  }>();
+  capabilities?: { version: string; kinds: FeatureKind[]; layers: Layer[] };
 
-  constructor(private readonly notify: (event: 'focus' | 'changed' | 'save') => void) {}
+  constructor(private readonly notify: (event: Notification, feature?: MapFeature) => void) {}
 
-  connect(frame: HTMLIFrameElement, origin: string, theme: string): Promise<void> {
+  async connect(frame: HTMLIFrameElement, origin: string, theme: string) {
+    if (this.state !== 'new' || !frame.contentWindow) throw new MapSessionError('busy');
+    this.state = 'connecting';
     const channel = new MessageChannel();
     this.port = channel.port1;
-    const ready = new Promise<void>((resolve, reject) => {
-      this.watch(reject);
-      channel.port1.onmessage = ({ data }) => {
-        if (this.port !== channel.port1 || !data || typeof data !== 'object') return;
-        if (data.type === 'ready' && !this.pending) {
-          if (data.version !== ENGINE_VERSION || data.protocol !== 1) {
-            this.fail('O editor está desatualizado. Atualize o Lorekit.');
-            return;
-          }
-          this.clear();
-          resolve();
-          return;
+    this.port.onmessage = ({ data }) => {
+      if (this.port !== channel.port1 || data?.session !== this.id || data.protocol !== 2) return;
+      if (data.requestId === undefined && data.type !== 'ready') {
+        if (this.state !== 'active') return;
+        switch (data.type) {
+          case 'focus': case 'changed': case 'save': this.notify(data.type); break;
+          case 'feature.selected':
+            if (data.feature === null) return this.notify(data.type);
+            if (isFeature(data.feature)) this.notify(data.type, data.feature);
+            break;
+          case 'feature.created': case 'feature.updated': case 'feature.deleted':
+            if (isFeature(data.feature)) this.notify(data.type, data.feature);
         }
-        if (data.type === 'focus') return this.notify('focus');
-        if (data.session !== this.id) return;
-        if (data.type === 'changed' || data.type === 'save') return this.notify(data.type);
-        const call = this.pending;
-        if (!call || call.id !== data.requestId) return;
-        if (data.type === 'editing') return this.fail('Conclua a ferramenta de edição ativa antes de salvar.');
-        if (call.type === 'init' && data.type === 'initialized') call.resolve('');
-        else if (call.type === 'serialize' && data.type === 'serialized' && typeof data.content === 'string') call.resolve(data.content);
-        else return this.fail(call.type === 'init' ? 'Não foi possível abrir o mapa. Verifique o arquivo.' : 'Não foi possível gerar o arquivo editável.');
-        this.clear();
-      };
+        return;
+      }
+      const id = data.requestId ?? '';
+      const call = this.pending.get(id);
+      if (!call) return;
+      this.pending.delete(id);
+      clearTimeout(call.timer);
+      if (data.type === 'error' && typeof data.code === 'string' && Object.hasOwn(messages, data.code)) {
+        return call.reject(new MapSessionError(data.code));
+      }
+      switch (call.type) {
+        case 'ready':
+          if (data.version !== ENGINE_VERSION) return call.reject(new MapSessionError('version'));
+          if (data.type === 'ready' && Array.isArray(data.kinds) && data.kinds.every((k: FeatureKind) => kinds.includes(k)) && isLayers(data.layers)) {
+            this.capabilities = { version: data.version, kinds: data.kinds, layers: data.layers };
+            this.state = 'ready';
+            return call.resolve(undefined);
+          }
+          break;
+        case 'map.load': case 'map.generate':
+          if (data.type === 'map.loaded' && isLayers(data.layers)) {
+            this.capabilities!.layers = data.layers;
+            this.state = 'active';
+            return call.resolve(undefined);
+          }
+          break;
+        case 'map.serialize':
+          if (data.type === 'serialized' && typeof data.content === 'string' && data.content.length <= MAX_MAP_BYTES) return call.resolve(data.content);
+          break;
+        case 'feature.list':
+          if (data.type === 'features' && Array.isArray(data.features) && data.features.every(isFeature)) return call.resolve(data.features);
+          break;
+        case 'layer.list': case 'layer.setVisibility':
+          if (data.type === 'layers' && isLayers(data.layers)) {
+            this.capabilities!.layers = data.layers;
+            return call.resolve(data.layers);
+          }
+          break;
+        default:
+          if (data.type === 'ok') return call.resolve(undefined);
+      }
+      call.reject(new MapSessionError('invalid'));
+    };
+    const ready = this.wait<void>('', 'ready');
+    frame.contentWindow.postMessage({ type: 'lorekit-map', protocol: 2, session: this.id }, origin, [channel.port2]);
+    await ready;
+    await this.applyTheme(theme);
+  }
+
+  private wait<T>(id: string, type: Command['type'] | 'ready') {
+    return new Promise<T>((resolve, reject) => {
+      const timer = window.setTimeout(() => {
+        this.pending.delete(id);
+        reject(new MapSessionError('timeout'));
+      }, 60000);
+      this.pending.set(id, { type, resolve: value => resolve(value as T), reject, timer });
     });
-    frame.contentWindow?.postMessage('lorekit-map:1', origin, [channel.port2]);
-    this.control(theme);
-    return ready;
   }
 
-  control(action: string): void {
-    this.port?.postMessage(action);
+  private async send<T>(command: Command): Promise<T> {
+    if (!this.port || this.state === 'closed') throw new MapSessionError('closed');
+    if (command.type === 'map.load' || command.type === 'map.generate') {
+      if (this.state !== 'ready') throw new MapSessionError('busy');
+      this.state = 'loading';
+    } else if (this.state !== 'active' && !(this.state === 'ready' && command.type === 'theme.apply')) {
+      throw new MapSessionError('busy');
+    }
+    const requestId = crypto.randomUUID();
+    const result = this.wait<T>(requestId, command.type);
+    this.port.postMessage({ ...command, protocol: 2, requestId, session: this.id });
+    return result;
   }
 
-  request(command: Call): Promise<string> {
-    return new Promise((resolve, reject) => {
-      if (!this.port || this.pending) return reject(Error('O editor não está disponível.'));
-      this.watch(reject);
-      this.pending = { id: crypto.randomUUID(), type: command.type, resolve };
-      this.port.postMessage({ ...command, requestId: this.pending.id, session: this.id });
-    });
+  initialize(name: string, content?: string) {
+    return this.send<void>(content === undefined ? { type: 'map.generate', name } : { type: 'map.load', name, content });
   }
-
-  private watch(reject: (error: Error) => void) {
-    this.reject = reject;
-    this.timer = window.setTimeout(() => this.fail('O editor demorou para responder. Tente novamente.'), 60000);
-  }
-
-  private clear() {
-    clearTimeout(this.timer);
-    this.pending = undefined;
-    this.reject = undefined;
-  }
-
-  private fail(message: string) {
-    this.reject?.(Error(message));
-    this.clear();
-  }
+  serialize() { return this.send<string>({ type: 'map.serialize' }); }
+  getFeatures(kind?: FeatureKind) { return this.send<MapFeature[]>({ type: 'feature.list', kind }); }
+  selectFeature(ref: FeatureRef) { return this.send<void>({ type: 'feature.select', ref }); }
+  getLayers() { return this.send<Layer[]>({ type: 'layer.list' }); }
+  setLayerVisibility(layer: string, visible: boolean) { return this.send<Layer[]>({ type: 'layer.setVisibility', layer, visible }); }
+  applyTheme(theme: string) { return this.send<void>({ type: 'theme.apply', theme }); }
+  openPanel(panel: Panel) { return this.send<void>({ type: 'panel.open', panel }); }
 
   close() {
-    this.fail('Sessão encerrada.');
+    this.state = 'closed';
     this.port?.close();
     this.port = undefined;
+    for (const call of this.pending.values()) {
+      clearTimeout(call.timer);
+      call.reject(new MapSessionError('closed'));
+    }
+    this.pending.clear();
   }
 }

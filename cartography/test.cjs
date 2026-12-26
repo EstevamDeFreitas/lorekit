@@ -42,22 +42,51 @@ async function run() {
         const channel = new MessageChannel();
         window.mapPort = channel.port1;
         mapPort.onmessage = ({ data }) => {
-          if (data.type === 'ready') window.version = data.version;
+          if (data.protocol !== 2 || data.session !== 'test') return;
+          if (data.type === 'ready') {
+            window.version = data.version;
+            window.kinds = data.kinds;
+          }
+          if (data.type === 'feature.selected') window.selected = data.feature;
+          if (data.type === 'feature.updated') window.updated = data.feature;
+          if (data.type === 'feature.created') window.created = data.feature;
+          if (data.type === 'feature.deleted') window.deleted = data.feature;
           if (data.requestId) window.reply = data;
           if (data.type === 'changed') window.dirty = true;
         };
-        document.querySelector('iframe').contentWindow.postMessage('lorekit-map:1', origin, [channel.port2]);
+        document.querySelector('iframe').contentWindow.postMessage({ type: 'lorekit-map', session: 'test', protocol: 2 }, origin, [channel.port2]);
       }, maps);
       await page.waitForFunction(() => window.version === '1.164.0');
       const request = async payload => {
         await page.evaluate(message => {
           window.reply = null;
-          mapPort.postMessage({ ...message, requestId: crypto.randomUUID(), session: 'test' });
+          mapPort.postMessage({ ...message, protocol: 2, requestId: crypto.randomUUID(), session: 'test' });
         }, payload);
         await page.waitForFunction(() => !!window.reply);
         return page.evaluate(() => window.reply);
       };
-      assert.equal((await request({ type: 'init', content: snapshot, name: 'Ilhas' })).type, 'initialized');
+      const loaded = await request({ type: snapshot ? 'map.load' : 'map.generate', content: snapshot, name: 'Ilhas' });
+      assert.equal(loaded.type, 'map.loaded');
+      const layer = loaded.layers.find(item => item.id === 'rivers');
+      assert.ok(layer);
+      assert.equal((await request({ type: 'feature.list', kind: '__proto__' })).code, 'invalid');
+      assert.equal((await request({ type: 'feature.select', ref: {kind:'burg', engineId:'99999999'} })).code, 'missing');
+      const { features } = await request({ type: 'feature.list', kind: 'burg' });
+      assert.ok(features.length && features.every(item => item.ref.kind === 'burg'));
+      const kinds = await page.evaluate(() => window.kinds);
+      const all = await request({ type: 'feature.list' });
+      assert.ok(all.features.length >= features.length && all.features.every(item =>
+        kinds.includes(item.ref.kind) && Number.isFinite(item.position.x) && Number.isFinite(item.position.y)));
+      await page.evaluate(() => {
+        for (const [session, protocol] of [['expired', 2], ['test', 1]]) {
+          mapPort.postMessage({ session, protocol, requestId: 'stale', type: 'theme.apply', theme: 'light' });
+        }
+      });
+      await request({ type: 'layer.list' });
+      assert.notEqual(await evaluate('document.documentElement.dataset.lorekit'), 'light');
+      assert.equal((await request({ type: 'feature.select', ref: features[0].ref })).type, 'ok');
+      assert.deepEqual(await page.evaluate(() => window.selected.ref), features[0].ref);
+      await page.evaluate(() => window.selected = null);
       assert.equal(await evaluate('localStorage.getItem("probe")'), null);
       await evaluate('localStorage.setItem("probe", "test")');
       if (!cycle) {
@@ -66,8 +95,9 @@ async function run() {
           assert.deepEqual(await evaluate('FMG.pack.burgs.map(city => city.population ?? null)'), original.map(city => city.population ?? null));
         }
         await checkEdit(evaluate);
+        await page.waitForFunction(() => window.selected?.ref.kind === 'burg' && window.updated?.ref.engineId === window.selected.ref.engineId);
         assert.ok(await page.evaluate(() => window.dirty));
-        const result = await request({ type: 'serialize' });
+        const result = await request({ type: 'map.serialize' });
         assert.equal(result.type, 'serialized');
         snapshot = result.content;
         const records = snapshot.split('\r\n');
@@ -78,6 +108,15 @@ async function run() {
         cities = JSON.parse(records[15]).map(city => city.population);
       } else {
         assert.deepEqual(await evaluate('FMG.pack.burgs.map(city => city.population ?? null)'), cities.map(p => p ?? null));
+        // Exercise the adapter's diff without persisting the synthetic test marker.
+        await evaluate('FMG.pack.markers.push({i: 99999999, type: "Probe", x: 1, y: 2}); FMG.Pack.markChanged()');
+        await page.waitForFunction(() => window.created?.ref.engineId === '99999999');
+        await evaluate('FMG.pack.markers.pop(); FMG.Pack.markChanged()');
+        await page.waitForFunction(() => window.deleted?.ref.engineId === '99999999');
+      }
+      for (const visible of [!layer.visible, layer.visible]) {
+        assert.equal((await request({ type: 'layer.setVisibility', layer: layer.id, visible })).type, 'layers');
+        assert.equal((await request({ type: 'layer.list' })).layers.find(item => item.id === layer.id).visible, visible);
       }
       const palette = () => evaluate(`Array.from(document.querySelectorAll('#map [data-layer]')).map(layer => {
         const style = getComputedStyle(layer);
@@ -86,15 +125,15 @@ async function run() {
       const before = await palette();
       assert.ok(before.length);
       for (const panel of ['layers', 'tools', 'options']) {
-        await page.evaluate(value => mapPort.postMessage(value), panel);
+        await request({ type: 'panel.open', panel });
         await frame.waitForFunction(id => document.querySelector('#options .tab .active').id === id, panel + 'Tab');
       }
       for (const theme of ['light', 'dark glass noise']) {
-        await page.evaluate(value => mapPort.postMessage(value), theme);
+        await request({ type: 'theme.apply', theme });
         await frame.waitForFunction(value => document.documentElement.dataset.lorekit === value, theme);
         assert.deepEqual(await palette(), before);
       }
-      await page.evaluate(() => mapPort.postMessage('light; invalid'));
+      assert.equal((await request({ type: 'theme.apply', theme: 'light; invalid' })).code, 'invalid');
       assert.equal(await evaluate('document.documentElement.dataset.lorekit'), 'dark glass noise');
       console.log('Chrome isolated map, city edit, theme and controls passed', cycle + 1);
     }

@@ -61,6 +61,10 @@ async function run() {
     const evaluate = code => frame.evaluate(code);
     assert.equal(await evaluate('Boolean(window.require || window.electronAPI || window.process)'), false);
     await require('./check-edit.cjs')(evaluate);
+    const locate = page.locator('.cartography button[title^="Localizar "]');
+    await locate.waitFor();
+    await locate.click();
+    assert.ok((await locate.getAttribute('title')).length > 'Localizar '.length);
     const populations = await evaluate('FMG.pack.burgs.map(city => city.population ?? null)');
     const nativeFile = await evaluate('window.testSerialize()');
     await page.getByText('Não salvo', { exact: true }).waitFor();

@@ -12,7 +12,21 @@ O controle de sol e lua alterna a cartografia entre claro e escuro sem recriar o
 
 A cartografia é uma aba de visualização do TabManagerService. ComponentRegistryService carrega o editor sob demanda. Ao contrário de uma tela Angular comum, um iframe perde seu documento ao sair do DOM. WorkspaceComponent mantém uma instância conectada por aba aberta e acompanha a área do painel ativo com ResizeObserver. Ao trocar de aba, o editor fica invisível e conserva as dimensões. Ao fechar a aba, o Angular destrói o iframe e encerra o MessageChannel.
 
-O iframe usa sandbox com scripts e identidade de origem. **Mantenha sempre uma origem diferente da aplicação**. O aplicativo transfere uma porta MessageChannel ao destino fixo. O adaptador frame.js verifica origem e janela pai e valida o protocolo 1 e usa uma sessão por documento. O editor informa foco, prontidão e alterações. Cada solicitação de inicialização ou serialização recebe um requestId e tem limite de 60 segundos. O Angular aceita respostas da sessão e solicitação em curso. Não há preload ou IPC no motor. Armazenamento de opções e registros do motor ficam em memória por documento.
+O iframe usa sandbox com scripts e identidade de origem. **Mantenha sempre uma origem diferente da aplicação**. O aplicativo transfere uma porta MessageChannel ao destino fixo. O adaptador frame.js verifica origem e janela pai. Não há preload ou IPC no motor. Armazenamento de opções e registros do motor ficam em memória por documento.
+
+### Marco 4 — Protocolo 2
+
+Publique o frontend e o editor juntos. A conexão envia `lorekit-map`, protocolo 2 e uma sessão aleatória. Cada documento aceita uma sessão. A resposta `ready` anuncia a versão, os tipos de elementos e as camadas controláveis. Cada comando contém protocolo, sessão e requestId. MapSession correlaciona respostas simultâneas, descarta respostas antigas e cancela chamadas pendentes ao fechar. O limite por espera é de 60 segundos.
+
+| Operação | Comandos |
+| --- | --- |
+| Usar o mapa gerado na abertura ou carregar um arquivo | `map.generate`, `map.load` |
+| Gravar conteúdo nativo | `map.serialize` |
+| Consultar e localizar | `feature.list`, `feature.select` |
+| Consultar ou alternar camadas | `layer.list`, `layer.setVisibility` |
+| Ajustar o tema e abrir painéis | `theme.apply`, `panel.open` |
+
+Clique no rótulo de uma cidade e use o botão de localização no cabeçalho para centralizá-la. O adaptador expõe cidades, estados, províncias, culturas, religiões, marcadores, zonas, rotas e rios com coordenadas disponíveis. As referências valem para o mapa aberto. A sessão recebe `feature.selected` e acompanha criação, exclusão e mudanças de nome, posição ou população com uma comparação após 250 ms sem alterações. O aviso `changed` indica pendência de gravação sem transmitir o mapa. A exportação e os vínculos persistentes seguem nos marcos posteriores.
 
 - Electron usa `lorekit-map://editor/index.html`, o ASAR empacotado e quatro recursos locais permitidos. Funciona sem rede.
 - Web usa `https://mapas.lorekit.online`. O Caddy restringe a incorporação à origem do aplicativo. O pacote web inclui o motor, separado do cache offline de Histórias. O primeiro carregamento precisa de rede. Não dependa de cache para reabrir o mapa offline.

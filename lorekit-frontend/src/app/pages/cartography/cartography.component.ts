@@ -13,7 +13,7 @@ import { WorldStateService } from '../../services/world-state.service';
 import { CartographyService, ENGINE_VERSION, MapSummary, MAX_MAP_BYTES, readMapFile } from '../../services/cartography.service';
 import { isElectronRuntime } from '../../utils/runtime-platform';
 import { PendingSaveEventDetail, pendingSaveEventMatchesTab } from '../../utils/pending-save-event';
-import { MapSession } from './map-session';
+import { MapFeature, MapSession } from './map-session';
 
 @Component({
   imports: [ButtonComponent, IconButtonComponent, InputComponent, ComboBoxComponent, DatePipe],
@@ -58,6 +58,7 @@ export class CartographyComponent implements OnDestroy {
   readonly draft = signal('');
   readonly form = signal<MapSummary | 'new' | null>(null);
   readonly session = signal<MapSession | null>(null);
+  readonly selected = signal<MapFeature | undefined>(undefined);
   private current?: MapSummary;
   private incoming?: string;
   private saving?: Promise<void>;
@@ -71,7 +72,24 @@ export class CartographyComponent implements OnDestroy {
     (this.appearance.glassEnabled() ? ' glass' : '') + (this.appearance.noiseEnabled() ? ' noise' : ''));
 
   constructor() {
-    effect(() => this.session()?.control(this.theme()));
+    effect(() => {
+      if (this.ready()) this.control(editor => editor.applyTheme(this.theme()));
+    });
+  }
+
+  private control(run: (editor: MapSession) => Promise<void>) {
+    const editor = this.session();
+    if (editor) run(editor).catch(error => {
+      if (editor === this.session()) this.report(error);
+    });
+  }
+
+  openPanel(panel: typeof this.tools[number]['key']) {
+    this.control(editor => editor.openPanel(panel));
+  }
+
+  locate(feature: MapFeature) {
+    this.control(editor => editor.selectFeature(feature.ref));
   }
 
   refresh(value = this.worldId()): void {
@@ -133,7 +151,13 @@ export class CartographyComponent implements OnDestroy {
     this.incoming = content;
     this.busy.set(true);
     this.error.set('');
-    this.session.set(new MapSession(event => {
+    this.session.set(new MapSession((event, feature) => {
+      if (event === 'feature.selected') this.selected.set(feature);
+      const ref = this.selected()?.ref;
+      if (feature && ref?.kind === feature.ref.kind && ref.engineId === feature.ref.engineId) {
+        if (event === 'feature.updated') this.selected.set(feature);
+        if (event === 'feature.deleted') this.selected.set(undefined);
+      }
       if (event === 'focus') {
         const pane = this.tabs.snapshot.panes.find(p => p.activeTabId === this.tabId);
         if (pane && pane.id !== this.tabs.snapshot.focusedPaneId) this.tabs.setFocusedPane(pane.id);
@@ -148,12 +172,14 @@ export class CartographyComponent implements OnDestroy {
   }
 
   async connect(frame: HTMLIFrameElement) {
+    // Chromium can fire load for about:blank before Angular binds src.
+    if (!frame.src || frame.contentDocument?.URL === 'about:blank') return;
     const session = this.session();
     if (!session) return;
     clearTimeout(this.timeout);
     try {
       await session.connect(frame, this.origin, this.theme());
-      await session.request({ type: 'init', name: this.name(), content: this.incoming });
+      await session.initialize(this.name(), this.incoming);
       if (session !== this.session()) return;
       this.incoming = undefined;
       this.ready.set(true);
@@ -180,7 +206,7 @@ export class CartographyComponent implements OnDestroy {
     const change = this.changed;
     this.busy.set(true);
     this.error.set('');
-    this.saving = session.request({ type: 'serialize' }).then(async content => {
+    this.saving = session.serialize().then(async content => {
       const map = await this.store.save(this.worldId(), this.name(), content, this.current);
       if (this.session() !== session) return;
       this.current = map;
@@ -243,6 +269,7 @@ export class CartographyComponent implements OnDestroy {
   }
 
   private end() {
+    this.selected.set(undefined);
     clearTimeout(this.timeout);
     this.session()?.close();
     this.session.set(null);
