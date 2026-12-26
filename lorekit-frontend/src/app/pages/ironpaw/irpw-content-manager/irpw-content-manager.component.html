@@ -46,7 +46,8 @@
     <app-nav-button label="Itens" icon="fa-solid fa-box" size="sm" [active]="contentTab === 'items'" (click)="contentTab = 'items'" />
     <app-nav-button label="Dinheiro" icon="fa-solid fa-coins" size="sm" [active]="contentTab === 'money'" (click)="contentTab = 'money'" />
     <app-nav-button label="PNJs" icon="fa-solid fa-masks-theater" size="sm" [active]="contentTab === 'npcs'" (click)="contentTab = 'npcs'; npcTabOpened = true" />
-    <app-nav-button label="Vocações" icon="fa-solid fa-hat-wizard" size="sm" [active]="contentTab === 'vocations'" (click)="contentTab = 'vocations'; vocationsTabOpened = true" />
+    <app-nav-button label="Vocações" icon="fa-solid fa-hat-wizard" size="sm" [active]="contentTab === 'vocations'" (click)="contentTab = 'vocations'" />
+    <app-nav-button label="Catálogo de Caractéristicas" icon="fa-solid fa-book-open" size="sm" [active]="contentTab === 'abilities'" (click)="contentTab = 'abilities'; abilitiesOpened = true" />
     <app-nav-button label="Condições" icon="fa-solid fa-heart-pulse" size="sm" [active]="contentTab === 'conditions'" (click)="contentTab = 'conditions'; conditionsTabOpened = true" />
   </nav>
   @if (conditionsTabOpened) {
@@ -94,7 +95,10 @@
       </div>
     </div>
   }
-  @if (vocationsTabOpened) {
+  @if (abilitiesOpened) {
+    <div [hidden]="contentTab !== 'abilities'"><irpw-repertoire-catalog [active]="contentTab === 'abilities'" /></div>
+  }
+  @if (contentTab === 'vocations') {
     <div [hidden]="contentTab !== 'vocations'"><irpw-vocations [catalogMode]="true" /></div>
   }
   @if (contentTab === 'npcs' || npcTabOpened) {

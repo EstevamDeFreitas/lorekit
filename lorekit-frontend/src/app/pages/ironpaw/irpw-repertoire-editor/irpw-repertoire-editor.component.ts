@@ -1,3 +1,4 @@
+import { IrpwRepertoirePickerComponent } from '../irpw-repertoire-picker/irpw-repertoire-picker.component';
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { InputComponent } from '../../../components/input/input.component';
@@ -9,12 +10,19 @@ import { IrpwAbilityMechanicsComponent } from '../irpw-ability-mechanics/irpw-ab
 
 @Component({
   selector: 'irpw-repertoire-editor',
-  imports: [FormsModule, InputComponent, TextAreaComponent, IrpwAbilityMechanicsComponent],
+  imports: [IrpwRepertoirePickerComponent, FormsModule, InputComponent, TextAreaComponent, IrpwAbilityMechanicsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './irpw-repertoire-editor.component.html',
   styleUrl: './irpw-repertoire-editor.component.css',
 })
 export class IrpwRepertoireEditorComponent {
+  readonly detailOnly = input(false);
+  addPicked(rows: IrpwVocationHability[]) {
+    this.query.set('');
+    this.filter.set('all');
+    this.selectedId.set(rows[0].id!);
+    this.changed.emit([...this.abilities(), ...rows]);
+  }
   readonly abilities = input.required<IrpwVocationHability[]>();
   readonly historyColumn = input<'habilities' | 'marks'>('habilities');
   readonly historyRead = input<(() => string) | null>(null);

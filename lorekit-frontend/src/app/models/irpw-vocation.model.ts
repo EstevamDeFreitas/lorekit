@@ -47,6 +47,7 @@ export class IrpwVocation {
   habilities?: string | null;
   passive?: string | null;
   basehealth?: string | null;
+  subspecialization?: string | null;
   basedefense?: string | null;
   attributes?: string | null;
   Personalization?: Personalization | null;

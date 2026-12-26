@@ -1,0 +1,67 @@
+<div class="library">
+  <aside class="catalog-panel entity-properties-panel">
+    <header><h2>Repertório · {{ visible().length }}</h2>
+      <input hidden type="file" accept=".json,application/json" #file (change)="importFile(file)">
+      <app-button nativeType="button" size="xs" buttonType="secondary" label="Importar JSON" icon="fa-upload" (click)="file.click()" />
+    </header>
+    <app-input label="Buscar" type="search" placeholder="Nome, efeito ou origem" [value]="query()" (valueChange)="query.set($event || '')" />
+    <div class="filters">
+      <app-combo-box label="Tipo" [items]="kinds" compareProp="value" displayProp="label" [clearable]="true" placeholder="Todos" [comboValue]="kind()" (comboValueChange)="kind.set($event)" />
+      <app-combo-box label="Origem ou grupo" [items]="origins()" [clearable]="true" placeholder="Todos" [comboValue]="origin()" (comboValueChange)="origin.set($event)" />
+    </div>
+    <div class="actions">
+      <app-button nativeType="button" size="xs" buttonType="secondary" label="Selecionar visíveis" (click)="toggle(visible(), true)" />
+      @if (selected().length) { <app-button nativeType="button" size="xs" buttonType="secondary" label="Limpar" (click)="toggle(selected(), false)" /> }
+    </div>
+    <div class="list scrollbar-dark">
+      @for (entry of visible(); track entry.key) {
+        <div class="line">
+          <input type="checkbox" [attr.aria-label]="'Selecionar ' + entry.ability.name" [checked]="checked().has(entry.key)" (change)="toggle([entry], $any($event.target).checked)">
+          <button type="button" class="catalog-row" [class.selected]="current?.key === entry.key" (click)="open(entry)">
+            <strong>{{ entry.ability.name || 'Sem nome' }}</strong>
+            <small>{{ entry.weakness ? 'Fraqueza' : types[entry.ability.type!] }} · {{ entry.origin }} {{ entry.local && entry.origin !== 'Biblioteca' ? ' · Biblioteca' : '' }}</small>
+          </button>
+        </div>
+      } @empty { <p>Nenhum resultado. Crie uma entrada ou importe um pacote.</p> }
+    </div>
+  </aside>
+  <main class="editor-panel entity-properties-panel">
+    <header><h2>Catálogo de Caractéristicas</h2>
+      <div class="actions">
+        @for (k of kinds; track k.value) {
+          <app-button nativeType="button" size="xs" icon="fa-plus" [label]="k.label" (click)="open(undefined, $any(k.value))" />
+        }
+      </div>
+    </header>
+    <p role="status">{{ message }}</p>
+    @if (selected().length) {
+      <section>
+        <h3>Seleção · {{ selected().length }}</h3>
+        @if (hasWeakness()) { <p>Seleções com fraquezas só podem ser aplicadas a espécies.</p> }
+        <div class="batch">
+          <app-input label="Nome do pacote" placeholder="Ex. Magias de fogo" [(value)]="packageName" />
+          <app-button nativeType="button" size="xs" buttonType="secondary" icon="fa-download" label="Exportar JSON" (click)="export(selected(), packageName || origin())" />
+          <app-combo-box label="Adicionar ao repertório" [items]="targets" compareProp="key" displayProp="label" [placeholder]="hasWeakness() ? 'Espécie' : 'Espécie ou vocação'" [(comboValue)]="target" />
+          <app-button nativeType="button" size="xs" buttonType="secondary" label="Adicionar seleção" [disabled]="!target" (click)="apply()" />
+        </div>
+      </section>
+    }
+    @if (draft.length) {
+      <section>
+        <header>
+          <h3>{{ current?.origin || 'Nova entrada' }} {{ dirty ? ' · Não salvo' : '' }}</h3>
+          <div class="actions">
+            @if (current?.local) { <app-button nativeType="button" size="xs" class="catalog-delete" buttonType="secondary" icon="fa-trash-can" label="Excluir" (click)="remove()" /> }
+            <app-button nativeType="button" size="xs" buttonType="secondary" label="Exportar" icon="fa-download" [disabled]="!draft[0].name?.trim()" (click)="exportDraft()" />
+            <app-button nativeType="button" size="xs" icon="fa-check" [label]="current && !current.local ? 'Salvar cópia' : 'Salvar'" [disabled]="!draft[0].name?.trim()" (click)="save()" />
+          </div>
+        </header>
+        @if (current && !current.local) { <p>A edição cria uma cópia na biblioteca e mantém o repertório original.</p> }
+        <app-input label="Grupo da biblioteca" placeholder="Ex. Magias de fogo" [(value)]="group" (valueChange)="dirty = true" />
+        <irpw-repertoire-editor [detailOnly]="true" [mode]="weakness ? 'weaknesses' : 'abilities'" [abilities]="draft" (changed)="draft = $event; dirty = true" />
+      </section>
+    } @else {
+      <p>Escolha uma entrada para ver seus efeitos ou crie um poder, magia, passiva ou fraqueza. Marque entradas na lista para exportá-las ou adicioná-las a uma espécie ou vocação.</p>
+    }
+  </main>
+</div>

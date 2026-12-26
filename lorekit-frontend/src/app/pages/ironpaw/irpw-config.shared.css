@@ -47,3 +47,18 @@
   color: var(--action-primary-fg);
   border-color: rgb(255 255 255 / 14%);
 }
+
+.vocation-basics, .base-stats {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:.75rem;
+}
+.vocation-basics {
+  margin-bottom:1.25rem;
+  padding-bottom:1rem;
+  border-bottom:1px solid rgb(161 161 170 / 18%);
+}
+.vocation-basics > *, .base-stats > * { min-width:0; }
+@container (max-width: 36rem) {
+  .vocation-basics { grid-template-columns:minmax(0,1fr); }
+}

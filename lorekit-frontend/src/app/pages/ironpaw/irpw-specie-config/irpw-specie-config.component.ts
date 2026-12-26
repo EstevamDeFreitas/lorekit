@@ -1,3 +1,4 @@
+import { cleanAbility } from '../../../services/irpw-repertoire.service';
 import { NavButtonComponent } from '../../../components/nav-button/nav-button.component';
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { CommonModule } from '@angular/common';
@@ -83,7 +84,7 @@ export class IrpwSpecieConfigComponent implements OnInit {
 
   onWeaknessChange() {
     const normalizedWeaknesses = this.weaknessData
-      .map((weakness, index) => this.normalizeHability(weakness, `species:${this.currentConfig.id}:weakness:${index}`))
+      .map((weakness, index) => this.normalizeHability(weakness, `species:${this.currentConfig.id}:weakness:${index}`, true))
       .filter((weakness): weakness is IrpwSpecieHability => weakness != null);
 
     this.currentConfig.weakness = normalizedWeaknesses.length ? JSON.stringify(normalizedWeaknesses) : null;
@@ -114,11 +115,11 @@ export class IrpwSpecieConfigComponent implements OnInit {
 
       if (Array.isArray(parsed)) {
         return parsed
-          .map((item, index) => this.normalizeHability(item, `species:${this.currentConfig.id}:${source}:${index}`))
+          .map((item, index) => this.normalizeHability(item, `species:${this.currentConfig.id}:${source}:${index}`, source === 'weakness'))
           .filter((item): item is IrpwSpecieHability => item != null);
       }
 
-      const singlePassive = this.normalizeHability(parsed, `species:${this.currentConfig.id}:${source}:0`);
+      const singlePassive = this.normalizeHability(parsed, `species:${this.currentConfig.id}:${source}:0`, source === 'weakness');
       return singlePassive ? [singlePassive] : [];
     } catch {
       return [];
@@ -140,7 +141,7 @@ export class IrpwSpecieConfigComponent implements OnInit {
     }
   }
 
-  private normalizeHability(value: unknown, fallbackId: string = crypto.randomUUID()): IrpwSpecieHability | null {
+  private normalizeHability(value: unknown, fallbackId: string = crypto.randomUUID(), weakness = false): IrpwSpecieHability | null {
     if (!value || typeof value !== 'object') return null;
 
     const source = value as Partial<IrpwSpecieHability>;
@@ -150,6 +151,7 @@ export class IrpwSpecieConfigComponent implements OnInit {
     if (!description && !name) return null;
 
     return {
+      ...(weakness ? {} : cleanAbility({ ...source, description }, 'passive')),
       id: source.id?.trim() || fallbackId,
       ...(name ? { name } : {}),
       description,

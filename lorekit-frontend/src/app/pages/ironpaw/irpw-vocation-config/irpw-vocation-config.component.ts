@@ -1,3 +1,4 @@
+import { IrpwSkillEditorComponent } from '../irpw-skill-editor/irpw-skill-editor.component';
 import { NavButtonComponent } from '../../../components/nav-button/nav-button.component';
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { CommonModule } from '@angular/common';
@@ -6,7 +7,7 @@ import { FormsModule } from '@angular/forms';
 import { ButtonComponent } from '../../../components/button/button.component';
 import { InputComponent } from '../../../components/input/input.component';
 import { TextAreaComponent } from '../../../components/text-area/text-area.component';
-import { ATTRIBUTE_GROUP_LABEL, ATTRIBUTE_GROUP_ICON, ATTRIBUTE_GROUP_SKILLS, AttributeGroupCode, SkillCode, SKILL_LABEL } from '../../../models/irpw-attributes-skills.model';
+import { SkillCode, SKILL_LABEL } from '../../../models/irpw-attributes-skills.model';
 import { createDefaultVocationSkills, IrpwVocationSkills, parseVocationSkills, serializeVocationSkills } from '../../../models/irpw-rules.model';
 import { IrpwHabilityType, IrpwVocation, IrpwVocationHability } from '../../../models/irpw-vocation.model';
 import { IrpwRepertoireEditorComponent } from '../irpw-repertoire-editor/irpw-repertoire-editor.component';
@@ -16,7 +17,7 @@ import { IrpwVocationService } from '../../../services/irpw-vocation.service';
 
 @Component({
   selector: 'irpw-vocation-config',
-  imports: [NavButtonComponent, CommonModule, FormsModule, ButtonComponent, InputComponent, TextAreaComponent, IrpwRepertoireEditorComponent],
+  imports: [IrpwSkillEditorComponent, NavButtonComponent, CommonModule, FormsModule, ButtonComponent, InputComponent, TextAreaComponent, IrpwRepertoireEditorComponent],
   templateUrl: './irpw-vocation-config.component.html',
   styleUrl: './irpw-vocation-config.component.css',
 })
@@ -27,7 +28,7 @@ export class IrpwVocationConfigComponent implements OnInit {
   private readonly entityChangeService = inject(EntityChangeService);
 
   currentVocation: IrpwVocation = new IrpwVocation();
-  readonly editorTab = signal<'base' | 'attributes' | 'repertoire'>('base');
+  readonly editorTab = signal<'base' | 'repertoire'>('base');
   updateRepertoire(abilities: IrpwVocationHability[]): void {
     this.habilitiesData = abilities;
   }
@@ -38,10 +39,6 @@ export class IrpwVocationConfigComponent implements OnInit {
   habilitiesData: IrpwVocationHability[] = [];
   attributesData: IrpwVocationSkills = createDefaultVocationSkills();
 
-  readonly attributeGroupEntries = Object.entries(ATTRIBUTE_GROUP_SKILLS) as [AttributeGroupCode, SkillCode[]][];
-  readonly attributeGroupLabel = ATTRIBUTE_GROUP_LABEL;
-  readonly attributeGroupIcon = ATTRIBUTE_GROUP_ICON;
-  readonly skillLabel = SKILL_LABEL;
   readonly habilityTypeOptions: { value: IrpwHabilityType; label: string }[] = [
     { value: 'technical', label: 'Poder' },
     { value: 'magic', label: 'Magia' },
@@ -74,19 +71,6 @@ export class IrpwVocationConfigComponent implements OnInit {
     this.habilitiesData = this.habilitiesData.filter((_, currentIndex) => currentIndex !== index);
   }
 
-  getSkillLevel(group: string, skill: string): number {
-    return this.normalizeSkillLevel(this.attributesData[group as AttributeGroupCode]?.skills[skill as SkillCode]);
-  }
-
-  onCircleClick(event: Event, group: string, skill: string, level: number): void {
-    event.preventDefault();
-    const current = this.getSkillLevel(group, skill);
-    this.attributesData[group as AttributeGroupCode].skills[skill as SkillCode] = current === level ? 0 : this.normalizeSkillLevel(level);
-  }
-
-  getSkillLevelLabel(level: number): string {
-    return ['Sem habilidade', 'Treinado', 'Intermediário', 'Mestre'][this.normalizeSkillLevel(level)];
-  }
 
   saveNow(): void {
     this.currentVocation.basehealth = this.serializeInteger(this.baseHealthValue);
@@ -159,9 +143,4 @@ export class IrpwVocationConfigComponent implements OnInit {
     return Number.isFinite(numericValue) ? `${Math.trunc(numericValue)}` : null;
   }
 
-  private normalizeSkillLevel(value: number | null | undefined): number {
-    if (value == null) return 0;
-    const numericValue = Number(value);
-    return Number.isFinite(numericValue) ? Math.min(3, Math.max(0, Math.trunc(numericValue))) : 0;
-  }
 }

@@ -431,6 +431,7 @@ export const schema: TableDef[] = [
       { name: "habilities",          def: `"habilities" TEXT` },
       { name: "passive",          def: `"passive" TEXT` },
       { name: "basehealth",          def: `"basehealth" TEXT` },
+      { name: "subspecialization", def: `"subspecialization" TEXT` },
       { name: "basedefense",          def: `"basedefense" TEXT` },
       { name: "attributes",          def: `"attributes" TEXT` },
     ]

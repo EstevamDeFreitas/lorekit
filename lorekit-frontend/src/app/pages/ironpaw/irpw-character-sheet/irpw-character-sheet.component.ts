@@ -1,3 +1,5 @@
+import { IrpwSkillEditorComponent } from '../irpw-skill-editor/irpw-skill-editor.component';
+import { IrpwRepertoirePickerComponent } from '../irpw-repertoire-picker/irpw-repertoire-picker.component';
 import { CheckboxDirective } from '../../../components/checkbox/checkbox.directive';
 import { ButtonComponent } from '../../../components/button/button.component';
 import { IrpwRepertoireEditorComponent } from '../irpw-repertoire-editor/irpw-repertoire-editor.component';
@@ -149,7 +151,7 @@ interface ResourceValueState {
 
 @Component({
   selector: 'irpw-character-sheet',
-  imports: [A11yModule, CheckboxDirective, ButtonComponent, IrpwRepertoireEditorComponent, EntityAtlasBackgroundComponent, HexColorPickerComponent, IconSelectorComponent, IconButtonComponent, EntityHistoryContextDirective, HistoryFieldDirective, CommonModule, NgClass, FormsModule, OverlayModule, EditorComponent, ComboBoxComponent, NavButtonComponent, AssetUrlPipe, IrpwInventoryComponent, IrpwAbilityMechanicsComponent],
+  imports: [IrpwSkillEditorComponent, IrpwRepertoirePickerComponent, A11yModule, CheckboxDirective, ButtonComponent, IrpwRepertoireEditorComponent, EntityAtlasBackgroundComponent, HexColorPickerComponent, IconSelectorComponent, IconButtonComponent, EntityHistoryContextDirective, HistoryFieldDirective, CommonModule, NgClass, FormsModule, OverlayModule, EditorComponent, ComboBoxComponent, NavButtonComponent, AssetUrlPipe, IrpwInventoryComponent, IrpwAbilityMechanicsComponent],
   templateUrl: './irpw-character-sheet.component.html',
   styleUrl: './irpw-character-sheet.component.css',
 })
@@ -978,6 +980,11 @@ export class IrpwCharacterSheetComponent implements OnInit {
     }
   }
 
+  addCatalogAbilities(rows: IrpwVocationHability[]) {
+    this.habilitiesData = [...this.habilitiesData, ...rows];
+    this.onHabilitiesChange();
+  }
+
   addHability(type: IrpwHabilityType = 'technical') {
     this.habilitiesData = [...this.habilitiesData, { ...this.createEmptyHability(), type, rollSkill: type === 'magic' ? SKILL.CONJURATION : null }];
     this.onHabilitiesChange();
@@ -1787,7 +1794,7 @@ export class IrpwCharacterSheetComponent implements OnInit {
       .map((hability, index) => ({
         ...hability,
         id: hability.id || `species:${specieId}:passive:${index}`,
-        type: 'passive' as const,
+        type: hability.type ?? 'passive',
         source: 'species' as const,
         sourceLabel: 'Espécie',
         favoriteKey: `ability:species:${specieId}:${hability.id || index}`,
@@ -2162,13 +2169,6 @@ export class IrpwCharacterSheetComponent implements OnInit {
     return summaries;
   }
 
-  onMarkCircleClick(event: Event, mark: IrpwCharacterMark, group: string, skill: string, level: number) {
-    event.preventDefault();
-    const attributeGroup = mark.attributes[group as AttributeGroupCode];
-    const currentLevel = this.getMarkSkillLevel(mark, group, skill);
-    attributeGroup.skills[skill] = currentLevel === level ? 0 : this.normalizeSkillLevel(level);
-    this.onMarksChange();
-  }
 
   scheduleAutoSave() {
     this.isSaving = true;

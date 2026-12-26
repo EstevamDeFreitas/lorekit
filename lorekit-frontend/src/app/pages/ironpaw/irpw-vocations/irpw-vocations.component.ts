@@ -1,3 +1,4 @@
+import { IrpwSkillEditorComponent } from '../irpw-skill-editor/irpw-skill-editor.component';
 import { NavButtonComponent } from '../../../components/nav-button/nav-button.component';
 import { IrpwRepertoireEditorComponent } from '../irpw-repertoire-editor/irpw-repertoire-editor.component';
 import { normalizeAbilityMechanics, changeAbilityType } from '../../../models/irpw-ability.model';
@@ -11,10 +12,7 @@ import { FormsModule } from '@angular/forms';
 import { FormField, FormOverlayDirective } from '../../../components/form-overlay/form-overlay.component';
 import { IconButtonComponent } from '../../../components/icon-button/icon-button.component';
 import {
-  ATTRIBUTE_GROUP_LABEL, ATTRIBUTE_GROUP_ICON,
-  ATTRIBUTE_GROUP_SKILLS,
   SKILL_LABEL,
-  AttributeGroupCode,
   SkillCode,
 } from '../../../models/irpw-attributes-skills.model';
 import {
@@ -32,7 +30,7 @@ import { getPersonalizationValue, getTextColorStyle } from '../../../models/pers
 
 @Component({
   selector: 'irpw-vocations',
-  imports: [NavButtonComponent, EntityHistoryContextDirective, CommonModule, NgClass, FormsModule, InputComponent, TextAreaComponent, SafeDeleteButtonComponent, PersonalizationButtonComponent, IconButtonComponent, FormOverlayDirective, IrpwRepertoireEditorComponent],
+  imports: [IrpwSkillEditorComponent, NavButtonComponent, EntityHistoryContextDirective, CommonModule, NgClass, FormsModule, InputComponent, TextAreaComponent, SafeDeleteButtonComponent, PersonalizationButtonComponent, IconButtonComponent, FormOverlayDirective, IrpwRepertoireEditorComponent],
   templateUrl: './irpw-vocations.component.html',
   styleUrl: './irpw-vocations.component.css',
 })
@@ -66,7 +64,7 @@ export class IrpwVocationsComponent implements OnInit, OnDestroy {
   isSaving = false;
   private readonly saveTask = new FlushableDebounce(inject(DestroyRef), 600);
 
-  readonly editorTab = signal<'base' | 'attributes' | 'repertoire'>('base');
+  readonly editorTab = signal<'base' | 'repertoire'>('base');
   updateRepertoire(abilities: IrpwVocationHability[]): void {
     this.habilitiesData = abilities;
     this.onHabilitiesChange();
@@ -78,10 +76,6 @@ export class IrpwVocationsComponent implements OnInit, OnDestroy {
   habilitiesData: IrpwVocationHability[] = [];
   attributesData: IrpwVocationSkills = createDefaultVocationSkills();
 
-  readonly attributeGroupEntries = Object.entries(ATTRIBUTE_GROUP_SKILLS) as [AttributeGroupCode, SkillCode[]][];
-  readonly attributeGroupLabel = ATTRIBUTE_GROUP_LABEL;
-  readonly attributeGroupIcon = ATTRIBUTE_GROUP_ICON;
-  readonly skillLabel = SKILL_LABEL;
   public getPersonalizationValue = getPersonalizationValue;
   public getTextColorStyle = getTextColorStyle;
 
@@ -242,20 +236,6 @@ export class IrpwVocationsComponent implements OnInit, OnDestroy {
     this.scheduleAutoSave();
   }
 
-  getSkillLevel(group: string, skill: string): number {
-    return this.normalizeSkillLevel(this.attributesData[group as AttributeGroupCode]?.skills[skill as SkillCode]);
-  }
-
-  onCircleClick(event: Event, group: string, skill: string, level: number) {
-    event.preventDefault();
-    const currentLevel = this.getSkillLevel(group, skill);
-    this.attributesData[group as AttributeGroupCode].skills[skill as SkillCode] = currentLevel === level ? 0 : this.normalizeSkillLevel(level);
-    this.onAttributesChange();
-  }
-
-  getSkillLevelLabel(level: number): string {
-    return ['Sem habilidade', 'Treinado', 'Intermediário', 'Mestre'][this.normalizeSkillLevel(level)];
-  }
 
   private parseSelectedVocation() {
     this.baseHealthValue = this.parseInteger(this.currentVocation?.basehealth);
@@ -342,12 +322,6 @@ export class IrpwVocationsComponent implements OnInit, OnDestroy {
   }
 
 
-  private normalizeSkillLevel(value: number | null | undefined): number {
-    if (value == null) return 0;
-    const numericValue = Number(value);
-    if (!Number.isFinite(numericValue)) return 0;
-    return Math.min(3, Math.max(0, Math.trunc(numericValue)));
-  }
 
   private createEmptyHability(): IrpwVocationHability {
     return { id: crypto.randomUUID(), name: null, description: '', type: 'technical', rollSkill: null };
