@@ -60,6 +60,12 @@ export class IrpwNpcCatalogService {
     return this.save({ ...npc, id: '', name: `${npc.name.slice(0, 111)} (cópia)`, revision: 0, archived: false });
   }
 
+  deleteNpc(id: string): void {
+    if (!id || !this.get(id)) return;
+    this.provider.getCrudHelper().delete('IRPWNpc', id);
+    this.changes.update(value => value + 1);
+  }
+
   archive(id: string): void {
     const npc = this.get(id);
     if (npc) this.save({ ...npc, archived: true });

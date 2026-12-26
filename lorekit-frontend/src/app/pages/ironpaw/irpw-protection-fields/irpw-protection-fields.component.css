@@ -1,0 +1,18 @@
+:host { display: block; container-type: inline-size; min-width: 0; }
+.protection-fields { display: grid; gap: .9rem; font-size: .78rem; color: #e4e4e7; }
+.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
+label { display: grid; gap: .4rem; min-width: 0; }
+input[type=number], .region {
+  min-width: 0; border: 1px solid var(--entity-field-outline, #3f3f46);
+  border-radius: .55rem; padding: .55rem .75rem; background: var(--entity-field-bg, #18181b);
+  color-scheme: dark;
+}
+.region, .summary { display: flex; align-items: center; gap: .6rem; }
+.summary { flex-wrap: wrap; column-gap: 1rem; }
+.region { cursor: pointer; }
+.region:has(:checked) { border-color: var(--action-focus); background: color-mix(in srgb, var(--action-primary-bg) 12%, transparent); }
+legend { margin-bottom: .5rem; }
+p { color: #a1a1aa; line-height: 1.5; }
+fieldset p { margin-top: .5rem; }
+.penalty { color: var(--action-focus); }
+@container (max-width: 24rem) { .fields { grid-template-columns: 1fr; } }

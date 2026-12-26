@@ -16,6 +16,13 @@ describe('Ironpaw NPC catalog persistence', () => {
     catalog = TestBed.inject(IrpwNpcCatalogService);
   });
   afterEach(async () => { await provider.flushPendingWrites(); provider.close(); TestBed.resetTestingModule(); });
+  it('deletes only the selected catalog NPC', () => {
+    const npc = catalog.save({ ...catalog.createDraft(), name: 'Guarda' });
+    const copy = catalog.duplicate(npc);
+    catalog.deleteNpc(npc.id);
+    expect(catalog.get(npc.id)).toBeNull();
+    expect(catalog.list(true).map(entry => entry.id)).toEqual([copy.id]);
+  });
   it('reopens definitions and makes independent duplicates without worldbuilding characters', async () => {
     const saved = catalog.save({ ...catalog.createDraft(), name: 'Guarda', definition: { ...catalog.createDraft().definition, threatLevel: 2 } });
     const copy = catalog.duplicate(saved);

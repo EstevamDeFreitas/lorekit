@@ -1,6 +1,6 @@
+import { ConfirmService } from '../../../components/confirm-dialog/confirm-dialog.component';
 import { DynamicSliderFieldComponent } from '../../../components/dynamic-slider-field/dynamic-slider-field.component';
-import { DynamicListFieldComponent } from '../../../components/dynamic-list-field/dynamic-list-field.component';
-import { SliderFieldOptions, ListFieldOptions, parseListValue, serializeListValue } from '../../../models/dynamicfields.model';
+import { SliderFieldOptions } from '../../../models/dynamicfields.model';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -46,12 +46,13 @@ import { AssetUrlPipe } from '../../../pipes/asset-url.pipe';
 
 @Component({
   selector: 'irpw-npc-catalog',
-  imports: [ReactiveFormsModule, AssetUrlPipe, NavButtonComponent, ButtonComponent, InputComponent, TextAreaComponent, DynamicListFieldComponent, DynamicSliderFieldComponent, ComboBoxComponent, HexColorPickerComponent],
+  imports: [ReactiveFormsModule, AssetUrlPipe, NavButtonComponent, ButtonComponent, InputComponent, TextAreaComponent, DynamicSliderFieldComponent, ComboBoxComponent, HexColorPickerComponent],
   templateUrl: './irpw-npc-catalog.component.html',
   styleUrl: './irpw-npc-catalog.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class IrpwNpcCatalogComponent {
+  private readonly confirm = inject(ConfirmService);
   private readonly catalog = inject(IrpwNpcCatalogService);
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly images = inject(ImageService);
@@ -88,6 +89,7 @@ export class IrpwNpcCatalogComponent {
     { value: 'trigger', label: 'Gatilho' },
     { value: 'limitation', label: 'Limitação' },
   ];
+  readonly tagLabels = Object.fromEntries(this.tagTypes.map(type => [type.value, type.label]));
   readonly threatOptions = ['Figurante', 'Comum', 'Elite', 'Chefe', 'Massiva', 'Terrível'].map(
     (name, index) => ({ value: index + 1, label: `NA ${index + 1} · ${name}` }),
   );
@@ -130,16 +132,6 @@ export class IrpwNpcCatalogComponent {
     this.version();
     return validateNpcDefinition(this.definition());
   });
-  readonly listOptions: ListFieldOptions = { version: 1, kind: 'list', mode: 'headless', columns: [] };
-
-  listValue(text: string): string {
-    return serializeListValue({ items: text.split(/\r?\n/) });
-  }
-
-  listText(value: string): string {
-    return parseListValue(value, this.listOptions).items.join('\n');
-  }
-
   private adjustmentOptions(base: number): SliderFieldOptions {
     return { version: 1, kind: 'slider', min: Math.max(-5, -base), max: 5, step: 1, defaultValue: 0 };
   }
@@ -272,6 +264,21 @@ export class IrpwNpcCatalogComponent {
       this.load(this.catalog.duplicate(selected));
       this.reload();
       this.notice.set('Cópia criada.');
+    } catch (error) {
+      this.fail(error);
+    }
+  }
+
+  async deleteNpc(): Promise<void> {
+    const npc = this.selected();
+    if (!npc?.id || this.form.dirty) return;
+    const accepted = await this.confirm.ask(`Excluir “${npc.name}” permanentemente? As cópias nas Histórias serão preservadas.`);
+    if (!accepted || this.selected()?.id !== npc.id || this.form.dirty) return;
+    try {
+      this.catalog.deleteNpc(npc.id);
+      this.selected.set(null);
+      this.reload();
+      this.notice.set('PNJ excluído do catálogo.');
     } catch (error) {
       this.fail(error);
     }

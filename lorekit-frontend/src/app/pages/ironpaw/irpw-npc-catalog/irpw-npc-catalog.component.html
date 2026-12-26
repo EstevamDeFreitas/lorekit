@@ -59,6 +59,11 @@
             } @else { PNJ narrativo }</p>
         </div>
         <div class="actions">
+          @if (npc.id) {
+            <app-button nativeType="button" size="xs" buttonType="secondary" label="Duplicar" (click)="duplicate()" [disabled]="form.dirty" />
+            <app-button nativeType="button" size="xs" buttonType="secondary" icon="fa-box-archive" label="Arquivar" (click)="archive()" [disabled]="form.dirty || npc.archived" />
+            <app-button nativeType="button" size="xs" buttonType="danger" icon="fa-trash-can" label="Excluir PNJ" (click)="deleteNpc()" [disabled]="form.dirty" />
+          }
           @if (form.dirty) {
             <app-button nativeType="button" size="xs" buttonType="secondary" label="Descartar alterações" (click)="cancel()" />
           }
@@ -79,7 +84,7 @@
       }
       <form [formGroup]="form" (ngSubmit)="save()">
         <div [hidden]="editorSection() !== 'base'">
-        <div class="identity-grid">
+        <div class="identity-grid form-section">
           <div class="portrait-block">
             @if (portrait(); as image) {
               <img [src]="image | assetUrl" [alt]="'Retrato de ' + npc.name" width="160" height="160" />
@@ -158,6 +163,30 @@
             <p class="hint">A vida começa com duas caixas por nível. Informe uma proteção para receber uma caixa de resistência por nível.</p>
           }
         </section>
+        <section class="form-section npc-summary">
+          <h3>Tags e ações</h3>
+          <div class="fields-grid">
+            <div>
+              <h4>Tags ({{ form.controls.tags.length }})</h4>
+              @for (tag of form.controls.tags.controls; track tag; let i = $index) {
+                <button type="button" class="summary-link" (click)="selectedTag.set(i); editorSection.set('tags')">
+                  {{ tag.controls.name.value || 'Nova tag' }} <small>{{ tagLabels[tag.controls.type.value] }}</small>
+                </button>
+              } @empty { <p class="hint">Nenhuma tag cadastrada.</p> }
+            </div>
+            <div>
+              <h4>Ações ({{ form.controls.actions.length + form.controls.signatures.length }})</h4>
+              @for (list of ['actions', 'signatures']; track list) {
+                @for (action of (list === 'actions' ? form.controls.actions : form.controls.signatures).controls; track action; let i = $index) {
+                  <button type="button" class="summary-link" (click)="selectedAction.set({list: list === 'actions' ? 'actions' : 'signatures', index: i}); editorSection.set('actions')">
+                    {{ action.controls.name.value || 'Nova ação' }} <small>{{ list === 'actions' ? 'Básica' : 'Assinatura' }}</small>
+                  </button>
+                }
+              }
+              @if (!form.controls.actions.length && !form.controls.signatures.length) { <p class="hint">Nenhuma ação cadastrada.</p> }
+            </div>
+          </div>
+        </section>
         </div>
         <section class="form-section" [hidden]="editorSection() !== 'tags'">
           <div class="section-heading">
@@ -169,7 +198,7 @@
           </p>
           <div class="entry-layout"><aside class="entry-list" aria-label="Lista de tags">
             @for (tag of form.controls.tags.controls; track tag; let index = $index) {
-              <button type="button" class="entry-row" [class.selected]="selectedTag() === index" [attr.aria-current]="selectedTag() === index ? 'true' : null" (click)="selectedTag.set(index)"><strong>{{ tag.controls.name.value || 'Nova tag' }}</strong></button>
+              <button type="button" class="entry-row" [class.selected]="selectedTag() === index" [attr.aria-current]="selectedTag() === index ? 'true' : null" (click)="selectedTag.set(index)"><strong>{{ tag.controls.name.value || 'Nova tag' }}</strong><small>{{ tagLabels[tag.controls.type.value] }}</small></button>
             } @empty { <p class="hint">Adicione uma tag para começar.</p> }
           </aside><div class="entry-editor">
           @for (
@@ -198,11 +227,11 @@
           </div></div>
         </section>
         <div class="form-section" [hidden]="editorSection() !== 'actions'">
-          <div class="section-heading"><h3>Ações básicas ({{ form.controls.actions.length }}/4) e assinaturas ({{ form.controls.signatures.length }})</h3><div class="actions">
+          <div class="section-heading"><h3>Ações e assinaturas</h3><div class="actions">
             <app-button nativeType="button" size="xs" buttonType="secondary" label="Adicionar ação" (click)="addAction()" [disabled]="form.controls.actions.length >= 4" />
             <app-button nativeType="button" size="xs" buttonType="secondary" label="Adicionar assinatura" (click)="addAction(true)" />
           </div></div>
-          <p class="hint">Use ações básicas para o que o PNJ faz repetidamente. Reserve as assinaturas para efeitos especiais da cena.</p>
+          <p class="hint">Ações básicas ({{ form.controls.actions.length }}/4) para o que o PNJ faz repetidamente. Reserve as assinaturas para efeitos especiais da cena.</p>
           <div class="entry-layout"><aside class="entry-list" aria-label="Lista de ações e assinaturas">
             @for (action of form.controls.actions.controls; track action; let index = $index) {
               <button type="button" class="entry-row" [class.selected]="selectedAction()?.list === 'actions' && selectedAction()?.index === index" (click)="selectedAction.set({ list: 'actions', index: index })"><strong>{{ action.controls.name.value || 'Nova ação' }}</strong><small>Ação</small></button>
@@ -251,24 +280,10 @@
           </div></div>
         </div>
         <section class="form-section" [hidden]="editorSection() !== 'base'">
-          <h3>Resist?ncias e fraquezas</h3>
-          <div class="fields-grid">
-            <app-dynamic-list-field label="Resistências" [config]="listOptions" [value]="listValue(form.controls.resistances.value)" (valueChange)="updateControl(form.controls.resistances, listText($event))" />
-            <app-dynamic-list-field label="Fraquezas" [config]="listOptions" [value]="listValue(form.controls.weaknesses.value)" (valueChange)="updateControl(form.controls.weaknesses, listText($event))" />
-          </div>
-          <app-text-area label="Observações" height="h-24" [value]="form.controls.notes.value" (valueChange)="updateControl(form.controls.notes, $event)" />
-          <p class="hint">
-            Gatilhos, resistências e fraquezas descrevem regras da cena. Não
-            aplicam efeitos automaticamente.
-          </p>
+          <h3>Observações</h3>
+          <app-text-area label="Notas de cena" height="h-24" [value]="form.controls.notes.value" (valueChange)="updateControl(form.controls.notes, $event)" />
         </section>
       </form>
-      @if (npc.id) {
-        <footer class="editor-footer">
-          <app-button nativeType="button" size="xs" buttonType="secondary" label="Duplicar PNJ" (click)="duplicate()" [disabled]="form.dirty" />
-          <app-button nativeType="button" size="xs" buttonType="secondary" label="Arquivar" (click)="archive()" [disabled]="form.dirty || npc.archived" />
-        </footer>
-      }
     } @else {
       <div class="editor-empty">
         <i class="fa-solid fa-masks-theater" aria-hidden="true"></i>

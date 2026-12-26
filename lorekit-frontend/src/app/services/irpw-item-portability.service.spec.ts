@@ -11,6 +11,20 @@ describe('IrpwItemPortabilityService', () => {
     };
   }
 
+  it('round trips protection coverage and general effects and detects changed effects', async () => {
+    const definition = createEmptyItemDefinition('protection');
+    definition.protection = { tier: 'medium', damage: 'piercing', coverage: ['head'], effects: 'Malha' };
+    const item = { id: 'one', portableId: 'original', name: 'Elmo', description: '', effects: 'Protege', definition };
+    const catalog = { getItems: () => [item] };
+    const service = new IrpwItemPortabilityService({} as never, catalog as never);
+    const exported = await service.exportItems([item]);
+    const imported = service.prepareImport(JSON.stringify(exported));
+    expect(imported.equivalent[0].effects).toBe('Protege');
+    expect(imported.equivalent[0].definition.protection?.coverage).toEqual(['head']);
+    exported.items[0].effects = 'Outro efeito';
+    expect(service.prepareImport(JSON.stringify(exported)).conflicts.length).toBe(1);
+  });
+
   it('validates raster assets by hash, encoding and dimensions', () => {
     const catalog = { getItems: () => [] };
     const db = { runInTransaction: async (operation: () => Promise<void>) => operation() };

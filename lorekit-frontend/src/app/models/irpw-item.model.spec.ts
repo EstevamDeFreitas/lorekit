@@ -4,6 +4,7 @@ import {
   parseIrpwDefensePoints,
   parseIrpwInventory,
   protectionContribution,
+  protectionSummary,
   validateIrpwItemDefinition,
   normalizeIrpwItemDefinition,
   IRPW_EQUIPMENT_SLOTS,
@@ -11,6 +12,40 @@ import {
 } from './irpw-item.model';
 
 describe('Ironpaw item and inventory models', () => {
+  it('upgrades legacy heavy armor and treats additional physical types as unique', () => {
+    const draft = createEmptyItemDefinition('protection');
+    const armor = normalizeIrpwItemDefinition({
+      ...draft, protection: { tier: 'heavy', coverage: ['torso'], effects: '', damage: 'cutting', resistance: 'weak' },
+    });
+    expect(armor.unique).toBeFalse();
+    expect(protectionSummary(armor.protection)).toContain('Média · Cortante');
+    const enhanced = normalizeIrpwItemDefinition({
+      ...armor, protection: { ...armor.protection!, damageTypes: ['cutting', 'blunt', 'blunt'] },
+    });
+    expect(enhanced.unique).toBeTrue();
+    expect(enhanced.protection?.damageTypes).toEqual(['cutting', 'blunt']);
+    expect(protectionSummary(enhanced.protection)).toContain('Média · Cortante, Concussivo');
+  });
+
+  it('keeps protection coverage, distinguishes CR and flags superior protection as unique', () => {
+    const draft = createEmptyItemDefinition('protection');
+    expect(validateIrpwItemDefinition(draft).length).toBe(1);
+    const definition = normalizeIrpwItemDefinition({
+      ...draft, protection: { tier: 'heavy', damage: 'cutting', coverage: ['torso', 'arms', 'arms'],
+        resistance: 'medium', extraCR: 1, effects: 'Forro térmico' },
+    });
+    expect(definition.protection?.coverage).toEqual(['torso', 'arms']);
+    expect(definition.unique).toBeTrue();
+    expect(validateIrpwItemDefinition(definition)).toEqual([]);
+    expect(protectionContribution({
+      version: 1, equipment: { armor: 'one' }, backpackOrder: [],
+      entries: [{ instanceId: 'one', location: 'equipment', slot: 'armor', quantity: 1, notes: '',
+        snapshot: { name: 'Placas', description: '', definition } }],
+    })).toBe(4);
+    expect(validateIrpwItemDefinition({ ...draft, protection: { tier: 'medium', effects: '', coverage: ['legs'] } }).length).toBe(1);
+    expect(validateIrpwItemDefinition({ ...draft, protection: { tier: 'medium', effects: 'Legado' } })).toEqual([]);
+  });
+
   it('validates item unique benefit limits and protection tiers', () => {
     const definition = createEmptyItemDefinition('protection');
     definition.protection = { tier: 'heavy', effects: 'Redução descritiva' };

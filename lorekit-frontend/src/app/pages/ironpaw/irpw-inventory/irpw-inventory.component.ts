@@ -1,3 +1,4 @@
+import { IrpwProtectionFieldsComponent } from '../irpw-protection-fields/irpw-protection-fields.component';
 import { CheckboxDirective } from '../../../components/checkbox/checkbox.directive';
 import { Dialog, DialogRef } from '@angular/cdk/dialog';
 import { TemplateRef, viewChild } from '@angular/core';
@@ -32,6 +33,7 @@ import {
   createEmptyInventory,
   parseIrpwDefensePoints,
   parseIrpwInventory,
+  protectionSummary,
   protectionContribution,
 } from '../../../models/irpw-item.model';
 import {
@@ -45,7 +47,7 @@ import { EntityHistoryService } from '../../../services/entity-history.service';
 
 @Component({
   selector: 'irpw-inventory',
-  imports: [CheckboxDirective, NavButtonComponent, ComboBoxComponent, IrpwWalletComponent, CdkConnectedOverlay, CdkOverlayOrigin, FormsModule, ButtonComponent, InputComponent, TextAreaComponent, AssetUrlPipe, CdkDrag, CdkDropList, CdkDropListGroup],
+  imports: [IrpwProtectionFieldsComponent, CheckboxDirective, NavButtonComponent, ComboBoxComponent, IrpwWalletComponent, CdkConnectedOverlay, CdkOverlayOrigin, FormsModule, ButtonComponent, InputComponent, TextAreaComponent, AssetUrlPipe, CdkDrag, CdkDropList, CdkDropListGroup],
   templateUrl: './irpw-inventory.component.html',
   styleUrl: './irpw-inventory.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -57,7 +59,6 @@ export class IrpwInventoryComponent {
   readonly addModal = viewChild.required<TemplateRef<unknown>>('addModal');
   private addDialog: DialogRef<unknown> | undefined;
   readonly categoryOptions = IRPW_ITEM_CATEGORIES.map(value => ({ value, label: IRPW_ITEM_CATEGORY_LABEL[value] }));
-  readonly protectionOptions = [{value: 'light', label: 'Leve (+1 PR)'}, {value: 'medium', label: 'Média (+2 PR)'}, {value: 'heavy', label: 'Pesada (+3 PR)'}];
   readonly handOptions = [{value: 1, label: 'Uma mão'}, {value: 2, label: 'Duas mãos'}];
   openAdd(): void {
     if (this.invalidInventory || this.addDialog) return;
@@ -164,7 +165,7 @@ export class IrpwInventoryComponent {
   }
   itemEffects(entry: IrpwInventoryEntry): string {
     const definition = entry.snapshot.definition;
-    return [...new Set([entry.snapshot.effects, definition.consumable?.effect, definition.protection?.effects, definition.weapon?.specialProperty, definition.narrativeEffect, ...definition.uniqueBenefits, ...definition.uniqueCosts.map(cost => 'Custo: ' + cost)].filter(Boolean))].join('\n') || 'Sem efeito adicional descrito.';
+    return [...new Set([entry.snapshot.effects, definition.consumable?.effect, protectionSummary(definition.protection), definition.weapon?.specialProperty, definition.narrativeEffect, ...definition.uniqueBenefits, ...definition.uniqueCosts.map(cost => 'Custo: ' + cost)].filter(Boolean))].join('\n') || 'Sem efeito adicional descrito.';
   }
   visibleCatalogItems(): IrpwCatalogItem[] {
     const term = this.catalogSearch.trim().toLocaleLowerCase();
@@ -436,7 +437,7 @@ export class IrpwInventoryComponent {
       .filter((entry) => entry.location === 'equipment')
       .flatMap((entry) => [
         entry.snapshot.effects,
-        entry.snapshot.definition.protection?.effects,
+        protectionSummary(entry.snapshot.definition.protection),
         entry.snapshot.definition.weapon?.specialProperty,
         entry.snapshot.definition.narrativeEffect,
         ...entry.snapshot.definition.uniqueBenefits,

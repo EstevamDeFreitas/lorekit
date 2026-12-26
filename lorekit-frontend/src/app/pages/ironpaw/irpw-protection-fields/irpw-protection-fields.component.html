@@ -1,0 +1,43 @@
+@let p = protection();
+<div class="protection-fields">
+  <div class="fields">
+    <app-combo-box label="Categoria" [items]="tiers" compareProp="value" displayProp="label"
+      [comboValue]="p.tier" (comboValueChange)="update({tier: $event})" />
+    <label>CR adicionais
+      <input type="number" min="0" step="1" [ngModel]="p.extraCR ?? 0" (ngModelChange)="update({extraCR: $event})">
+    </label>
+  </div>
+  <div class="summary" aria-live="polite">
+    <strong><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> +{{ cr[p.tier] + (p.extraCR || 0) }} CR</strong>
+    @if (p.tier === 'heavy') { <span class="penalty">Desequilibrado Leve</span> }
+    @if (unique(p)) { <span>Item único por benefício adicional</span> }
+  </div>
+  <fieldset>
+    <legend>Cobertura corporal</legend>
+    <div class="fields">
+      @for (region of regions; track region) {
+        <label class="region">
+          <input type="checkbox" [checked]="p.coverage?.includes(region)" (change)="toggleRegion(region)">
+          {{ regionLabel[region] }}
+        </label>
+      }
+    </div>
+    @if (!p.coverage?.length) { <p>Selecione as regiões protegidas.</p> }
+  </fieldset>
+  <div class="fields">
+    @let selected = damages(p);
+    @for (type of damageSlots(selected); track $index; let index = $index) {
+      <app-combo-box [label]="!type && index ? 'Adicionar dano físico' : 'Dano físico'"
+        [items]="available(index)" compareProp="value" displayProp="label" placeholder="Escolha um tipo"
+        [clearable]="!!type" [comboValue]="type" (comboValueChange)="setDamage(index, $event)" />
+    }
+    @if (selected.length) {
+      <app-combo-box label="Grau de resistência" [items]="p.tier === 'heavy' ? strengths.slice(1) : strengths"
+        compareProp="value" displayProp="label" [comboValue]="grade(p)" (comboValueChange)="update({resistance: $event})" />
+    }
+  </div>
+  <p>{{ p.tier === 'light' ? 'Sem resistência natural.' : p.tier === 'heavy' ? 'Resistência natural média contra um tipo físico.' : 'Resistência natural fraca contra um tipo físico.' }}
+    O grau vale para todos os tipos selecionados. Aplique apenas a maior resistência válida na região atingida, antes de gastar CR.</p>
+  <app-text-area label="Características adicionais" height="h-20" [value]="p.effects" (valueChange)="update({effects: $event})"
+    placeholder="Ex.: o forro térmico protege o tronco contra frio intenso." />
+</div>

@@ -19,6 +19,7 @@ export interface IrpwItemPackageItem {
   name: string;
   description: string;
   concept?: string | null;
+  effects?: string | null;
   definition: IrpwItemDefinition;
 }
 export interface IrpwItemPackage {
@@ -60,6 +61,7 @@ export class IrpwItemPortabilityService {
         name: item.name,
         description: item.description,
         concept: item.concept ?? null,
+        effects: item.effects ?? null,
         definition,
       });
     }
@@ -86,7 +88,7 @@ export class IrpwItemPortabilityService {
     for (const incoming of document.items) {
       const existing = localByPortableId.get(incoming.portableId);
       if (!existing) added.push(incoming);
-      else if (comparableDefinition(existing.definition) === comparableDefinition(incoming.definition) && existing.name === incoming.name && existing.description === incoming.description) equivalent.push(incoming);
+      else if (comparableDefinition(existing.definition) === comparableDefinition(incoming.definition) && existing.name === incoming.name && existing.description === incoming.description && matchesEffects(existing, incoming)) equivalent.push(incoming);
       else conflicts.push({ incoming, local: existing });
     }
     return { document, added, equivalent, conflicts };
@@ -162,8 +164,8 @@ export class IrpwItemPortabilityService {
       const wasEquivalent = plan.equivalent.some(item => item.portableId === incoming.portableId);
       const conflict = plan.conflicts.find(item => item.incoming.portableId === incoming.portableId);
       if (wasAdded && actual) throw new Error('O catálogo mudou desde a prévia. Valide a importação novamente.');
-      if (wasEquivalent && (!actual || comparableDefinition(actual.definition) !== comparableDefinition(incoming.definition) || actual.name !== incoming.name || actual.description !== incoming.description)) throw new Error('O catálogo mudou desde a prévia. Valide a importação novamente.');
-      if (conflict && (!actual || actual.revision !== conflict.local.revision || comparableDefinition(actual.definition) !== comparableDefinition(conflict.local.definition) || actual.name !== conflict.local.name || actual.description !== conflict.local.description)) throw new Error('O catálogo mudou desde a prévia. Valide a importação novamente.');
+      if (wasEquivalent && (!actual || comparableDefinition(actual.definition) !== comparableDefinition(incoming.definition) || actual.name !== incoming.name || actual.description !== incoming.description || !matchesEffects(actual, incoming))) throw new Error('O catálogo mudou desde a prévia. Valide a importação novamente.');
+      if (conflict && (!actual || actual.revision !== conflict.local.revision || comparableDefinition(actual.definition) !== comparableDefinition(conflict.local.definition) || actual.name !== conflict.local.name || actual.description !== conflict.local.description || actual.effects !== conflict.local.effects)) throw new Error('O catálogo mudou desde a prévia. Valide a importação novamente.');
     }
   }
 
@@ -177,7 +179,7 @@ export class IrpwItemPortabilityService {
       portableId: local?.portableId ?? incoming.portableId,
       revision: Math.max(incoming.revision, local?.revision ?? 0),
       archived: local?.archived ?? 0,
-      effects: local?.effects ?? null,
+      effects: incoming.effects === undefined ? local?.effects ?? null : incoming.effects,
       definitionJson: null,
     });
   }
@@ -251,6 +253,7 @@ export class IrpwItemPortabilityService {
     const seen = new Set<string>();
     const items = value.items.map(item => {
       if (!item || typeof item !== 'object' || typeof item.portableId !== 'string' || !item.portableId || seen.has(item.portableId) || typeof item.name !== 'string' || typeof item.description !== 'string') throw new Error('O pacote contém uma definição inválida ou identidade duplicada.');
+      if (item.effects != null && typeof item.effects !== 'string') throw new Error('O efeito do item deve ser um texto.');
       seen.add(item.portableId);
       const definition = normalizeIrpwItemDefinition(item.definition ?? {});
       const errors = validateIrpwItemDefinition(definition);
@@ -258,7 +261,7 @@ export class IrpwItemPortabilityService {
       const assetHash = imageHash(definition.imageReference);
       if (definition.imageReference && !assetHash) throw new Error(`Item "${item.name}": referências locais de imagem não são permitidas no pacote.`);
       if (assetHash && !assets.some(asset => asset.sha256 === assetHash)) throw new Error(`Item "${item.name}": a imagem ${assetHash} não foi incluída no pacote.`);
-      return { portableId: item.portableId, revision: Number.isInteger(item.revision) && item.revision > 0 ? item.revision : 1, name: item.name, description: item.description, concept: item.concept ?? null, definition: assetHash ? { ...definition, imageAssetSha256: assetHash } : definition };
+      return { portableId: item.portableId, revision: Number.isInteger(item.revision) && item.revision > 0 ? item.revision : 1, name: item.name, description: item.description, concept: item.concept ?? null, effects: item.effects, definition: assetHash ? { ...definition, imageAssetSha256: assetHash } : definition };
     });
     return { format: 'lorekit-ironpaw-items', version: 1, system: 'ironpaw', package: value.package ?? { id: crypto.randomUUID(), name: 'Importação Ironpaw' }, items, assets };
   }
@@ -321,4 +324,9 @@ function canonical(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonical).sort().join(',')}]`;
   if (value && typeof value === 'object') return `{${Object.entries(value as Record<string, unknown>).sort(([a], [b]) => a.localeCompare(b)).map(([key, item]) => `${JSON.stringify(key)}:${canonical(item)}`).join(',')}}`;
   return JSON.stringify(value);
+}
+
+// Packages created before the general effect field leave the local value intact.
+function matchesEffects(local: IrpwCatalogItem, incoming: IrpwItemPackageItem): boolean {
+  return incoming.effects === undefined || (local.effects ?? null) === incoming.effects;
 }

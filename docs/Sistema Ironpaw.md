@@ -86,9 +86,9 @@
 
 [🪟Tabela de danos	26](#🪟tabela-de-danos)
 
-[💪🥶Resistências e Vulnerabilidades	27](#💪🥶resistências-e-vulnerabilidades)
+[💪🥶Resistências e Vulnerabilidades	27](#🦴resistências)
 
-[🪟Tabela de Resistências	27](#🪟tabela-de-resistências)
+[🪟Tabela de Resistências	27](#heading=h.40makhu3cp4c)
 
 [❣️ Estados de Saúde	28](#❣️-estados-de-saúde)
 
@@ -509,7 +509,7 @@ Mede capacidade de memória, conhecimentos dos mais diferentes tipos e raciocín
 **Suas perícias são:**
 
 * **Investigação** – busca de pistas e rastros, procurar objetos, raciocínio lógico investigativo  
-* **Conhecimento** – cultura, história, ciências básicas e especialidades (Ocultismo, engenharia, elétrica, religião específica, etc.).  
+* **Memória** – Representa a capacidade de armazenar, recordar, reconhecer e recuperar informações.  
 * **Medicina** \- cura, primeiros socorros e cuidados médicos  
 * **Estratégia** – raciocínio lógico complexo, lógica improvisada, intuição situacional  
 * **Foco** – Capacidade de concentração, autodisciplina, resistência mental e dispersão de distrações
@@ -554,9 +554,9 @@ Percepções é um atributo à parte, **derivado e diferente dos outros**, ele a
 
 Algumas perícias podem ser usadas defensivamente para ir contra certos tipos de situação, para deixar organizado e claro. Abaixo estão os tipos de Defesa existentes, e as perícias adequadas para o grupo.  
 **Defesa Física → Reflexos / Fortitude / Força Bruta**  
-**Defesa Espiritual → Intuição / Vontade**   
-**Defesa Mental → Foco / Conhecimento**  
-**Defesa Precisa → Precisão / Ferramentas e Aparelhos** **/ Furtividade**
+**Defesa Espiritual → Vontade**   
+**Defesa Mental → Foco**  
+**Defesa Precisa → Precisão**
 
 #### **🏷️ Subespecializações** {#🏷️-subespecializações}
 
@@ -671,8 +671,13 @@ Uma **rolagem ofensiva** é uma rolagem adversativa feita com intenção de feri
   * **Defender** reduz um dano em um nível (Não pode reduzir abaixo de Leve) e permite contra-ataque com uma rolagem ofensiva livre.  
     * Ataques a distância não podem ser defendidos.  
     * Apenas um contra-ataque pode ser feito por rodada.  
-  * **Ataques mágicos/sobrenaturais** evitam o dano completamente em um sucesso, a não ser que seja dito o contrário.  
-* Críticos são a expressão de um ataque bem sucedido quando se obtém uma Oportunidade, de forma simples, a severidade de um dano em 1 nível.
+  * **Ataques mágicos/sobrenaturais** evitam o dano completamente em um sucesso, a não ser que seja dito o contrário.
+
+###### **⭐Acertos Críticos**
+
+Ao conseguir uma Oportunidade (10) em uma rolagem adversativa de ataque, o personagem consegue realizar um ataque devastador que atravessa as defesas de inimigos.
+
+Acertos críticos **ignoram** Resistências (Leve a Forte, mas não ignora Imunidade), Proteções, e Caixas de Resistência podem reduzir apenas até um mínimo de Severo.
 
 ## **🗝️ Marcos Narrativos** {#🗝️-marcos-narrativos}
 
@@ -919,21 +924,81 @@ Sobre a tabela de danos deve-se deixar claro que:
 * Certas partes do corpo que são atingidas podem causar mais dano que o esperado, por exemplo um corte em um pescoço não poderia ser menos que Grave.  
 * Termos de severidade padronizam a linguagem e a progressão do dano no sistema. Sendo assim, efeitos e ataques devem, de preferência, indicar a quantidade de marcos de dano. Se um termo de severidade for usado, a **quantidade de marcos \+ as suas condições e efeitos adicionais correspondentes precisam ser especificados**.
 
-### **💪🥶Resistências e Vulnerabilidades** {#💪🥶resistências-e-vulnerabilidades}
+### **🦴Resistências** {#🦴resistências}
 
-Resistências a danos ou efeitos funcionam como um teto para **certos tipos de dano** garantindo que um personagem só vá receber até um certo nível de severidade para o tipo de dano que ele possui resistência.
+Resistências representam a capacidade de uma **criatura, equipamento ou efeito** de suportar determinados tipos de dano ou efeitos negativos. Resistências reduzem diretamente a severidade de um dano ou condição.
 
-Resistências também aplicam para condições, podendo limitar o teto de severidade que uma condição pode atingir, **entretanto esse tipo de resistência a uma Condição específica nunca pode ser global, devendo-se atrelar a um efeito** (Ser infligido Enfraquecido por efeitos Mágicos, ou ficar Amedrontado com monstros)
+Cada Resistência possui um nível que determina quantos graus de severidade ela consegue reduzir. Quanto maior o nível, maior sua capacidade de proteção.
 
-| 🪟Tabela de Resistências |  |  |
-| :---: | :---: | :---: |
-| **Nível de Resistência** | **Teto de Severidade** | **Teto de nível de Condição** |
-| **Fraca** | **Grave** | **\-** |
-| **Média** | **Severo** | **Nível II** |
-| **Forte** | **Moderado** | **\-** |
-| **Perfeita** | **Leve** | **Nível I** |
+Uma Resistência sempre deve especificar o que ela afeta, como tipos de dano, condições ou origens específicas de efeitos.
 
-#### **❣️ Estados de Saúde** {#❣️-estados-de-saúde}
+| Tabela de Resistências |  |
+| ----- | ----- |
+| **Nível de Resistência** | **Redução de Severidade** |
+| Fraca | Reduz 1 nível |
+| Média | Reduz 2 níveis |
+| Forte | Reduz 3 níveis |
+| Imunidade | Anula o efeito abrangido |
+
+A redução segue a ordem de severidade:
+
+**Leve → Moderado → Severo → Grave → Devastador**
+
+* A severidade nunca pode ser reduzida abaixo de Leve por uma Resistência comum.  
+* Resistências Perfeitas anulam completamente o efeito abrangido.  
+* Quando mais de uma Resistência puder ser aplicada ao mesmo efeito, apenas a maior será utilizada. Resistências não se acumulam.  
+* Uma Resistência só pode reduzir os efeitos que sua descrição abrange. Por exemplo, Resistência contra dano cortante não protege automaticamente contra Sangramento causado pelo ataque.
+
+##### **⚔️ Aplicação de Resistências**
+
+Resistências são aplicadas depois de determinar a severidade inicial do efeito, incluindo possíveis modificadores provenientes da região atingida.
+
+Isso significa que uma Resistência pode reduzir até mesmo um dano que normalmente teria uma severidade mínima obrigatória. Por exemplo, um corte no pescoço poderia causar dano Grave, mas uma proteção adequada cobrindo essa região poderia reduzir sua severidade.
+
+Depois de aplicar Resistências, outros mecanismos de proteção, como Caixas de Resistência, ainda podem ser utilizados normalmente.
+
+**Acertos Críticos ignoram resistências, a não ser que ela seja uma Imunidade.**
+
+#### **💫 Resistências contra Condições**
+
+Resistências também podem reduzir ou anular Condições, seguindo a mesma lógica de redução por níveis.
+
+Uma Condição possui três níveis:
+
+* Leve I;  
+* Moderado II;  
+* Severo III.
+
+| Tabela de Resistências |  |
+| ----- | ----- |
+| **Nível de Resistência** | **Efeito sobre Condições** |
+| Fraca | Reduz 1 nível |
+| Média | Reduz 2 níveis |
+| Forte | Remove a Condição |
+| Perfeita | Impede a aplicação da Condição |
+
+Caso uma Condição seja reduzida abaixo do nível Leve, **ela deixa de ser aplicada**.
+
+Resistências contra Condições específicas nunca podem ser globais, devendo estar atreladas a uma origem ou efeito. Por exemplo, Resistência contra ficar Enfraquecido por efeitos Mágicos ou contra ficar Amedrontado por monstros.
+
+### **🩸 Vulnerabilidades**
+
+Vulnerabilidades representam fraquezas específicas de uma criatura, equipamento ou efeito, tornando determinados tipos de dano ou efeitos mais perigosos.
+
+Quando um personagem recebe um dano ao qual possui Vulnerabilidade, a severidade desse dano aumenta em um nível.
+
+A progressão segue a ordem de severidade:
+
+**Leve → Moderado → Severo → Grave → Devastador**
+
+* A severidade nunca pode ultrapassar Devastador.  
+* Vulnerabilidades devem especificar quais tipos de dano ou efeitos afetam.  
+* Caso mais de uma Vulnerabilidade se aplique ao mesmo efeito, seus benefícios não se acumulam.  
+* Vulnerabilidades também podem afetar Condições, aumentando seu nível em uma categoria, respeitando o limite Severo.
+
+**Exemplo:** Uma criatura possui Vulnerabilidade contra danos de fogo. Ao receber um ataque de fogo que normalmente causaria dano Moderado, ela recebe dano Severo.
+
+### **❣️ Estados de Saúde** {#❣️-estados-de-saúde}
 
 Estados de Vida representam o quão bem um personagem está em um combate ou Cena e funcionam mais como uma forma de marcar como ele está narrativamente. Além disso, eles **influenciam o risco de adquirir uma Ferida Grave** sendo extremamente importante manter um personagem bem cuidado.
 
@@ -956,7 +1021,7 @@ Infelizmente, receber uma Ferida Grave é fácil se um personagem não estiver p
 * **⚠️ Sucesso Parcial** \- **evita a Ferida Grave** mas **contraí uma Condição Moderada temporariamente**.  
 * ❌ **Falha** \- Em uma falha contrai uma **Condição Severa** condizente com o trauma da sua ferida.
 
-Sempre que um personagem tiver uma Ferida Grave não tratada e estabilizada, **cair para 0 CV aplica Morrendo**.  Um personagem pode acumular até 3 Feridas Graves, ao atingir o máximo ele é retirado da cena de combate, podendo até mesmo morrer.
+Sempre que um personagem tiver uma Ferida Grave não **tratada e estabilizada**, **cair para 0 CV aplica Morrendo**.  Um personagem pode acumular até 3 Feridas Graves, ao atingir o máximo ele é retirado da cena de combate, podendo até mesmo morrer.
 
 ##### **⏳Recuperando-se de uma Ferida Grave** {#⏳recuperando-se-de-uma-ferida-grave}
 
@@ -994,11 +1059,10 @@ Personagens são frágeis aos perigos que enfrentam, e se receberem muitos danos
 Imediatamente ao receber um dano, um personagem pode gastar 1 CR para anular 1 Caixa de Vida em dano.
 
 * Danos leves **não podem ser anulados sozinhos (a não ser que seja dito o contrário)** ao gastar CR dessa forma.  
-  * Só se pode usar no máximo 2 CR por rodada.  
-  * Ataques Críticos não podem ser reduzidos abaixo de Severo.  
+  * Normalmente, só se pode usar no máximo 1 CR por rodada.  
 * CR não pode se recuperar sozinho, dependendo de efeitos provenientes de habilidades, itens ou ao fazer um **Descanso Breve ou Descanso Completo**.
 
-CR possui uma interação direta com os tipos de Proteção que o personagem possui, sendo mais efetivo a **certos tipos de dano ou efeito** se eles forem citados na descrição da Proteção.
+CR e Resistências possuem funções diferentes: Resistências reduzem a severidade do dano antes que ele seja aplicado, enquanto CR permite anular Caixas de Vida após essa redução.
 
 **Uma Caixa de Resistência possui 2 estados:**
 
@@ -1009,7 +1073,17 @@ Adicionalmente:
 
 * 🟧 **\- Caixa de Resistência Especial \-** Geralmente existe por uma quantidade limitada de rodadas e é usada automáticamente por um gatilho pré-definido.
 
-   
+#### **⚔️ Ordem de Aplicação**
+
+Quando um personagem recebe um dano e possui algum tipo de Proteção ou Resistência aplicável, siga esta ordem:
+
+1. Determine a severidade inicial do dano, incluindo possíveis modificadores da região atingida.  
+2. Verifique se a região atingida está coberta por alguma Proteção.  
+3. Aplique a maior Resistência válida para aquele dano, reduzindo sua severidade.  
+4. Permita que o personagem gaste CR para anular Caixas de Vida, respeitando os limites existentes.  
+5. Aplique o dano restante nas Caixas de Vida do personagem.
+
+**Exemplo:** Um personagem usando uma armadura pesada recebe um ataque cortante de severidade Grave no tronco. Como a armadura cobre essa região, sua Resistência Média contra cortes reduz o dano em dois níveis, passando de Grave para Moderado. O personagem ainda pode gastar CR para anular uma Caixa de Vida em dano, seguindo as regras de CR. 
 
 ### **✴️ Medidor de Estresse** {#✴️-medidor-de-estresse}
 
@@ -1430,8 +1504,6 @@ Enquanto tiver essa condição a criatura está recebendo dano por rodada. Essa 
 * Moderado \= Incapaz de se mover e possui \-1d10 em rolagens que precisam de movimento preciso. Ataques para atingir essa criatura ganham \+1d10.  
 * Severo \= Incapaz de se mover e agir até que a condição termine, ataques acertam automaticamente essa criatura a tornando impossibilitada de **esquivar**.
 
-##### 
-
 # **⚙️ Armas, Proteções e Itens** {#⚙️-armas,-proteções-e-itens}
 
 Personagens jogáveis não andam despidos de proteção ou armas para se defender e atacar os perigos que esse sistema claramente impõe que existem, e muito menos não carregam nada em seus bolsos e mochilas nenhum item para lidar com alguma situação corriqueira, tratar de ferimentos, ou lidar com situações estressantes de forma eficiente.
@@ -1475,30 +1547,66 @@ Uma Arma também pode ter múltiplos tipos de dano físico, por depender apenas 
 
 ## **🛡️Proteções** {#🛡️proteções}
 
-No perigo, acidentes fatais podem acontecer com o escalar da tensão, e quando a sorte não está a favor, preparo antecipado com Proteções pode ser a diferença entre vida ou morte. Proteções interagem **diretamente com [Caixas de Resistência](https://docs.google.com/document/d/1LaEriWJm7t4yJkV8qbTO_o5XLmrKG5hd7cZBta6XDGk/edit?pli=1&tab=t.0#heading=h.7f60bp4yd37z)** provendo efeitos adicionais além de uma quantidade de CR.
+No perigo, acidentes fatais podem acontecer com o escalar da tensão, e quando a sorte não está a favor, preparo antecipado com Proteções pode ser a diferença entre vida ou morte. 
 
-De forma simplória, uma proteção segue as seguintes regras:
+Proteções representam equipamentos, vestimentas ou características naturais que ajudam uma criatura a suportar ataques e outros perigos. Elas interagem diretamente com [Caixas de Resistência](#🛡️caixas-de-resistência-\(cr\)), mas também podem oferecer cobertura corporal e [Resistências](#🦴resistências) específicas. 
 
-* Uma Proteção pode ser de um tipo entre os três citados abaixo e dá uma quantidade de CR fixa inicialmente.  
-  * Caso ela de mais do que o tipo inicial, a considere um **item único**.  
-* Além das propriedades base dos tipos listadas abaixo, cada item  Proteção pode possuir **uma propriedade única específica dela**.
+De forma simplória, uma Proteção possui três funções:
+
+* **Caixas de Resistência:** representam a capacidade de absorver impactos e evitar que o dano alcance o corpo.  
+* **Cobertura Corporal:** determina quais regiões do corpo estão protegidas pelo equipamento.  
+* **Resistências:** representam a capacidade do material ou construção da Proteção de reduzir determinados tipos de dano ou efeitos.
+
+Uma Proteção pode ser de um dos três tipos citados abaixo e concede uma quantidade fixa de CR inicialmente. Além das propriedades base de cada categoria, cada equipamento pode possuir características únicas específicas.
 
 **Leve**  
 Proteções leves podem ser vistas como jaquetas pesadas ou roupas feitas de tecido grosso ou armaduras de couro. Roupas leves são flexíveis e não impedem movimento de forma alguma, sendo ideais para aqueles que preferem agilidade ou liberdade de movimento.
 
-* **Benefício Mecânico:** Proteções Leves dão \+1 CR.
+* **Benefício Mecânico:** Proteções Leves dão \+1 CR.  
+* **Resistência Natural:** não possuem Resistência natural padrão. 
 
 **Média**  
 Proteções médias são armaduras de malha, placas segmentadas ou vestimentas reforçadas. Elas representam um equilíbrio entre defesa substancial e mobilidade razoável, sendo ideais para personagens que precisam de proteção contra ataques mais fortes sem sacrificar totalmente a agilidade.
 
-* **Benefício Mecânico:** Proteções Médias dão \+2 CR representando um equilíbrio ideal.
+* **Benefício Mecânico:** Proteções Médias dão \+2 CR representando um equilíbrio ideal.  
+* **Resistência Natural:** possuem Resistência Fraca contra um tipo de dano físico nas regiões protegidas. 
 
 **Pesada**  
 Proteções Pesadas são armaduras de placas completas ou equipamentos de defesa volumosos e altamente restritivos. Elas oferecem a máxima proteção física, transformando o usuário em uma fortaleza móvel. No entanto, o peso e a restrição de movimento resultam em sacrifícios de agilidade e mobilidade.
 
-**Benefício Mecânico:** Proteções Pesadas dão \+3 CR. No entanto, impõem uma penalidade de **Desequilibrado Leve** (-2 em Rolagens de Técnica e em rolagens de esquiva).
+* **Benefício Mecânico:** Proteções Pesadas dão \+3 CR.   
+* **Resistência Natural:** possuem Resistência Média contra um tipo de dano físico nas regiões protegidas.   
+* **Penalidade:** Impõe **Desequilibrado Leve**
 
-Proteções podem ter características adicionais além que dão benefícios além do
+Caso uma Proteção conceda benefícios superiores aos valores iniciais de sua categoria, **ela deve ser considerada um item único**. 
+
+### **🧍 Cobertura Corporal**
+
+Uma Proteção só oferece seus benefícios nas regiões do corpo que efetivamente cobre. Portanto, cada equipamento deve indicar quais regiões estão protegidas.
+
+Para facilitar a organização, as regiões corporais são divididas em:
+
+* Cabeça e pescoço;  
+* Tronco;  
+* Braços e mãos;  
+* Pernas e pés.
+
+Não é necessário realizar uma rolagem adicional para determinar se uma Proteção cobre determinada região. O narrador deve considerar a descrição do equipamento e a maneira como o ataque atingiu o personagem.
+
+Caso um ataque atinja uma região desprotegida, os benefícios de cobertura e Resistência daquela Proteção não serão aplicados.
+
+### **⚙️ Características Adicionais**
+
+Proteções podem ter características adicionais além das propriedades base de sua categoria. Essas características representam materiais, construções ou mecanismos específicos que oferecem benefícios adicionais.
+
+Alguns exemplos:
+
+* **Forro Acolchoado:** oferece Resistência contra danos contundentes nas regiões protegidas.  
+* **Malha Reforçada:** oferece Resistência contra danos perfurantes nas regiões protegidas.  
+* **Isolamento Térmico:** oferece Resistência contra efeitos de calor ou frio.  
+* **Revestimento Arcano:** oferece Resistência contra uma categoria específica de dano mágico.
+
+Uma característica adicional deve indicar claramente qual efeito ela oferece e quais regiões ou situações são abrangidas.
 
 ## **🫙Itens 🔦** {#🫙itens-🔦}
 
@@ -1869,9 +1977,8 @@ Representam características relativamente constantes do PNJ. Uma Propriedade n�
 #### **Resistências** {#resistências}
 
 Resistências são Tags de Propriedade que representam interações específicas com tipos de dano, condições, ambientes ou abordagens. Toda resistência mecânica deve indicar o que afeta e qual efeito produz.  
-• Resistência a fogo: reduz dano de fogo pelo valor ou grau definido.  
+• Resistência a fogo: reduz dano de fogo pelo nível de resistência.  
 • Resistência à intimidação: pode alterar a defesa contra tentativas de intimidação, se o efeito estiver descrito.  
-• Carapaça natural: reduz determinados danos físicos conforme o valor definido.  
 • Imunidade a venenos comuns: impede os efeitos dos venenos abrangidos pela descrição, mas não significa imunidade universal a qualquer substância ou condição.
 
 ### **Tags de Gatilho**

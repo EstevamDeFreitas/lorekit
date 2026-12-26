@@ -1,3 +1,4 @@
+import { ConfirmService } from '../../../components/confirm-dialog/confirm-dialog.component';
 import { provideRouter } from '@angular/router';
 import { TestBed, ComponentFixture } from '@angular/core/testing';
 import { Dialog } from '@angular/cdk/dialog';
@@ -21,6 +22,7 @@ describe('NPC constructor', () => {
       'createDraft',
       'save',
       'get',
+      'deleteNpc',
     ]);
     catalog.list.and.returnValue([]);
     catalog.createDraft.and.callFake(() => ({
@@ -48,6 +50,19 @@ describe('NPC constructor', () => {
     }).compileComponents();
     fixture = TestBed.createComponent(IrpwNpcCatalogComponent);
     fixture.detectChanges();
+  });
+  it('requires confirmation before deleting a saved NPC', async () => {
+    const editor = fixture.componentInstance;
+    editor.create();
+    editor.form.controls.name.setValue('Guarda');
+    editor.save();
+    const ask = spyOn(TestBed.inject(ConfirmService), 'ask').and.resolveTo(false);
+    await editor.deleteNpc();
+    expect(catalog.deleteNpc).not.toHaveBeenCalled();
+    ask.and.resolveTo(true);
+    await editor.deleteNpc();
+    expect(catalog.deleteNpc).toHaveBeenCalledWith('saved');
+    expect(editor.selected()).toBeNull();
   });
   it('creates an incidental narrative NPC and shows rules only when NA is set', () => {
     const component = fixture.componentInstance;
@@ -171,6 +186,13 @@ describe('NPC constructor', () => {
     expect(component.form.controls.tags.at(0).controls.name.value).toBe('Astuto');
     expect(component.form.controls.actions.at(0).controls.name.value).toBe('Ataque');
     expect(fixture.nativeElement.querySelectorAll('.entry-list')[0].textContent).toContain('Ágil');
+    component.editorSection.set('base');
+    fixture.detectChanges();
+    const summary = fixture.nativeElement.querySelector('.npc-summary');
+    for (const label of ['Ágil', 'Competência', 'Ataque', 'Básica', 'Assinatura']) expect(summary.textContent).toContain(label);
+    summary.querySelectorAll('button')[1].click();
+    expect(component.editorSection()).toBe('tags');
+    expect(component.selectedTag()).toBe(1);
     component.remove('tags', 0);
     expect(component.selectedTag()).toBe(0);
     expect(component.form.controls.tags.at(0).controls.name.value).toBe('Ágil');

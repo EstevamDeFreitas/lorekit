@@ -150,8 +150,8 @@ h3 {
 }
 .catalog-row.selected {
   color: var(--action-focus);
-  background: var(--action-focus)0d;
-  border-color: var(--action-focus)33;
+  background: color-mix(in srgb, var(--action-focus) 5%, transparent);
+  border-color: color-mix(in srgb, var(--action-focus) 20%, transparent);
 }
 .item-icon {
   width: 2rem;
@@ -275,9 +275,7 @@ label:has(> input[type="checkbox"]) {
 .stack-control {
   flex-wrap: wrap;
 }
-.stack-control input[type="number"] {
-  width: 5rem;
-}
+
 .checks {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -290,10 +288,7 @@ label:has(> input[type="checkbox"]) {
   padding: 0.6rem;
   cursor: pointer;
 }
-.checks label:has(input:checked) {
-  border-color: #a16207;
-  background: var(--action-focus)0a;
-}
+
 .item-colors {
   display: grid;
   gap: 0.75rem;
@@ -603,11 +598,7 @@ summary:focus-visible {
   margin-left: 0.4rem;
   color: #a1a1aa;
 }
-.archive-options summary {
-  color: #a1a1aa;
-  cursor: pointer;
-  font-size: 0.75rem;
-}
+
 
 .content-manager {
   --entity-glass-color: var(--color-zinc-400, #a1a1aa);
@@ -619,8 +610,7 @@ summary:focus-visible {
 }
 
 .page-header {
-  position: sticky;
-  top: 0;
+  position: relative;
   z-index: 5;
   min-height: 4rem;
   padding: 0.75rem 1rem;
@@ -863,7 +853,7 @@ summary:focus-visible {
 .editor-tabs button:hover { background: #27272a; color: #fafafa; }
 .editor-tabs button.active { background: #27272a; }
 
-.content-manager .editor-header { background:transparent; border:0; box-shadow:none; color:#fafafa; }
+.content-manager .editor-header { position: static; background:transparent; border:0; box-shadow:none; color:#fafafa; }
 .content-manager .editor-header h2 { color:#fafafa; font-size:1.25rem; font-weight:650; }
 .editor-tabs,.content-tabs { gap:1rem; padding:0; flex-wrap:wrap; }
 .identity-fields { grid-template-columns:minmax(0,1.4fr) repeat(2,minmax(0,1fr)); }
@@ -926,4 +916,34 @@ summary:focus-visible {
   .content-manager .preview-panel {
     grid-column: 2;
   }
+}
+
+.editor-fields { container-type: inline-size; }
+.editor-fields .section-card:not(.section-card .section-card) {
+  min-width: 0;
+  background: rgb(24 24 27 / 44%);
+  border-color: var(--catalog-line);
+  gap: 1rem;
+  padding: clamp(.85rem, 3cqi, 1.25rem);
+}
+.editor-fields .form-grid, .unique-fields { align-items: start; gap: .9rem; }
+.unique-fields { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); }
+.stack-control, .unique-toggle { min-height: 2.4rem; cursor: pointer; }
+.checks { grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr)); }
+.checks label { background: var(--catalog-inset); border-color: var(--catalog-line); border-radius: .55rem; }
+.checks label:has(input:checked) {
+  border-color: color-mix(in srgb, var(--action-focus) 55%, transparent);
+  background: color-mix(in srgb, var(--action-primary-bg) 12%, transparent);
+}
+.protection-summary { overflow-wrap: anywhere; line-height: 1.6; }
+.content-manager .editor-tabs { padding-inline: 0; overflow-x: auto; }
+.editor-tabs app-nav-button { flex: none; }
+.editor-header > div:first-of-type { min-width: 0; }
+.actions { align-items: center; gap: .5rem; }
+.preview-toggle { min-height: 2.15rem; border: 1px solid var(--catalog-line); font-size: .75rem; }
+@container (max-width: 32rem) {
+  .editor-fields .form-grid, .unique-fields, .appearance-grid .item-colors { grid-template-columns: minmax(0,1fr); }
+}
+@container (max-width: 700px) {
+  .content-manager .manager-grid { grid-template-columns: minmax(0,1fr); }
 }

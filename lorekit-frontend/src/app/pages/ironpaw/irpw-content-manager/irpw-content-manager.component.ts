@@ -1,3 +1,5 @@
+import { IrpwProtectionFieldsComponent } from '../irpw-protection-fields/irpw-protection-fields.component';
+import { ConfirmService } from '../../../components/confirm-dialog/confirm-dialog.component';
 import { IrpwConditionsComponent } from '../irpw-conditions/irpw-conditions.component';
 import { EntityAtlasBackgroundComponent } from '../../../components/entity-atlas-background/entity-atlas-background.component';
 import { IrpwVocationsComponent } from '../irpw-vocations/irpw-vocations.component';
@@ -32,6 +34,7 @@ import {
   IrpwItemPortabilityService,
 } from '../../../services/irpw-item-portability.service';
 import {
+  createEmptyItemDefinition, IrpwProtection, protectionRequiresUnique, protectionSummary,
   IRPW_DAMAGE_LABEL,
   IRPW_EQUIPMENT_SLOTS,
   IRPW_EQUIPMENT_SLOT_LABEL,
@@ -51,7 +54,7 @@ import { ImageService } from '../../../services/image.service';
 import { SKILL, SKILL_LABEL } from '../../../models/irpw-attributes-skills.model';
 @Component({
   selector: 'irpw-content-manager',
-  imports: [
+  imports: [IrpwProtectionFieldsComponent,
     EntityAtlasBackgroundComponent,
     IrpwVocationsComponent,
     IrpwConditionsComponent,
@@ -82,7 +85,7 @@ export class IrpwContentManagerComponent implements OnInit, OnDestroy {
   previewOpen = false;
 
   returnToCatalog(): void {
-    this.flushAutoSave();
+    if (!this.flushAutoSave()) return;
     this.selectedItem = null;
     this.previewOpen = false;
   }
@@ -97,10 +100,15 @@ export class IrpwContentManagerComponent implements OnInit, OnDestroy {
   }));
   changeCategory(value: IrpwItemCategory | null): void {
     if (!value || !this.selectedItem) return;
-    this.selectedItem.definition.category = value;
+    const definition = this.selectedItem.definition;
+    if (definition.category === 'protection' && value !== 'protection') {
+      definition.equipmentSlots = definition.equipmentSlots.filter(slot => slot !== 'armor');
+    }
+    definition.category = value;
     this.onCategoryChange();
     this.scheduleAutoSave();
   }
+  private readonly confirm = inject(ConfirmService);
   private readonly catalog = inject(IrpwItemCatalogService);
   private readonly portability = inject(IrpwItemPortabilityService);
   private readonly injector = inject(Injector);
@@ -113,6 +121,7 @@ export class IrpwContentManagerComponent implements OnInit, OnDestroy {
     IRPW_WEAPON_PROPERTY_LABEL,
   ) as IrpwWeaponProperty[];
   readonly weaponPropertyLabel = IRPW_WEAPON_PROPERTY_LABEL;
+  readonly damageTypes = Object.keys(IRPW_DAMAGE_LABEL) as IrpwDamageDescriptor[];
   readonly damageLabel = IRPW_DAMAGE_LABEL;
   readonly weaponAttackSkillOptions = [SKILL.FIGHT, SKILL.ACCURACY].map(id => ({ id, name: SKILL_LABEL[id] }));
   readonly equipmentSlots = IRPW_EQUIPMENT_SLOTS;
@@ -157,8 +166,9 @@ export class IrpwContentManagerComponent implements OnInit, OnDestroy {
     );
   }
   selectItem(item: IrpwCatalogItem): void {
+    if (!this.flushAutoSave()) return;
     this.previewOpen = false;
-    this.flushAutoSave();
+    this.editorSection = 'general';
     this.selectedItem = {
       ...item,
       definition: structuredClone(normalizeIrpwItemDefinition(item.definition)),
@@ -166,8 +176,8 @@ export class IrpwContentManagerComponent implements OnInit, OnDestroy {
     this.notice = '';
   }
   newItem(): void {
+    if (!this.flushAutoSave()) return;
     this.previewOpen = false;
-    this.flushAutoSave();
     this.editorSection = 'general';
     this.selectedItem = this.catalog.createDraft();
     this.notice = '';
@@ -181,30 +191,53 @@ export class IrpwContentManagerComponent implements OnInit, OnDestroy {
     const definition = this.selectedItem.definition;
     if (definition.category === 'consumable' && !definition.consumable)
       definition.consumable = { subtype: 'utility', effect: '', actionCost: 1 };
-    if (definition.category === 'protection' && !definition.protection)
-      definition.protection = { tier: 'light', effects: '' };
+    if (definition.category === 'protection' && !definition.protection) {
+      definition.protection = createEmptyItemDefinition('protection').protection;
+      definition.equipmentSlots = ['armor'];
+      definition.stackable = false;
+      definition.stackLimit = 1;
+    }
   }
+  readonly protectionSummary = protectionSummary;
+  readonly protectionRequiresUnique = protectionRequiresUnique;
+
+  updateProtection(protection: IrpwProtection): void {
+    if (!this.selectedItem) return;
+    const definition = this.selectedItem.definition;
+    definition.protection = protection;
+    if (protectionRequiresUnique(protection)) definition.unique = true;
+    this.scheduleAutoSave();
+  }
+  saveFailed = false;
+
+  discardChanges(): void {
+    this.clearAutoSave();
+    this.saveFailed = false;
+    this.notice = '';
+    const id = this.selectedItem?.id;
+    this.selectedItem = id ? this.catalog.getItem(id) : null;
+  }
+
   save(showNotice = true): void {
     this.clearAutoSave();
     if (!this.selectedItem) return;
     try {
       const saved = this.catalog.saveItem(this.selectedItem);
       this.selectedItem = saved;
+      this.saveFailed = false;
       this.noticeType = 'info';
-      if (showNotice) this.notice = 'Item salvo.';
+      this.notice = showNotice ? 'Item salvo.' : '';
       this.reload();
       this.cdr.markForCheck();
     } catch (error) {
+      this.saveFailed = true;
       this.noticeType = 'error';
-      this.notice =
-        error instanceof Error
-          ? error.message
-          : 'Não foi possível salvar o item.';
+      this.notice = error instanceof Error ? error.message : 'Não foi possível salvar o item.';
       this.cdr.markForCheck();
     }
   }
   duplicate(): void {
-    if (!this.selectedItem?.id) return;
+    if (!this.selectedItem?.id || !this.flushAutoSave()) return;
     try {
       this.selectedItem = this.catalog.duplicateItem(this.selectedItem);
       this.reload();
@@ -217,8 +250,30 @@ export class IrpwContentManagerComponent implements OnInit, OnDestroy {
           : 'Não foi possível duplicar o item.';
     }
   }
+  async deleteItem(): Promise<void> {
+    const item = this.selectedItem;
+    if (!item?.id) return;
+    const accepted = await this.confirm.ask(`Excluir “${item.name}” do catálogo permanentemente? Os personagens manterão suas cópias no inventário.`);
+    if (!accepted || this.selectedItem?.id !== item.id) return;
+    this.clearAutoSave();
+    try {
+      this.catalog.deleteItem(item.id);
+      this.saveFailed = false;
+      this.selectedItem = null;
+      this.previewOpen = false;
+      this.reload();
+      this.noticeType = 'info';
+      this.notice = 'Item excluído do catálogo.';
+    } catch {
+      this.noticeType = 'error';
+      this.notice = 'Não foi possível excluir o item.';
+    }
+    this.cdr.markForCheck();
+  }
+
   archive(): void {
     if (!this.selectedItem?.id) return;
+    if (!this.flushAutoSave()) return;
     this.catalog.archiveItem(this.selectedItem.id);
     this.selectedItem = { ...this.selectedItem, archived: 1 };
     this.reload();
@@ -242,24 +297,12 @@ export class IrpwContentManagerComponent implements OnInit, OnDestroy {
     this.selectedItem.definition.weapon.properties = properties;
     this.scheduleAutoSave();
   }
-  damageTypes(item: IrpwCatalogItem): string[] {
-    return (
-      item.definition.weapon?.damageTypes.map(
-        (type) => this.damageLabel[type],
-      ) ?? []
-    );
-  }
-  setDamageTypes(item: IrpwCatalogItem, value: string): void {
-    if (!item.definition.weapon) return;
-    const map: Record<string, IrpwDamageDescriptor> = {
-      cortante: 'cutting',
-      perfurante: 'piercing',
-      concussivo: 'blunt',
-    };
-    item.definition.weapon.damageTypes = value
-      .split(',')
-      .map((part) => map[part.trim().toLocaleLowerCase()])
-      .filter((type): type is IrpwDamageDescriptor => !!type);
+  toggleDamage(type: IrpwDamageDescriptor): void {
+    const weapon = this.selectedItem?.definition.weapon;
+    if (!weapon) return;
+    weapon.damageTypes = weapon.damageTypes.includes(type)
+      ? weapon.damageTypes.filter(value => value !== type)
+      : [...weapon.damageTypes, type];
     this.scheduleAutoSave();
   }
   setRarity(value: IrpwItemRarity | null): void {
@@ -394,8 +437,9 @@ export class IrpwContentManagerComponent implements OnInit, OnDestroy {
       this.save(false);
     }, 300);
   }
-  private flushAutoSave(): void {
+  private flushAutoSave(): boolean {
     if (this.autoSaveTimer !== null) this.save(false);
+    return !this.saveFailed;
   }
   private clearAutoSave(): void {
     if (this.autoSaveTimer !== null) {

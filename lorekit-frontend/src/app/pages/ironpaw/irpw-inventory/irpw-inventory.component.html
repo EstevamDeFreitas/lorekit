@@ -25,7 +25,9 @@
         <div class="quick-create">
           <app-input [accentColor]="accentColor()" label="Nome do item" [(value)]="quickItem.name" placeholder="Ex.: Espada de ferro"></app-input>
           <app-combo-box [accentColor]="accentColor()" label="Categoria" [items]="categoryOptions" compareProp="value" displayProp="label" [comboValue]="quickItem.definition.category" (comboValueChange)="changeQuickCategory($event)"></app-combo-box>
-          @if (quickItem.definition.protection; as protection) { <app-combo-box [accentColor]="accentColor()" label="Proteção" [items]="protectionOptions" compareProp="value" displayProp="label" [(comboValue)]="protection.tier"></app-combo-box> }
+          @if (quickItem.definition.protection; as protection) {
+            <irpw-protection-fields class="col-span-full" [protection]="protection" (changed)="quickItem.definition.protection = $event" />
+          }
           @if (quickItem.definition.weapon; as weapon) { <app-combo-box [accentColor]="accentColor()" label="Mãos" [items]="handOptions" compareProp="value" displayProp="label" [(comboValue)]="weapon.hands"></app-combo-box> }
           <app-text-area [accentColor]="accentColor()" label="Descrição" [(value)]="quickItem.description" height="h-24"></app-text-area>
           <app-text-area [accentColor]="accentColor()" label="Efeito" [(value)]="quickItem.effects" height="h-24"></app-text-area>

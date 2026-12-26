@@ -76,6 +76,7 @@ import {
   IrpwInventoryEntry,
   parseIrpwDefensePoints,
   parseIrpwInventory,
+  protectionSummary,
   protectionContribution,
 } from '../../../models/irpw-item.model';
 import { IrpwConditionCatalogService } from '../../../services/irpw-condition-catalog.service';
@@ -1059,7 +1060,7 @@ export class IrpwCharacterSheetComponent implements OnInit {
     const values = [
       entry.snapshot.effects || catalogEffects,
       entry.snapshot.description,
-      definition.protection?.effects,
+      protectionSummary(definition.protection),
       definition.weapon?.specialProperty,
       definition.consumable?.effect,
       definition.toolPurpose,

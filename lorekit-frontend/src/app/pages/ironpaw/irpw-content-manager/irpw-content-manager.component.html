@@ -243,9 +243,18 @@
           </button>
           <div>
             <h2>{{ item.name || "Novo item" }}</h2>
-            <p class="muted" role="status">{{ itemSavePending ? 'Salvando…' : !item.id ? 'Item ainda não salvo' : '' }}</p>
+            <p class="muted" role="status">{{ itemSavePending ? 'Salvando…' : saveFailed ? 'Alterações pendentes' : !item.id ? 'Item ainda não salvo' : categoryLabel[item.definition.category] }}</p>
           </div>
           <div class="actions">
+            @if (item.id) {
+                <app-button nativeType="button" size="xs" buttonType="secondary" icon="fa-box-archive"
+                  label="Arquivar" (click)="archive()" [disabled]="!!item.archived" />
+                <app-button nativeType="button" size="xs" buttonType="danger" icon="fa-trash-can"
+                  label="Excluir item" (click)="deleteItem()" />
+            }
+            @if (saveFailed) {
+              <app-button nativeType="button" size="xs" buttonType="secondary" label="Descartar alterações" (click)="discardChanges()" />
+            }
             <button type="button" class="preview-toggle" [attr.aria-expanded]="previewOpen" (click)="previewOpen = !previewOpen">
               <i class="fa-solid fa-eye" aria-hidden="true"></i>
               {{ previewOpen ? 'Ocultar prévia' : 'Ver prévia' }}
@@ -267,7 +276,7 @@
           </div>
         </div>
         <nav class="editor-tabs atlas-entity-tabs scrollbar-dark" aria-label="Seções do editor"><app-nav-button label="Base" icon="fa-solid fa-sliders" size="sm" [active]="editorSection === 'general'" (click)="editorSection = 'general'"></app-nav-button>
-<app-nav-button label="Efeitos" icon="fa-solid fa-wand-magic-sparkles" size="sm" [active]="editorSection === 'rules'" (click)="editorSection = 'rules'"></app-nav-button>
+<app-nav-button [label]="item.definition.category === 'protection' ? 'Proteção e efeitos' : 'Efeitos'" icon="fa-solid fa-wand-magic-sparkles" size="sm" [active]="editorSection === 'rules'" (click)="editorSection = 'rules'"></app-nav-button>
 <app-nav-button label="Aparência" icon="fa-solid fa-palette" size="sm" [active]="editorSection === 'appearance'" (click)="editorSection = 'appearance'"></app-nav-button>
 <app-nav-button label="Equipamento" icon="fa-solid fa-shield-halved" size="sm" [active]="editorSection === 'equipment'" (click)="editorSection = 'equipment'"></app-nav-button></nav>
         <div class="editor-layout" [class.editor-layout--with-preview]="previewOpen">
@@ -278,7 +287,11 @@
             >
               <h3>Informações do item</h3>
               <p class="hint">
-                Defina a identidade, categoria e uso deste item.
+                @if (item.definition.category === 'protection') {
+                  Configure a cobertura e a resistência em Proteção e efeitos.
+                } @else {
+                  A categoria determina os campos disponíveis em Efeitos.
+                }
               </p>
               <div class="form-grid identity-fields">
                 <app-input
@@ -318,7 +331,10 @@
                 ></app-input>
               </div>
             </section>
-            <section class="section-card" [hidden]="editorSection !== 'appearance'"><h3>Aparência</h3><div class="form-grid appearance-grid">                <div class="icon-picker">
+            <section class="section-card" [hidden]="editorSection !== 'appearance'">
+              <h3>Aparência</h3>
+              <div class="form-grid appearance-grid">
+                <div class="icon-picker">
                   <span>Ícone do item</span
                   ><app-icon-selector
                     [selectedIcon]="item.definition.icon"
@@ -368,20 +384,18 @@
                   }
                 </div>
 </div></section>
-            <section class="section-card" [hidden]="editorSection !== 'equipment'"><h3>Inventário e equipamento</h3><div class="form-grid">                <label class="stack-control"
-                  ><input
-                    type="checkbox"
-                    [(ngModel)]="item.definition.stackable"
-                  />
-                  Empilhável
-                  <input
-                    type="number"
-                    min="1"
-                    [disabled]="!item.definition.stackable"
-                    [(ngModel)]="item.definition.stackLimit"
-                  />
-                  limite</label
-                >
+            <section class="section-card" [hidden]="editorSection !== 'equipment'">
+              <h3>Inventário e equipamento</h3>
+              <div class="form-grid">
+                <label class="stack-control">
+                  <input type="checkbox" [(ngModel)]="item.definition.stackable" />
+                  Permitir empilhamento
+                </label>
+                @if (item.definition.stackable) {
+                  <label>Unidades por pilha
+                    <input type="number" min="1" [(ngModel)]="item.definition.stackLimit" />
+                  </label>
+                }
                 <section class="section-card wide">
                   <h3>Espaços compatíveis</h3>
                   <div class="checks">
@@ -400,7 +414,8 @@
                     }
                   </div>
                 </section>
-</div></section>
+              </div>
+            </section>
             <div class="rules-fields" [hidden]="editorSection !== 'rules'">
               @if (item.definition.category === "weapon") {
                 <section class="section-card">
@@ -425,48 +440,39 @@
                       >
                     }
                   </div>
-                  <app-input
-                    label="Tipos de dano"
-                    [value]="damageTypes(item).join(', ')"
-                    (valueChange)="setDamageTypes(item, $event)"
-                    placeholder="cortante, perfurante"
-                  ></app-input
-                  ><label
-                    >Perícia de ataque<select [(ngModel)]="item.definition.weapon!.attackSkill">
-                      @for (skill of weaponAttackSkillOptions; track skill.id) {
-                        <option [ngValue]="skill.id">{{ skill.name }}</option>
+                  <fieldset>
+                    <legend class="hint">Tipos de dano</legend>
+                    <div class="checks">
+                      @for (damage of damageTypes; track damage) {
+                        <label>
+                          <input type="checkbox" [checked]="item.definition.weapon!.damageTypes.includes(damage)" (change)="toggleDamage(damage)" />
+                          {{ damageLabel[damage] }}
+                        </label>
                       }
-                    </select></label
-                  ><app-text-area
-                    label="Propriedade específica"
-                    [(value)]="item.definition.weapon!.specialProperty"
-                    height="h-24"
-                  ></app-text-area
-                  ><label
-                    >Mãos<select [(ngModel)]="item.definition.weapon!.hands">
-                      <option [ngValue]="1">Uma mão</option>
-                      <option [ngValue]="2">Duas mãos</option>
-                    </select></label
-                  >
+                    </div>
+                  </fieldset>
+                  <div class="form-grid">
+                    <label>Perícia de ataque
+                      <select [(ngModel)]="item.definition.weapon!.attackSkill">
+                        @for (skill of weaponAttackSkillOptions; track skill.id) {
+                          <option [ngValue]="skill.id">{{ skill.name }}</option>
+                        }
+                      </select>
+                    </label>
+                    <label>Mãos
+                      <select [(ngModel)]="item.definition.weapon!.hands">
+                        <option [ngValue]="1">Uma mão</option>
+                        <option [ngValue]="2">Duas mãos</option>
+                      </select>
+                    </label>
+                    <app-text-area label="Propriedade específica" [(value)]="item.definition.weapon!.specialProperty" height="h-20" />
+                  </div>
                 </section>
               }
-              @if (item.definition.category === "protection") {
+              @if (item.definition.protection; as protection) {
                 <section class="section-card">
                   <h3>Proteção</h3>
-                  <label
-                    >Categoria<select
-                      [(ngModel)]="item.definition.protection!.tier"
-                    >
-                      <option value="light">Leve (+1 PR)</option>
-                      <option value="medium">Média (+2 PR)</option>
-                      <option value="heavy">Pesada (+3 PR)</option>
-                    </select></label
-                  ><app-text-area
-                    label="Efeitos narrativos"
-                    [(value)]="item.definition.protection!.effects"
-                    height="h-24"
-                    placeholder="Mobilidade, redução de dano e penalidades descritas pelas regras."
-                  ></app-text-area>
+                  <irpw-protection-fields [protection]="protection" (changed)="updateProtection($event)" />
                 </section>
               }
               @if (item.definition.category === "tool") {
@@ -498,50 +504,28 @@
                   ></app-text-area>
                   <p class="hint">
                     Consumir custa 1 ação e remove uma unidade. A aplicação de
-                    CV, PR ou condições é manual nesta versão.
+                    CV, CR ou condições é manual nesta versão.
                   </p>
                 </section>
               }
               <section class="section-card">
-                <h3>Características especiais</h3>
-                <label
-                  ><input
-                    type="checkbox"
-                    [(ngModel)]="item.definition.unique"
-                  />
-                  Item único</label
-                ><app-text-area
-                  label="Benefícios (um por linha)"
-                  [value]="item.definition.uniqueBenefits.join('\n')"
-                  (valueChange)="
-                    item.definition.uniqueBenefits = splitLines($event)
-                  "
-                  height="h-24"
-                ></app-text-area
-                ><app-text-area
-                  label="Custos, limitações ou vínculo"
-                  [value]="item.definition.uniqueCosts.join('\n')"
-                  (valueChange)="
-                    item.definition.uniqueCosts = splitLines($event)
-                  "
-                  height="h-24"
-                ></app-text-area>
+                <h3>Efeito do item</h3>
+                <app-text-area label="Efeito geral" height="h-20" [(value)]="item.effects"
+                  placeholder="Descreva o que acontece ao usar ou equipar o item." />
+                <label class="unique-toggle">
+                  <input type="checkbox" [(ngModel)]="item.definition.unique" [disabled]="protectionRequiresUnique(item.definition.protection)" />
+                  Item único
+                </label>
+                @if (item.definition.unique || item.definition.uniqueBenefits.length || item.definition.uniqueCosts.length) {
+                  <div class="unique-fields">
+                    <app-text-area label="Benefícios (um por linha)" [value]="item.definition.uniqueBenefits.join('\n')"
+                      (valueChange)="item.definition.uniqueBenefits = splitLines($event)" height="h-24" />
+                    <app-text-area label="Custos, limitações ou vínculo" [value]="item.definition.uniqueCosts.join('\n')"
+                      (valueChange)="item.definition.uniqueCosts = splitLines($event)" height="h-24" />
+                  </div>
+                }
               </section>
             </div>
-            <details class="section-card archive-options">
-              <summary>Gerenciar item</summary>
-              <p class="hint">
-                Arquivar oculta o item do catálogo ativo e preserva as posses
-                dos personagens.
-              </p>
-              <app-button nativeType="button"
-                size="xs"
-                buttonType="secondary"
-                label="Arquivar"
-                (click)="archive()"
-                [disabled]="!item.id || !!item.archived"
-              ></app-button>
-            </details>
           </div>
           @if (previewOpen) {
           <aside class="preview-panel entity-properties-panel" aria-label="Prévia do item">
@@ -568,6 +552,9 @@
                   "Adicione uma descrição para apresentar o item."
               }}
             </p>
+            @if (item.definition.protection; as protection) {
+              <p class="protection-summary">{{ protectionSummary(protection) }}</p>
+            }
             <dl>
               <div>
                 <dt>Empilhamento</dt>

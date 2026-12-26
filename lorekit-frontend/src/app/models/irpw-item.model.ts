@@ -64,6 +64,65 @@ export const IRPW_PROTECTION_LABEL: Record<IrpwProtectionTier, string> = {
   light: 'Leve', medium: 'Média', heavy: 'Pesada',
 };
 
+export const PROTECTION_CR = { light: 1, medium: 2, heavy: 3 } as const;
+export const COVERAGE_LABEL = {
+  head: 'Cabeça e pescoço', torso: 'Tronco', arms: 'Braços e mãos', legs: 'Pernas e pés',
+} as const;
+export type ProtectionRegion = keyof typeof COVERAGE_LABEL;
+export const RESISTANCE_LABEL = { weak: 'Fraca', medium: 'Média', strong: 'Forte', immune: 'Imunidade' } as const;
+export interface IrpwProtection {
+  tier: IrpwProtectionTier;
+  effects: string;
+  coverage?: ProtectionRegion[];
+  /** Formato anterior, aceito na leitura. */
+  damage?: IrpwDamageDescriptor;
+  damageTypes?: IrpwDamageDescriptor[];
+  resistance?: keyof typeof RESISTANCE_LABEL;
+  extraCR?: number;
+}
+
+export function protectionDamages(p: IrpwProtection): IrpwDamageDescriptor[] {
+  const types = Array.isArray(p.damageTypes) ? p.damageTypes : [p.damage];
+  return [...new Set(types.filter(isDamageDescriptor))];
+}
+
+export function protectionGrade(p: IrpwProtection): keyof typeof RESISTANCE_LABEL {
+  if (p.resistance === 'immune' || p.resistance === 'strong') return p.resistance;
+  return p.tier === 'heavy' || p.resistance === 'medium' ? 'medium' : 'weak';
+}
+
+export function protectionRequiresUnique(p?: IrpwProtection): boolean {
+  if (!p) return false;
+  const count = protectionDamages(p).length;
+  return (p.extraCR ?? 0) > 0 || count > 1 ||
+    (count === 1 && (p.tier === 'light' || protectionGrade(p) !== (p.tier === 'heavy' ? 'medium' : 'weak')));
+}
+
+export function protectionSummary(p?: IrpwProtection): string {
+  if (!p) return '';
+  const regions = p.coverage?.map(key => COVERAGE_LABEL[key]).join(', ');
+  return [
+    IRPW_PROTECTION_LABEL[p.tier] + ' (+' + (PROTECTION_CR[p.tier] + (p.extraCR ?? 0)) + ' CR)',
+    regions ? 'Cobertura: ' + regions : 'Cobertura não informada',
+    protectionDamages(p).length ? 'Resistência ' + RESISTANCE_LABEL[protectionGrade(p)] + ' · ' + protectionDamages(p).map(type => IRPW_DAMAGE_LABEL[type]).join(', ') : '',
+    p.tier === 'heavy' ? 'Desequilibrado Leve' : '',
+    p.effects,
+  ].filter(Boolean).join(' · ');
+}
+
+function normalizeProtection(p: IrpwProtection): IrpwProtection {
+  const coverage = Array.isArray(p.coverage)
+    ? [...new Set(p.coverage.filter(region => Object.hasOwn(COVERAGE_LABEL, region)))] : undefined;
+  return {
+    tier: p.tier,
+    effects: String(p.effects ?? ''),
+    coverage,
+    damageTypes: protectionDamages(p),
+    resistance: protectionDamages(p).length ? protectionGrade(p) : undefined,
+    extraCR: Number.isSafeInteger(p.extraCR) && (p.extraCR ?? 0) > 0 ? p.extraCR : undefined,
+  };
+}
+
 export interface IrpwItemDefinition {
   version: 1;
   category: IrpwItemCategory;
@@ -92,7 +151,7 @@ export interface IrpwItemDefinition {
     attackSkill?: SkillCode;
     hands: 1 | 2;
   };
-  protection?: { tier: IrpwProtectionTier; effects: string };
+  protection?: IrpwProtection;
   narrativeEffect?: string;
 }
 
@@ -151,7 +210,7 @@ export function createEmptyItemDefinition(category: IrpwItemCategory = 'common')
     stackable: true, stackLimit: 99, equipmentSlots: [], unique: false,
     uniqueBenefits: [], uniqueCosts: [],
     ...(category === 'weapon' ? { weapon: { properties: [], damageTypes: [], specialProperty: '', attackSkill: SKILL.FIGHT, hands: 1 as const } } : {}),
-    ...(category === 'protection' ? { protection: { tier: 'light' as const, effects: '' } } : {}),
+    ...(category === 'protection' ? { protection: { tier: 'light' as const, effects: '', coverage: [] }, equipmentSlots: ['armor' as const], stackable: false, stackLimit: 1 } : {}),
   };
 }
 
@@ -170,7 +229,8 @@ export function normalizeIrpwItemDefinition(value: Partial<IrpwItemDefinition>):
   const category = isItemCategory(value.category) ? value.category : 'common';
   const base = createEmptyItemDefinition(category);
   const weapon = value.weapon;
-  const protection = value.protection;
+  const protection = category === 'protection' && value.protection && isProtectionTier(value.protection.tier)
+    ? normalizeProtection(value.protection) : undefined;
   return {
     ...base, ...value, version: 1, category,
     icon: typeof value.icon === 'string' && value.icon.trim() ? value.icon.trim() : base.icon,
@@ -183,7 +243,7 @@ export function normalizeIrpwItemDefinition(value: Partial<IrpwItemDefinition>):
     stackable: value.stackable !== false,
     stackLimit: normalizeStackLimit(value.stackLimit),
     equipmentSlots: normalizeSlots(value.equipmentSlots),
-    unique: value.unique === true,
+    unique: value.unique === true || protectionRequiresUnique(protection),
     uniqueBenefits: normalizeStrings(value.uniqueBenefits),
     uniqueCosts: normalizeStrings(value.uniqueCosts),
     toolPurpose: typeof value.toolPurpose === 'string' ? value.toolPurpose.trim() : undefined,
@@ -197,8 +257,7 @@ export function normalizeIrpwItemDefinition(value: Partial<IrpwItemDefinition>):
       attackSkill: isSkillCode(weapon?.attackSkill) ? weapon.attackSkill : SKILL.FIGHT,
       hands: weapon?.hands === 2 ? 2 : 1,
     } : undefined,
-    protection: category === 'protection' && protection && isProtectionTier(protection.tier)
-      ? { tier: protection.tier, effects: String(protection.effects ?? '') } : undefined,
+    protection,
     narrativeEffect: typeof value.narrativeEffect === 'string' ? value.narrativeEffect.trim() : undefined,
   };
 }
@@ -213,6 +272,12 @@ export function validateIrpwItemDefinition(definition: IrpwItemDefinition): stri
   if (!Number.isInteger(definition.stackLimit) || definition.stackLimit < 1) errors.push('O limite da pilha deve ser um inteiro positivo.');
   if (definition.category === 'weapon' && !definition.weapon) errors.push('Configure os dados da arma.');
   if (definition.category === 'protection' && !definition.protection) errors.push('Configure a categoria da proteção.');
+  // Older catalog entries did not store coverage. Keep them usable until edited.
+  const protection = definition.protection;
+  if (protection?.coverage) {
+    if (!protection.coverage.length) errors.push('Indique ao menos uma região coberta pela proteção.');
+    if (protection.tier !== 'light' && !protectionDamages(protection).length) errors.push('Escolha o tipo de dano físico da resistência natural.');
+  }
   if (definition.category === 'consumable' && !definition.consumable) errors.push('Configure o subtipo do consumível.');
   if (definition.unique && definition.uniqueBenefits.length > 2 && definition.uniqueCosts.length === 0) {
     errors.push('Itens únicos com mais de dois benefícios precisam de custo, limitação ou consequência.');
@@ -242,8 +307,8 @@ export function parseIrpwInventory(raw: string | null | undefined): IrpwInventor
 export function protectionContribution(inventory: IrpwInventoryEnvelope): number {
   const id = inventory.equipment.armor;
   const entry = id ? inventory.entries.find(candidate => candidate.instanceId === id) : undefined;
-  const tier = entry?.snapshot.definition.protection?.tier;
-  return tier === 'heavy' ? 3 : tier === 'medium' ? 2 : tier === 'light' ? 1 : 0;
+  const protection = entry?.snapshot.definition.protection;
+  return protection ? PROTECTION_CR[protection.tier] + (protection.extraCR ?? 0) : 0;
 }
 
 export function calculateDefensePointsMax(value: Pick<IrpwDefensePointsEnvelope, 'vocationContribution' | 'protectionContribution' | 'manualAdjustment'>): number {

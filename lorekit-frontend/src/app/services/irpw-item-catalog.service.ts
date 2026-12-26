@@ -63,6 +63,16 @@ export class IrpwItemCatalogService {
     return this.saveItem({ ...item, id: '', name: `${item.name} (cópia)`, portableId: null, revision: 0, archived: 0, definition: normalizeIrpwItemDefinition(item.definition) });
   }
 
+  deleteItem(id: string): void {
+    if (!id || !this.crud.findById('IRPWItem', id)) return;
+    // The base item can also be linked to entities outside Ironpaw.
+    const linked = this.crud.findAll('Relationship', { parentTable: 'Item', parentId: id }).length
+      || this.crud.findAll('Relationship', { entityTable: 'Item', entityId: id }).length;
+    this.crud.delete('IRPWItem', id);
+    if (!linked) this.crud.delete('Item', id);
+    this.changes.update(value => value + 1);
+  }
+
   archiveItem(id: string): void {
     if (!this.crud.findById('IRPWItem', id)) return;
     this.crud.update('IRPWItem', id, { archived: 1 });

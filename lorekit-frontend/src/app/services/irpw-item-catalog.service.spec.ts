@@ -13,12 +13,26 @@ describe('Shared item catalog persistence', () => {
     const crud = {
       findAll: (table: string) => Object.values(rows[table] ?? {}).map(row => structuredClone(row)),
       findById: (table: string, id: string) => rows[table]?.[id] ? structuredClone(rows[table][id]) : null,
+      delete: (table: string, id: string) => { delete rows[table][id]; },
       create: (table: string, data: Record<string, unknown>) => { const id = String(data['id']); rows[table][id] = structuredClone(data); return structuredClone(data); },
       update: (table: string, id: string, data: Record<string, unknown>) => { rows[table][id] = { ...rows[table][id], ...structuredClone(data) }; return structuredClone(rows[table][id]); },
     };
     TestBed.configureTestingModule({ providers: [{ provide: DbProvider, useValue: { getCrudHelper: () => crud } }] });
     catalog = TestBed.inject(IrpwItemCatalogService); sheets = TestBed.inject(IrpwCharacterSheetService);
   });
+  it('deletes both item records without removing existing inventory snapshots', () => {
+    const item = catalog.saveItem({ ...catalog.createDraft(), name: 'Mapa' });
+    const inventory = createEmptyInventory();
+    inventory.entries.push({ instanceId: 'copy', location: 'backpack', sourceItemId: item.id, quantity: 1, notes: '',
+      snapshot: { name: 'Mapa', description: '', definition: item.definition } });
+    inventory.backpackOrder.push('copy');
+    catalog.deleteItem(item.id);
+    expect(catalog.getItem(item.id)).toBeNull();
+    expect(rows['Item'][item.id]).toBeUndefined();
+    const raw = catalog.resolveInventory(JSON.stringify(inventory));
+    expect(parseIrpwInventory(raw)?.entries[0].snapshot.name).toBe('Mapa');
+  });
+
   it('updates every linked sheet, preserving quantities, notes, and wallet', () => {
     const item = catalog.saveItem({ ...catalog.createDraft('weapon'), name: 'Espada' });
     const inventory = createEmptyInventory();

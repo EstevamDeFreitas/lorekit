@@ -830,3 +830,60 @@ html[data-lorekit-glass] .screen-dialog.ironpaw-dialog {
   backdrop-filter: blur(26px) saturate(140%);
   -webkit-backdrop-filter: blur(26px) saturate(140%);
 }
+
+/* Shared controls and panels across the Ironpaw catalog tabs. */
+irpw-content-manager .content-manager {
+  --catalog-line: rgb(161 161 170 / 24%);
+  --catalog-inset: rgb(9 9 11 / 46%);
+  --entity-field-bg: var(--catalog-inset);
+  --entity-field-outline: var(--catalog-line);
+
+  :is(.catalog-panel, .editor-panel, .npc-catalog, .npc-editor, .currencies > .entity-properties-panel,
+      .vocation-catalog-panel, .vocation-editor-panel, .preview-panel) {
+    --entity-field-bg: var(--catalog-inset);
+    --entity-field-outline: var(--catalog-line);
+    background: linear-gradient(145deg, rgb(39 39 42 / 58%), rgb(15 15 18 / 65%));
+    border: 1px solid var(--catalog-line);
+    border-radius: .9rem;
+    box-shadow: inset 0 1px rgb(255 255 255 / 5%);
+  }
+
+  :is(.catalog-row, .npc-row, .currency-choice) {
+    border-radius: .65rem;
+    min-height: 3.5rem;
+    padding: .65rem;
+    border: 1px solid transparent;
+    background: transparent;
+  }
+  :is(.catalog-row, .npc-row, .currency-choice):hover { background: rgb(63 63 70 / 45%); }
+  :is(.catalog-row.selected, .npc-row.selected, .currency-choice.active) {
+    border-color: color-mix(in srgb, var(--action-focus) 50%, transparent);
+    background: color-mix(in srgb, var(--action-primary-bg) 12%, transparent);
+  }
+  :is(app-input, app-text-area, app-combo-box) { display: block; min-width: 0; }
+  :is(input:not([type]), input[type=text], input[type=number], input[type=search], select, textarea, .combo-control):not(.combo-control input) {
+    min-width: 0;
+    padding: .55rem .75rem;
+    border: 1px solid var(--catalog-line);
+    border-radius: .55rem;
+    color: #f4f4f5;
+    background-color: var(--catalog-inset);
+    font-size: .8125rem;
+    line-height: 1.35rem;
+    color-scheme: dark;
+    --tw-ring-color: transparent;
+  }
+  :is(input, select, textarea)::placeholder { color: #a1a1aa; }
+  :is(input:not([type=checkbox]), select, textarea):focus-visible:not(.combo-control input),
+  .combo-control:focus-within { outline: 2px solid var(--action-focus); outline-offset: 1px; }
+  :is(.actions, .editor-footer, .item-footer, .header-actions, .editor-heading, .catalog-heading) app-button button {
+    min-height: 2.15rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: .55rem;
+    white-space: nowrap;
+  }
+  :is(.actions, .editor-footer, .item-footer, .header-actions) app-button[buttonType=secondary] button {
+    border: 1px solid var(--catalog-line);
+  }
+}
