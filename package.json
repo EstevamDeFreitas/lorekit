@@ -5,7 +5,7 @@
   "main": "main.js",
   "scripts": {
     "build:cartography": "node cartography/build.cjs",
-    "test:cartography": "electron cartography/test.cjs",
+    "test:cartography": "node cartography/test.cjs",
     "start": "concurrently \"npm run run:frontend\" \"electron .\"",
     "build:frontend": "cd lorekit-frontend && npm run build",
     "run:frontend": "cd lorekit-frontend && ng serve",
@@ -15,6 +15,7 @@
   "keywords": [],
   "license": "ISC",
   "devDependencies": {
+    "@electron/asar": "3.2.18",
     "concurrently": "^8.0.0",
     "electron": "^37.3.1",
     "electron-builder": "^26.0.12"
@@ -40,6 +41,7 @@
       "package.json",
       "main.js",
       "cartography/host.cjs",
+      "cartography/editor.css",
       "preload.js",
       "lorekit-frontend/dist/lorekit-frontend/browser/**",
       "node_modules/**"

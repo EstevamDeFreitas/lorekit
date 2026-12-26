@@ -1,12 +1,28 @@
-<section class="h-dvh bg-zinc-950 pt-9 text-zinc-100">
-  <header class="flex h-[68px] items-center justify-between gap-4 px-5">
-    <div>
-      <h1 class="font-semibold">Cartografia</h1>
-      <p class="text-sm text-zinc-400">Sessão temporária. Ao fechar, você perderá o mapa.</p>
+<section class="cartography" [attr.data-lorekit]="light() ? 'light' : 'dark'">
+  <header>
+    <i class="fa-solid fa-map" aria-hidden="true"></i>
+    <div class="identity">
+      <div class="context">Cartografia @if (world) { / {{ world }} }</div>
+      <h1 [title]="name()">{{ name() || 'Novo mapa' }}</h1>
     </div>
-    <app-button label="Fechar editor" buttonType="secondary" nativeType="button" route="/app" />
+    <span class="temporary" title="Ao fechar a aba, você perderá o mapa.">Mapa temporário</span>
+    <nav aria-label="Controles do mapa">
+      @for (tool of tools; track tool.key) {
+        <app-icon-button [icon]="tool.icon" [title]="tool.label" nativeType="button"
+          [buttonType]="light() ? 'white' : 'secondary'" [disabled]="!ready()" (click)="showPanel(tool.key)" />
+      }
+      <app-icon-button [icon]="light() ? 'fa-solid fa-moon' : 'fa-solid fa-sun'" nativeType="button"
+        [title]="light() ? 'Usar tema escuro' : 'Usar tema claro'" [buttonType]="light() ? 'white' : 'secondary'"
+        (click)="toggleTheme()" />
+    </nav>
   </header>
-  <p class="p-6 text-center" role="status">
-    {{ failed() ? 'Não foi possível abrir o editor local.' : 'Abrindo o editor de mapas…' }}
-  </p>
+  @if (failed()) {
+    <div role="alert" class="flex flex-col items-center">
+      <p>Não foi possível carregar o editor de mapas.</p>
+      <app-button nativeType="button" label="Tentar novamente" (click)="retry()" />
+    </div>
+  } @else {
+    <iframe #editor title="Editor de mapas" [src]="source" (load)="connect(editor)"
+      sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer"></iframe>
+  }
 </section>

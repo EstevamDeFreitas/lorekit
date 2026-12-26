@@ -31,6 +31,7 @@
     @let activeTab = getActiveTab();
     <div
       class="workspace-tab-viewport absolute inset-0 overflow-y-auto overflow-x-hidden scrollbar-dark"
+      [attr.data-map-slot]="activeTab?.entityType === 'view' && activeTab?.entityId === 'cartography' ? activeTab?.id : null"
       [class.mobile-unsupported-content]="!!activeTab && isMobileUnsupported(activeTab)"
       [class.px-3]="!activeTab || !usesFullBleedEditor(activeTab.entityType, activeTab.entityId)"
       [class.workspace-tab-full-bleed]="!!activeTab && usesFullBleedEditor(activeTab.entityType, activeTab.entityId)">

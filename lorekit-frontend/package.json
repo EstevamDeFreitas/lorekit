@@ -5,7 +5,8 @@
     "ng": "ng",
     "start": "ng serve",
     "build": "ng build && node scripts/story-shell-manifest.cjs",
-    "build:web": "ng build --configuration production,web && node scripts/story-shell-manifest.cjs",
+    "build:web": "ng build --configuration production,web && node scripts/story-shell-manifest.cjs && node ../cartography/web.cjs",
+    "start:maps": "node ../cartography/web.cjs --serve",
     "watch": "ng build --watch --configuration development",
     "test": "ng test"
   },

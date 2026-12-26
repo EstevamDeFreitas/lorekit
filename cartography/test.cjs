@@ -1,46 +1,73 @@
-const { app, BrowserWindow, protocol } = require('electron');
+const { chromium } = require('../.azgaar-source/node_modules/playwright');
+const fs = require('node:fs');
+const path = require('node:path');
 const assert = require('node:assert/strict');
-const { setTimeout: sleep } = require('node:timers/promises');
-const { attachCartography, scheme } = require('./host.cjs');
-
-protocol.registerSchemesAsPrivileged([{ scheme, privileges: {
-  standard: true, secure: true, supportFetchAPI: true, corsEnabled: true
-} }]);
-app.on('web-contents-created', (_, contents) => {
-  contents.session.enableNetworkEmulation({ offline: true });
-  contents.on('console-message', ({ level, message }) => {
-    if (level === 'error') console.error(message.slice(0, 250));
-  });
-});
+const checkEdit = require('./check-edit.cjs');
+const root = path.resolve(__dirname, '../lorekit-frontend/dist/lorekit-frontend/browser/cartography');
+const app = 'https://app.lorekit.online';
+const maps = 'https://mapas.lorekit.online';
+const caddy = fs.readFileSync(path.resolve(__dirname, '../lorekit-server/deploy/Caddyfile.production'), 'utf8');
+const [shell, editor] = [...caddy.matchAll(/Content-Security-Policy "([^"]+)"/g)].map(match => match[1]);
 
 async function run() {
-  const win = new BrowserWindow({ show: false, width: 1280, height: 900 });
-  await win.loadURL('data:text/html,editor#/app/cartography');
-  let visible;
-  attachCartography(win, {
-    handle: (_, handler) => { visible = handler; },
-    removeHandler: () => {}
-  }, () => true);
-  const event = { sender: win.webContents, senderFrame: win.webContents.mainFrame };
-  assert.equal(await visible({ ...event, senderFrame: null }, true), false);
-  assert.equal(await visible(event, 'true'), false);
-  for (let round = 1; round <= 2; round++) {
-    assert.ok(await visible(event, true));
-    const [view] = win.contentView.children;
-    const wc = view.webContents;
-    const evaluate = code => wc.executeJavaScript(code);
-    await assert.rejects(wc.session.fetch('https://example.invalid/'), /ERR_BLOCKED_BY_CLIENT|ERR_INTERNET_DISCONNECTED/);
-    assert.equal(await evaluate('localStorage.getItem("probe")'), null);
-    await evaluate('localStorage.setItem("probe", "test")');
-    assert.equal(await evaluate('Boolean(window.require || window.electronAPI || window.cartography || window.process)'), false);
-    await require('./check-edit.cjs')(evaluate);
-    assert.equal(win.contentView.children.length, 1);
-    await visible(event, false);
-    await sleep(300);
-    assert.ok(wc.isDestroyed());
-    assert.equal(win.contentView.children.length, 0);
-    console.log('Offline generation, city edit and teardown passed, cycle', round);
+  assert.ok(fs.existsSync(path.join(root, 'frame.js')), 'Run build:web first');
+  const browser = await chromium.launch({ channel: 'chrome' });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 850 } });
+    page.on('pageerror', error => console.error(error.message));
+    const unexpected = [];
+    // Intercept all requests. Use the deployed URLs and policies without contacting production.
+    await page.route('**/*', async route => {
+      const url = new URL(route.request().url());
+      if (url.origin === app && url.pathname === '/') {
+        return route.fulfill({ contentType: 'text/html', headers: { 'Content-Security-Policy': shell },
+          body: '<iframe width="1200" height="760" sandbox="allow-scripts allow-same-origin" src="' + maps + '/index.html"></iframe>' });
+      }
+      const file = path.resolve(root, '.' + url.pathname);
+      if (url.origin === maps && file.startsWith(root + path.sep) && fs.existsSync(file)) {
+        return route.fulfill({ path: file, headers: { 'Content-Security-Policy': editor } });
+      }
+      unexpected.push(url.href);
+      return route.abort();
+    });
+    for (let cycle = 0; cycle < 2; cycle++) {
+      await page.goto(app);
+      const frame = page.frames().find(item => item.url().startsWith(maps));
+      assert.ok(frame);
+      const evaluate = code => frame.evaluate(code);
+      assert.equal(await page.evaluate(() => document.querySelector('iframe').contentDocument), null);
+      await page.evaluate(origin => {
+        const channel = new MessageChannel();
+        window.mapPort = channel.port1;
+        mapPort.onmessage = ({ data }) => { if (data.type === 'ready') window.mapName = data.name; };
+        document.querySelector('iframe').contentWindow.postMessage('lorekit-map:1', origin, [channel.port2]);
+      }, maps);
+      await page.waitForFunction(() => typeof window.mapName === 'string');
+      assert.equal(await evaluate('localStorage.getItem("probe")'), null);
+      await evaluate('localStorage.setItem("probe", "test")');
+      await checkEdit(evaluate);
+      const palette = () => evaluate(`Array.from(document.querySelectorAll('#map [data-layer]')).map(layer => {
+        const style = getComputedStyle(layer);
+        return [style.fill, style.stroke, style.fontFamily, style.opacity];
+      })`);
+      const before = await palette();
+      assert.ok(before.length);
+      for (const panel of ['layers', 'tools', 'options']) {
+        await page.evaluate(value => mapPort.postMessage(value), panel);
+        await frame.waitForFunction(id => document.querySelector('#options .tab .active').id === id, panel + 'Tab');
+      }
+      for (const theme of ['light', 'dark glass noise']) {
+        await page.evaluate(value => mapPort.postMessage(value), theme);
+        await frame.waitForFunction(value => document.documentElement.dataset.lorekit === value, theme);
+        assert.deepEqual(await palette(), before);
+      }
+      await page.evaluate(() => mapPort.postMessage('light; invalid'));
+      assert.equal(await evaluate('document.documentElement.dataset.lorekit'), 'dark glass noise');
+      console.log('Chrome isolated map, city edit, theme and controls passed', cycle + 1);
+    }
+    assert.deepEqual(unexpected, []);
+  } finally {
+    await browser.close();
   }
-  win.destroy();
 }
-app.whenReady().then(run).then(() => app.exit(0), error => { console.error(error); app.exit(1); });
+run().catch(error => { console.error(error); process.exitCode = 1; });

@@ -1,0 +1,35 @@
+.cartography {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  container-type: inline-size;
+  background: var(--lk-base);
+  color: var(--lk-text);
+}
+header, nav { display: flex; align-items: center; }
+header {
+  min-height: 56px;
+  overflow-x: auto;
+  padding: 0 16px;
+  gap: 14px;
+  border-block: 1px solid var(--lk-border);
+  background: var(--lk-panel);
+  white-space: nowrap;
+}
+.fa-map { font-size: 1.25rem; color: var(--lk-accent); }
+.identity { min-width: 0; flex: 1; }
+.context, h1 { overflow: hidden; text-overflow: ellipsis; }
+.context, .temporary { color: var(--lk-muted); font-size: .75rem; }
+h1 { font-weight: 600; }
+nav { gap: 4px; }
+iframe { width: 100%; min-height: 0; flex: 1; border: 0; }
+p { padding: 24px; text-align: center; }
+@container (max-width: 600px) {
+  header { gap: 6px; padding-inline: 8px; }
+  .fa-map { display: none; }
+  .temporary { white-space: normal; width: 70px; }
+}
+@container (max-width: 390px) {
+  header { flex-wrap: wrap; justify-content: space-between; padding-block: 4px; }
+  nav { width: 100%; justify-content: space-between; }
+}

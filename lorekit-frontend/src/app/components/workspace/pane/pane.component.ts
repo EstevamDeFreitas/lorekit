@@ -84,7 +84,7 @@ export class WorkspacePaneComponent implements AfterViewInit, OnChanges, OnDestr
   ]);
 
   usesFullBleedEditor(entityType: string, entityId?: string): boolean {
-    return this.fullBleedEntityTypes.has(entityType) || (entityType === 'view' && entityId === 'stories');
+    return this.fullBleedEntityTypes.has(entityType) || (entityType === 'view' && (entityId === 'stories' || entityId === 'cartography'));
   }
 
   getTabInputs(tab: { entityType: any; entityId: string; id: string }): Record<string, unknown> {
@@ -103,6 +103,8 @@ export class WorkspacePaneComponent implements AfterViewInit, OnChanges, OnDestr
   private syncActiveView(): void {
     const outlet = this.viewOutlet;
     if (!outlet) return;
-    this.tabViewHost.activate(this.getActiveTab(), outlet, this.focused(), this.getActiveTab() ? this.getTabInputs(this.getActiveTab()!) : {});
+    const active = this.getActiveTab();
+    const tab = active?.entityType === 'view' && active.entityId === 'cartography' ? undefined : active;
+    this.tabViewHost.activate(tab, outlet, this.focused(), tab ? this.getTabInputs(tab) : {});
   }
 }

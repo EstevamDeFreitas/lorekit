@@ -1,9 +1,5 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
-contextBridge.exposeInMainWorld('cartography', {
-  setVisible: visible => ipcRenderer.invoke('cartography:visible', visible),
-});
-
 contextBridge.exposeInMainWorld('electronAPI', {
   getDbPath: () => ipcRenderer.invoke('get-db-path'),
   getImagePath: () => ipcRenderer.invoke('get-image-path'),

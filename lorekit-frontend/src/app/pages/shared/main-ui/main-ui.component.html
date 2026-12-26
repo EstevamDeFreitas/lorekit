@@ -38,10 +38,9 @@
             [active]="layout.activeSidebarSection === 'timeline'"
             activeColor="mist-400"
             (click)="tabManager.setActiveSidebarSection('timeline')"></app-nav-button>
-          @if (desktop) {
-            <app-nav-button label="Cartografia" icon="fa-solid fa-map" [showLabel]="false" size="xl"
-              [fullWidth]="true" direction="right" route="/app/cartography" />
-          }
+          <app-nav-button label="Cartografia" icon="fa-solid fa-map" [showLabel]="false" size="xl"
+            [fullWidth]="true" direction="right" [active]="isCurrentView(layout, 'cartography')"
+            (click)="tabManager.setActiveSidebarSection('cartography')" />
           <app-nav-button class="mobile-unavailable" [label]="'Moodboards'" [showLabel]="false" [icon]="'fa-solid fa-table-cells-large'" size="xl" [fullWidth]="true" [direction]="'right'"
             [active]="layout.activeSidebarSection === 'moodboard'"
             activeColor="pink-400"

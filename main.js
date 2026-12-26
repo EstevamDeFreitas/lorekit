@@ -566,12 +566,16 @@ function createWindow() {
       : { backgroundColor: '#09090b', frame: false }),
     webPreferences: {
       contextIsolation: true,
-      webSecurity: isDev ? false : true,
+      webSecurity: true,
       preload: path.join(__dirname, 'preload.js'),
     },
   });
 
-  require('./cartography/host.cjs').attachCartography(mainWindow, ipcMain, isTrustedRenderer);
+  mainWindow.webContents.on('will-frame-navigate', event => {
+    if (event.frame?.url.startsWith('lorekit-map:') && event.url !== 'lorekit-map://editor/index.html') {
+      event.preventDefault();
+    }
+  });
   if (isDev) {
     mainWindow.loadURL(devUrl);
     //mainWindow.webContents.openDevTools({ mode: 'detach' });
@@ -668,6 +672,7 @@ function startUpdateFlow() {
 app.whenReady().then(() => {
   if (process.platform === 'win32') app.setAppUserModelId('com.estevam.lorekit');
   registerAppProtocol();
+  require('./cartography/host.cjs').registerCartography();
   registerLocalImageProtocol();
   registerIpc();
   startUpdateFlow();

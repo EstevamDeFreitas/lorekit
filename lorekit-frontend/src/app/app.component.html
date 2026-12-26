@@ -58,7 +58,7 @@
       </div>
     </section>
   } @else {
-    @if (dbProvider.ready() && !isCartographyRoute()) {
+    @if (dbProvider.ready()) {
       <div class="app-toolbar">
         <app-entity-history-buttons />
         <app-search class="min-w-0 flex-1" [locationLabel]="currentLocation()" style="-webkit-app-region: no-drag;"></app-search>

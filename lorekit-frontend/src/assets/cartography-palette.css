@@ -1,0 +1,15 @@
+/* Shared by the Angular header and the isolated local renderer. */
+.cartography, :root {
+  color-scheme: dark;
+  --lk-base: light-dark(#f4f4f5, #09090b);
+  --lk-panel: light-dark(#fff, #18181b);
+  --lk-raised: light-dark(#e4e4e7, #27272a);
+  --lk-border: light-dark(#d4d4d8, #3f3f46);
+  --lk-text: light-dark(#18181b, #fafafa);
+  --lk-muted: light-dark(#52525b, #b7b7c2);
+  --lk-accent: light-dark(#be123c, #fb7185);
+  --lk-focus: light-dark(#be123c, #fda4af);
+  --lk-selected: color-mix(in srgb, var(--lk-accent) 14%, var(--lk-panel));
+  --lk-primary: #facc15;
+}
+[data-lorekit~="light"] { color-scheme: light; }

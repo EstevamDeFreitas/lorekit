@@ -21,8 +21,9 @@ app.lorekit.online {
 	root * /srv/web
 
 	header {
-		Content-Security-Policy "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'self' https://api.lorekit.online wss://api.lorekit.online; img-src 'self' blob: data: https://api.lorekit.online"
+		Content-Security-Policy "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; frame-src 'self' https://mapas.lorekit.online; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'self' https://api.lorekit.online wss://api.lorekit.online; img-src 'self' blob: data: https://api.lorekit.online"
 	}
+	respond /cartography/* 404
 
 	@index path / /index.html
 	header @index Cache-Control "no-store"
@@ -33,5 +34,20 @@ app.lorekit.online {
 	header @immutable Cache-Control "public, max-age=31536000, immutable"
 
 	try_files {path} /index.html
+	file_server
+}
+
+mapas.lorekit.online {
+	encode zstd gzip
+	root * /srv/web/cartography
+	header {
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		Strict-Transport-Security "max-age=31536000"
+		Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob: data:; worker-src 'self' blob:; base-uri 'none'; form-action 'none'; frame-ancestors https://app.lorekit.online"
+		Cache-Control "no-cache"
+		-Server
+	}
 	file_server
 }

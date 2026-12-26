@@ -18,6 +18,10 @@ Depois do bootstrap, encerre a conexão SSH para recarregar os grupos do usuári
 
 ## Publicação
 
+Para a cartografia web, aponte o DNS de `mapas.lorekit.online` para a mesma VPS do aplicativo antes de publicar o frontend. O Caddy serve apenas o diretório `/srv/web/cartography` nessa origem e permite incorporação por `https://app.lorekit.online`. Não use o domínio do aplicativo como alternativa. O isolamento do iframe depende de origens distintas.
+
+Instale as dependências de desenvolvimento da raiz e de `lorekit-frontend`. O comando `build:web` extrai o motor local com `@electron/asar` depois de gerar o manifesto de histórias. A publicação web já inclui os arquivos e o Caddyfile. Não há alteração da API ou migração de banco. Verifique HTTPS e a abertura de Cartografia em uma conta de teste após publicar.
+
 Com o código em `/opt/lorekit/backend`:
 
 ```bash

@@ -13,6 +13,10 @@ export interface RegistryEntry {
 
 /** Maps entity types and view names to their lazy-loaded components + input key. */
 const REGISTRY: Record<string, RegistryEntry> = {
+  'view:cartography': {
+    loader: () => import('../pages/cartography/cartography.component').then(m => m.CartographyComponent),
+    inputKey: '',
+  },
   'view:stories': {
     loader: () => import('../pages/stories/story-page/story-page.component').then(m => m.StoryPageComponent),
     inputKey: '',

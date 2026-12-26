@@ -1,0 +1,157 @@
+/* Loaded only in the map renderer. Keep SVG layers outside these scopes. */
+@font-face {
+  font-family: Inter;
+  src: url("./inter.ttf") format("truetype");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:is(#optionsContainer, #dialogs, #hoverTooltip, #heightmapFinalize) {
+  --sans-serif: Inter, sans-serif;
+  --monospace: Inter, sans-serif;
+  --bg-main: var(--lk-raised);
+  --bg-lighter: var(--lk-raised);
+  --bg-light: var(--lk-panel);
+  --bg-dialogs: var(--lk-panel);
+  --bg-disabled: var(--lk-base);
+  --header: var(--lk-selected);
+  --header-active: var(--lk-border);
+  --light-solid: var(--lk-raised);
+  --dark-solid: var(--lk-border);
+  font-family: var(--sans-serif);
+  color: var(--lk-text);
+  accent-color: var(--lk-accent);
+  scrollbar-color: var(--lk-border) transparent;
+}
+
+#optionsContainer #options, #dialogs .dialog-window, body #hoverTooltip, #optionsContainer #collapsible {
+  border: 1px solid var(--lk-border);
+  border-radius: 10px;
+  background: var(--lk-panel);
+  color: var(--lk-text);
+  box-shadow: 0 8px 24px #0003;
+}
+[data-lorekit~="glass"] :is(#optionsContainer #options, #dialogs .dialog-window) {
+  background-color: color-mix(in srgb, var(--lk-panel) 94%, transparent);
+  backdrop-filter: blur(16px);
+}
+[data-lorekit~="noise"] :is(#optionsContainer #options, #dialogs .dialog-window) {
+  background-image: linear-gradient(color-mix(in srgb,var(--lk-panel) 94%,transparent) 0 100%), url("./noise.png");
+}
+#optionsContainer #collapsible { display: flex; }
+#optionsContainer #optionsTrigger {
+  animation: none;
+  font-size: 0;
+  padding: 0;
+  border-radius: 9px;
+}
+#optionsTrigger::after {
+  content: "☰  Menu";
+  display: block;
+  font: 600 14px Inter, sans-serif;
+  padding: 10px 14px;
+}
+#optionsContainer #options .tabcontent { opacity: 1; }
+#optionsContainer #options .tab, #dialogs .dialog-titlebar {
+  background: var(--lk-panel);
+  color: var(--lk-text);
+  border-radius: 10px 10px 0 0;
+  border-bottom: 1px solid var(--lk-border);
+}
+#dialogs .dialog-titlebar { padding: .45em .65em; font-weight: 600; }
+#dialogs :is(.dialog-content, .dialog-buttonpane, .label),
+#optionsContainer :is(.separator, .head, .tabcontent, table) { color: var(--lk-text); }
+#optionsContainer .tip, #dialogs #burgMeaning { color: var(--lk-muted) !important; }
+#dialogs .dialog-buttonpane { border-color: var(--lk-border); }
+:is(#dialogs, #optionsContainer) a { color: var(--lk-accent); }
+:is(#optionsContainer, #dialogs, #heightmapFinalize) :is(input:not([type=color],[type=range],[type=radio],[type=checkbox]), select, textarea) {
+  color: var(--lk-text);
+  background-color: var(--lk-base);
+  border: 1px solid var(--lk-border);
+  border-radius: 5px;
+  caret-color: var(--lk-accent);
+}
+:is(#optionsContainer, #dialogs, #heightmapFinalize) :is(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--lk-focus);
+  outline-offset: 1px;
+}
+:is(#optionsContainer, #dialogs, #heightmapFinalize) button:not([style*="background"]),
+#dialogs .dialog-buttonset > button {
+  border-color: var(--lk-border);
+  border-radius: 5px;
+  background-color: var(--lk-raised);
+  color: var(--lk-text);
+  font-family: Inter, sans-serif;
+  box-shadow: none;
+}
+#optionsContainer #options .tab button {
+  background: transparent;
+  border-radius: 0;
+  font-weight: 500;
+}
+#optionsContainer #options .tab button.active {
+  color: var(--lk-accent);
+  box-shadow: inset 0 -2px var(--lk-accent);
+}
+#optionsContainer #mapLayers > button.buttonoff {
+  background-color: var(--lk-raised);
+  color: var(--lk-muted);
+}
+#optionsContainer #mapLayers > button:not(.buttonoff),
+:is(#optionsContainer, #dialogs) button.pressed {
+  color: var(--lk-accent);
+  background-color: var(--lk-selected);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--lk-accent) 45%, transparent);
+  font-style: normal;
+}
+#optionsContainer #sticked {
+  box-sizing: border-box;
+  gap: .4em;
+  padding: .5em .8em .25em;
+  border-top: 1px solid var(--lk-border);
+}
+#optionsContainer #sticked button { flex: 1; padding: .45em; font-weight: 600; }
+#optionsContainer #sticked #newMapButton, #optionsContainer #regenerate {
+  color: #18181b;
+  background-color: var(--lk-primary);
+}
+:is(#optionsContainer, #dialogs) button:enabled:hover {
+  filter: brightness(1.15);
+  outline: 1px solid var(--lk-accent);
+  outline-offset: -1px;
+}
+:is(#optionsContainer, #dialogs) button:disabled { opacity: .5; cursor: default; }
+#dialogs .dialog-titlebar .dialog-titlebar-button { color: var(--lk-text); border-color: var(--lk-border); }
+#dialogs .dialog-titlebar-close:hover { color: var(--lk-accent); }
+#optionsContainer #options .drag-trigger { border-right-color: var(--lk-muted); }
+#optionsContainer #options i { color: var(--lk-muted); }
+#optionsContainer #options i.pointer:hover { color: var(--lk-accent); }
+#dialogs #burgBody div.label {
+  width: auto;
+  min-width: 6.5em;
+  padding-right: .4em;
+  box-sizing: border-box;
+}
+#dialogs #burgBody > div > div { line-height: 1.45; }
+#loading > svg:first-child, #loading #titleName { display: none; }
+#loading > #loading-rose { background: var(--lk-panel); }
+#loading > #loading-rose > use { stroke: var(--lk-accent); opacity: .12; }
+#loading > #loading-typography {
+  color: var(--lk-text);
+  text-shadow: none;
+  font-family: Inter, sans-serif;
+}
+#loading #title { font-size: clamp(20px, 3vw, 32px); font-weight: 600; }
+#loading #versionText, #loading #loading-text {
+  text-align: center;
+  font-size: 14px;
+  color: var(--lk-muted);
+  margin-block: 10px;
+}
+/* Session-only build: these controls depend on external services or persistent storage. */
+#assistantBubble, #sticked :is(#saveButton, #loadButton, #exportButton),
+#optionsContent tr:has(#themeHueInput, #transparencyInput) { display: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  #loading > #loading-rose > use, #loading #loading-text span { animation: none; }
+  :is(#optionsContainer, #dialogs) button { transition: none; }
+}

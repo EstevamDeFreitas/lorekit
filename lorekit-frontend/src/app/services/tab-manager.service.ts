@@ -24,6 +24,7 @@ const DEFAULT_SECTION = 'character';
 
 /** Sections that open directly as view-tabs instead of showing a list in the sidebar. */
 const VIEW_SECTIONS: Record<string, { title: string; icon: string }> = {
+  cartography: { title: 'Cartografia', icon: 'fa-solid fa-map' },
   relations: { title: 'Relações', icon: 'fa-solid fa-share-nodes' },
   'content-manager': { title: 'Gerenciador de Conteúdo', icon: 'fa-solid fa-box-open' },
 };
@@ -32,7 +33,7 @@ function sectionForTab(tab: WorkspaceTab | undefined): string | null {
   if (!tab) return null;
   if (tab.entityType === 'view') {
     if (tab.entityId.startsWith('relations')) return 'relations';
-    return ['stories', 'calendars', 'content-manager'].includes(tab.entityId) ? tab.entityId : null;
+    return ['stories', 'calendars', 'content-manager', 'cartography'].includes(tab.entityId) ? tab.entityId : null;
   }
   const sections: Partial<Record<TabEntityType, string>> = {
     World: 'world', Location: 'location', Document: 'document', Calendar: 'calendars',
@@ -595,7 +596,8 @@ export class TabManagerService {
       // Resolve components for all tabs
       const resolvedPanes = await Promise.all(
         saved.panes.map(async p => {
-          const retainedTabs = p.tabs.filter(tab => tab.entityType !== 'view' || tab.entityId !== 'calendars');
+          // Temporary maps have no saved state to restore after a restart.
+          const retainedTabs = p.tabs.filter(tab => tab.entityType !== 'view' || !['calendars', 'cartography'].includes(tab.entityId));
           if (retainedTabs.length !== p.tabs.length) this.deferredSave = true;
           const tabs = await Promise.all(
             retainedTabs.map(async t => {
