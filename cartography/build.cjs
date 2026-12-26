@@ -22,9 +22,28 @@ async function build() {
     fs.writeFileSync(target, after);
   }
   try {
+    // Lorekit owns close handling, including the desktop save barrier.
+    patch('src/app/shell.ts', /if \(!isLocalhost\(\) && !isElectron\(\)\) window\.onbeforeunload = [^;]+;/, '');
     patch('src/model/story/lore.ts', 'options.map.lore.name = requireName(name);',
       'options.map.lore.name = requireName(name); window.dispatchEvent(new CustomEvent("lorekit-name", {detail: options.map.lore.name}));');
-    patch('src/app/lifecycle.ts', 'initiateAutosave();', 'window.dispatchEvent(new Event("lorekit-ready"));');
+    patch('src/app/lifecycle.ts', 'initiateAutosave();', `
+      const { Save } = await import("@/services/io/save");
+      const { Load } = await import("@/services/io/load");
+      window.dispatchEvent(new CustomEvent("lorekit-ready", {detail: {
+        serialize: () => Save.prepareMapData(),
+        load: async records => {
+          document.getElementById("coas").innerHTML = "";
+          await Load.parseLoadedData(records, VERSION, true);
+        }
+      }}));`);
+    patch('src/app/lifecycle.ts', /if \(workingMinutes < 1\) \{\s*regenerateMap\(config\);\s*return;\s*\}/, '');
+    patch('src/services/io/load.ts', 'function parseLoadedData(data: string[], mapVersion: string | null)',
+      'function parseLoadedData(data: string[], mapVersion: string | null, strict = false)');
+    patch('src/services/io/load.ts', /log\.error\(error\);\s*StatusLine\.clear\(\);/,
+      'if (strict) throw error; log.error(error); StatusLine.clear();');
+    patch('src/services/io/load.ts', 'export const Load = {', 'export const Load = { parseLoadedData,');
+    patch('src/model/graph/pack-generator.ts', 'this.revision++;',
+      'this.revision++; window.dispatchEvent(new Event("lorekit-changed"));');
     patch('src/services/local-db.ts', /^[\s\S]+$/, `
       const records = new Map();
       export const LocalDB = {

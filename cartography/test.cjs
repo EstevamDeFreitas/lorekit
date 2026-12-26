@@ -30,6 +30,8 @@ async function run() {
       unexpected.push(url.href);
       return route.abort();
     });
+    let snapshot;
+    let cities;
     for (let cycle = 0; cycle < 2; cycle++) {
       await page.goto(app);
       const frame = page.frames().find(item => item.url().startsWith(maps));
@@ -39,13 +41,38 @@ async function run() {
       await page.evaluate(origin => {
         const channel = new MessageChannel();
         window.mapPort = channel.port1;
-        mapPort.onmessage = ({ data }) => { if (data.type === 'ready') window.mapName = data.name; };
+        mapPort.onmessage = ({ data }) => {
+          if (data.type === 'ready') window.version = data.version;
+          if (data.requestId) window.reply = data;
+          if (data.type === 'changed') window.dirty = true;
+        };
         document.querySelector('iframe').contentWindow.postMessage('lorekit-map:1', origin, [channel.port2]);
       }, maps);
-      await page.waitForFunction(() => typeof window.mapName === 'string');
+      await page.waitForFunction(() => window.version === '1.163.2');
+      const request = async payload => {
+        await page.evaluate(message => {
+          window.reply = null;
+          mapPort.postMessage({ ...message, requestId: crypto.randomUUID(), session: 'test' });
+        }, payload);
+        await page.waitForFunction(() => !!window.reply);
+        return page.evaluate(() => window.reply);
+      };
+      assert.equal((await request({ type: 'init', content: snapshot, name: 'Ilhas' })).type, 'initialized');
       assert.equal(await evaluate('localStorage.getItem("probe")'), null);
       await evaluate('localStorage.setItem("probe", "test")');
-      await checkEdit(evaluate);
+      if (!cycle) {
+        await checkEdit(evaluate);
+        assert.ok(await page.evaluate(() => window.dirty));
+        const result = await request({ type: 'serialize' });
+        assert.equal(result.type, 'serialized');
+        snapshot = result.content;
+        const records = snapshot.split('\r\n');
+        console.log('Native records', records.length, 'bytes', Buffer.byteLength(snapshot));
+        assert.equal(records.length, 57);
+        cities = JSON.parse(records[15]).map(city => city.population);
+      } else {
+        assert.deepEqual(await evaluate('FMG.pack.burgs.map(city => city.population ?? null)'), cities.map(p => p ?? null));
+      }
       const palette = () => evaluate(`Array.from(document.querySelectorAll('#map [data-layer]')).map(layer => {
         const style = getComputedStyle(layer);
         return [style.fill, style.stroke, style.fontFamily, style.opacity];

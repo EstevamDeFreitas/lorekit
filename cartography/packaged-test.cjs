@@ -29,7 +29,24 @@ async function run() {
     const open = page.getByLabel('Cartografia', { exact: true });
     await open.waitFor({ timeout: 12000 });
     if (dev) await page.waitForLoadState('networkidle');
+    const button = name => page.getByRole('button', { name, exact: true });
+    await page.addInitScript(() => {
+      window.addEventListener('lorekit-ready', event => { window.testSerialize = event.detail.serialize; });
+    });
+    await button('Mundos').click();
+    await button('Criar Mundo').click();
+    await page.locator('app-form-overlay input').fill('Arquipélago');
+    await page.locator('app-form-overlay app-icon-button button').click();
+    await button('Abrir mundo Arquipélago').waitFor();
     await open.click();
+    const saved = () => page.locator('.cartography').getByText('Salvo', { exact: true }).waitFor({ timeout: 30000 });
+    const create = async name => {
+      await button('Novo mapa').click();
+      await page.locator('.library form input').fill(name);
+      await button('Criar mapa').click();
+      await saved();
+    };
+    await create('Costa');
     const iframe = page.locator('iframe[title="Editor de mapas"]');
     await iframe.waitFor({ timeout: 20000 }).catch(async error => {
       console.error(page.url(), await page.locator('app-workspace').evaluate(el => ({
@@ -44,6 +61,11 @@ async function run() {
     const evaluate = code => frame.evaluate(code);
     assert.equal(await evaluate('Boolean(window.require || window.electronAPI || window.process)'), false);
     await require('./check-edit.cjs')(evaluate);
+    const populations = await evaluate('FMG.pack.burgs.map(city => city.population ?? null)');
+    const nativeFile = await evaluate('window.testSerialize()');
+    await page.getByText('Não salvo', { exact: true }).waitFor();
+    await page.locator('.cartography').getByRole('button', { name: 'Salvar', exact: true }).click();
+    await saved();
     await page.waitForSelector('.cartography button[title="Camadas"]:enabled');
     assert.equal(await page.locator('.cartography h1').textContent(), await evaluate('FMG.options.map.lore.name'));
     await page.getByRole('button', { name: 'Camadas', exact: true }).click();
@@ -69,9 +91,55 @@ async function run() {
     await page.getByLabel('Fechar aba Cartografia', { exact: true }).click();
     await iframe.waitFor({ state: 'detached' });
     assert.ok(frame.isDetached());
-    console.log(dev ? 'Dev' : 'Packaged', 'offline edit, theme, tab switch, move and close passed');
+    await open.click();
+    await create('Montanhas');
+    await button('Voltar aos mapas').click();
+    const row = name => page.locator('.cartography article').filter({ hasText: name });
+    assert.equal(await page.locator('.cartography article').count(), 2);
+    await row('Costa').getByText('Abrir').click();
+    await saved();
+    const reopened = await (await iframe.elementHandle()).contentFrame();
+    assert.deepEqual(await reopened.evaluate('FMG.pack.burgs.map(city => city.population ?? null)'), populations);
+    await button('Voltar aos mapas').click();
+    await button('Renomear Costa').click();
+    await page.locator('.library form input').fill('Ilhas');
+    await button('Renomear').click();
+    await button('Excluir Ilhas').click();
+    await button('Confirmar').click();
+    await row('Ilhas').waitFor({ state: 'detached' });
+    await row('Montanhas').getByText('Abrir').click();
+    await saved();
+    await button('Voltar aos mapas').click();
+    await page.locator('.library input[type=file]').setInputFiles({ name: 'bad.map', mimeType: 'text/plain', buffer: Buffer.from('bad') });
+    await page.locator('.library [role=alert]').waitFor();
+    assert.equal(await page.locator('.cartography article').count(), 1);
+    await page.locator('.library input[type=file]').setInputFiles({ name: 'Porto.map', mimeType: 'application/octet-stream', buffer: Buffer.from(nativeFile) });
+    await saved();
+    const imported = await (await iframe.elementHandle()).contentFrame();
+    assert.deepEqual(await imported.evaluate('FMG.pack.burgs.map(city => city.population ?? null)'), populations);
+    await imported.evaluate('FMG.pack.burgs[1].population = 1234; FMG.Pack.markChanged()');
+    await page.getByText('Não salvo', { exact: true }).waitFor();
+    await button('Fechar aba Cartografia').click();
+    await iframe.waitFor({ state: 'detached' });
+    await open.click();
+    await row('Porto').getByText('Abrir').click();
+    await saved();
+    const final = await (await iframe.elementHandle()).contentFrame();
+    assert.equal(await final.evaluate('FMG.pack.burgs[1].population'), 1234);
+    console.log(dev ? 'Dev' : 'Packaged', 'offline multi-map round trip, editing, theme, move, rename, delete, import and pending save passed');
+    const closed = page.waitForEvent('close', { timeout: 10000 });
+    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close());
+    await closed;
+    console.log('Window closed');
+  } catch (error) {
+    const page = app.windows()[0];
+    if (page) {
+      console.error((await page.locator('body').innerText({ timeout: 2000 }).catch(() => ''))?.slice(-500));
+      await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().forEach(win => win.destroy())).catch(() => {});
+    }
+    throw error;
   } finally {
-    await app.close();
+    if (app.windows().length) await app.close();
   }
 }
 run().catch(error => { console.error(error); process.exitCode = 1; });

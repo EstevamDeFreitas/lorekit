@@ -1,4 +1,8 @@
+:host { display: block; height: 100%; }
 .cartography {
+  --action-primary-bg: var(--lk-primary);
+  --action-primary-fg: #18181b;
+  --action-focus: var(--lk-focus);
   height: 100%;
   display: flex;
   flex-direction: column;
@@ -18,16 +22,34 @@ header {
 }
 .fa-map { font-size: 1.25rem; color: var(--lk-accent); }
 .identity { min-width: 0; flex: 1; }
-.context, h1 { overflow: hidden; text-overflow: ellipsis; }
-.context, .temporary { color: var(--lk-muted); font-size: .75rem; }
+.context, h1, article h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.context, .status, time, .scope { color: var(--lk-muted); font-size: .75rem; }
 h1 { font-weight: 600; }
 nav { gap: 4px; }
 iframe { width: 100%; min-height: 0; flex: 1; border: 0; }
-p { padding: 24px; text-align: center; }
+.library { overflow: auto; height: 100%; }
+main { width: min(100%, 960px); margin: auto; padding: clamp(16px, 4cqw, 44px); }
+.toolbar, article, form, .scope, .warning { display: flex; gap: 12px; align-items: center; }
+.toolbar, form, .scope, .warning { flex-wrap: wrap; }
+.toolbar h1 { font-size: 1.5rem; margin-right: auto; }
+.scope { margin: 22px 0; }
+.scope span { margin-left: auto; }
+app-combo-box { width: min(100%, 320px); }
+form { align-items: end; background: var(--lk-panel); padding: 16px; border-radius: 10px; margin-bottom: 16px; }
+app-input { flex: 1 1 200px; min-width: 0; }
+.warning { background: #4c0519; color: #ffe4e6; padding: 12px 16px; font-size: .875rem; }
+article { padding: 16px 0; border-top: 1px solid var(--lk-border); }
+article:hover { background-color: var(--lk-panel); }
+h2 { font-weight: 500; }
+.empty { text-align: center; padding: 12cqw 12px; color: var(--lk-muted); font-size: .875rem; }
+.empty i { color: var(--lk-accent); font-size: 2rem; }
+.empty h2 { font-size: 1rem; margin: 16px 0 4px; color: var(--lk-text); }
 @container (max-width: 600px) {
   header { gap: 6px; padding-inline: 8px; }
   .fa-map { display: none; }
-  .temporary { white-space: normal; width: 70px; }
+  .status { white-space: normal; }
+  article { gap: 2px; }
+  time { font-size: .68rem; }
 }
 @container (max-width: 390px) {
   header { flex-wrap: wrap; justify-content: space-between; padding-block: 4px; }

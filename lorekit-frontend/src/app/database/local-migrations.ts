@@ -2,7 +2,7 @@ import type { BindParams, SqlValue } from 'sql.js';
 import { schema, TableDef } from './schema';
 import { SYNC_ENTITIES } from './sync-entity-registry';
 
-export const LOCAL_SCHEMA_VERSION = 12;
+export const LOCAL_SCHEMA_VERSION = 13;
 
 interface SqlDatabase {
   exec(sql: string, params?: BindParams): Array<{
@@ -158,6 +158,28 @@ const migrations: readonly LocalMigration[] = [
     version: 12,
     name: 'quarentena-de-sincronizacao',
     up: createSyncTables,
+  },
+  {
+    version: 13,
+    name: 'mapas-editaveis-por-mundo',
+    up: db => db.exec(`
+      CREATE TABLE IF NOT EXISTS CartographyMap (
+        id TEXT PRIMARY KEY, worldId TEXT NOT NULL, name TEXT NOT NULL,
+        currentRevisionId TEXT NOT NULL, createdAt TEXT NOT NULL, updatedAt TEXT NOT NULL, deletedAt TEXT
+      );
+      CREATE INDEX IF NOT EXISTS idx_map_world ON CartographyMap(worldId, updatedAt);
+      CREATE TABLE IF NOT EXISTS CartographyRevision (
+        id TEXT PRIMARY KEY, mapId TEXT NOT NULL, revision INTEGER NOT NULL,
+        engineVersion TEXT NOT NULL, seed TEXT NOT NULL, hash TEXT NOT NULL,
+        content BLOB NOT NULL, createdAt TEXT NOT NULL, UNIQUE(mapId, revision)
+      );
+      CREATE TRIGGER IF NOT EXISTS remove_world_maps AFTER DELETE ON World BEGIN
+        DELETE FROM CartographyMap WHERE worldId = OLD.id;
+      END;
+      CREATE TRIGGER IF NOT EXISTS remove_map_revisions AFTER DELETE ON CartographyMap BEGIN
+        DELETE FROM CartographyRevision WHERE mapId = OLD.id;
+      END;
+    `),
   },
 ];
 

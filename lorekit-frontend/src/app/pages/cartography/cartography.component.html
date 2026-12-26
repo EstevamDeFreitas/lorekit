@@ -1,28 +1,96 @@
-<section class="cartography" [attr.data-lorekit]="light() ? 'light' : 'dark'">
-  <header>
-    <i class="fa-solid fa-map" aria-hidden="true"></i>
-    <div class="identity">
-      <div class="context">Cartografia @if (world) { / {{ world }} }</div>
-      <h1 [title]="name()">{{ name() || 'Novo mapa' }}</h1>
-    </div>
-    <span class="temporary" title="Ao fechar a aba, você perderá o mapa.">Mapa temporário</span>
-    <nav aria-label="Controles do mapa">
-      @for (tool of tools; track tool.key) {
-        <app-icon-button [icon]="tool.icon" [title]="tool.label" nativeType="button"
-          [buttonType]="light() ? 'white' : 'secondary'" [disabled]="!ready()" (click)="showPanel(tool.key)" />
-      }
-      <app-icon-button [icon]="light() ? 'fa-solid fa-moon' : 'fa-solid fa-sun'" nativeType="button"
-        [title]="light() ? 'Usar tema escuro' : 'Usar tema claro'" [buttonType]="light() ? 'white' : 'secondary'"
-        (click)="toggleTheme()" />
-    </nav>
-  </header>
-  @if (failed()) {
-    <div role="alert" class="flex flex-col items-center">
-      <p>Não foi possível carregar o editor de mapas.</p>
-      <app-button nativeType="button" label="Tentar novamente" (click)="retry()" />
-    </div>
-  } @else {
-    <iframe #editor title="Editor de mapas" [src]="source" (load)="connect(editor)"
+<section class="cartography" [attr.data-lorekit]="light() && session() ? 'light' : 'dark'">
+  @if (session(); as editor) {
+    <header>
+      <app-icon-button title="Voltar aos mapas" icon="fa-solid fa-arrow-left" nativeType="button"
+        [buttonType]="light() ? 'white' : 'secondary'" [disabled]="busy() && ready()" (click)="back()" />
+      <div class="identity">
+        <div class="context">{{ world() }} / Cartografia</div>
+        <h1 [title]="name()">{{ name() }}</h1>
+      </div>
+      <span class="status" role="status">{{ !ready() ? 'Abrindo…' : busy() ? 'Salvando…' : dirty() ? 'Não salvo' : 'Salvo' }}</span>
+      <nav aria-label="Controles do mapa">
+        @for (tool of tools; track tool.key) {
+          <app-icon-button [icon]="tool.icon" [title]="tool.label" nativeType="button"
+            [buttonType]="light() ? 'white' : 'secondary'" [disabled]="!ready()" (click)="editor.control(tool.key)" />
+        }
+        <app-icon-button [icon]="light() ? 'fa-solid fa-moon' : 'fa-solid fa-sun'" nativeType="button"
+          [title]="light() ? 'Usar tema escuro' : 'Usar tema claro'" [buttonType]="light() ? 'white' : 'secondary'"
+          (click)="toggleTheme()" />
+        <app-button label="Salvar" icon="fa-floppy-disk" size="xs" nativeType="button"
+          [disabled]="!ready() || busy()" (click)="save()" />
+      </nav>
+    </header>
+    @if (error()) {
+      <div role="alert" class="warning">
+        <span>{{ error() }}</span>
+        <app-button nativeType="button" buttonType="danger" size="xs" label="Descartar alterações" (click)="discard()" />
+      </div>
+    }
+    <iframe #frame title="Editor de mapas" [src]="source" (load)="connect(frame)" [attr.inert]="ready() && !busy() ? null : ''"
       sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer"></iframe>
+  } @else {
+    <div class="library scrollbar-dark">
+      <main>
+        <div class="toolbar">
+          <h1>Cartografia</h1>
+          <app-icon-button nativeType="button" buttonType="secondary" icon="fa-solid fa-rotate-right"
+            title="Atualizar lista" [disabled]="busy()" (click)="refresh()" />
+          @if (worldId() && !readOnly()) {
+            <input hidden type="file" accept=".map" #file (change)="importFile(file)">
+            <app-button nativeType="button" label="Importar .map" icon="fa-file-import" buttonType="secondary"
+              size="sm" [disabled]="busy()" (click)="file.click()" />
+            <app-button nativeType="button" label="Novo mapa" icon="fa-plus" size="sm" [disabled]="busy()" (click)="editName()" />
+          }
+        </div>
+        @if (worldId()) {
+          <div class="scope">
+            <app-combo-box label="Mundo" [items]="worlds()" displayProp="name" compareProp="id"
+              [attr.inert]="busy() ? '' : null" [comboValue]="worldId()" (comboValueChange)="refresh($event)" />
+            <span>Salvos neste dispositivo · Azgaar {{ version }}</span>
+          </div>
+        }
+        @if (readOnly()) { <p class="warning">A edição está aberta em outra aba do navegador.</p> }
+        @if (form(); as target) {
+          <form (submit)="$event.preventDefault(); submitName()">
+            <app-input label="Nome do mapa" placeholder="Ex. Costa do Norte" [(value)]="draft" [maxLength]="100" />
+            <app-button nativeType="button" label="Cancelar" size="sm" buttonType="secondary" (click)="form.set(null)" />
+            <app-button nativeType="submit" [label]="target === 'new' ? 'Criar mapa' : 'Renomear'" size="sm"
+              [disabled]="busy() || !draft().trim()" />
+          </form>
+        }
+        @if (error()) { <p class="warning" role="alert">{{ error() }}</p> }
+        @if (!worldId()) {
+          <div class="empty">
+            <i class="fa-solid fa-earth-americas"></i>
+            <h2>Crie um mundo para começar</h2>
+            <p>Abra Mundos na barra lateral, crie seu mundo e atualize esta lista.</p>
+          </div>
+        } @else {
+          @for (map of maps(); track map.id) {
+            <article>
+              <i class="fa-solid fa-map"></i>
+              <div class="identity">
+                <h2 [title]="map.name">{{ map.name }}</h2>
+                <time [attr.datetime]="map.updatedAt">Atualizado em {{ map.updatedAt | date:'dd/MM/yyyy · HH:mm' }}</time>
+              </div>
+              <app-icon-button nativeType="button" icon="fa-solid fa-pen" [title]="'Renomear ' + map.name"
+                buttonType="secondary" [disabled]="busy() || readOnly()" (click)="editName(map)" />
+              <app-icon-button nativeType="button" icon="fa-solid fa-trash" [title]="'Excluir ' + map.name"
+                buttonType="danger" [disabled]="busy() || readOnly()" (click)="change(map, null)" />
+              <app-button nativeType="button" label="Abrir" size="sm" buttonType="secondary"
+                [disabled]="busy() || readOnly()" (click)="open(map)" />
+            </article>
+          } @empty {
+            @if (!form()) {
+              <div class="empty">
+                <i class="fa-solid fa-map"></i>
+                <h2>Nenhum mapa neste mundo</h2>
+                <p>Gere um mapa ou importe um arquivo editável do Azgaar {{ version }} de até 32 MB.</p>
+              </div>
+            }
+          }
+        }
+      </main>
+    </div>
   }
 </section>

@@ -1,18 +1,30 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed, effect, inject, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import { DomSanitizer } from '@angular/platform-browser';
 import { ButtonComponent } from '../../components/button/button.component';
 import { IconButtonComponent } from '../../components/icon-button/icon-button.component';
+import { InputComponent } from '../../components/input/input.component';
+import { ComboBoxComponent } from '../../components/combo-box/combo-box.component';
+import { ConfirmService } from '../../components/confirm-dialog/confirm-dialog.component';
 import { AppearanceEffectsService } from '../../services/appearance-effects.service';
 import { GlobalParameterService } from '../../services/global-parameter.service';
 import { TabManagerService } from '../../services/tab-manager.service';
 import { WorldStateService } from '../../services/world-state.service';
+import { CartographyService, ENGINE_VERSION, MapSummary, MAX_MAP_BYTES, validateMap } from '../../services/cartography.service';
 import { isElectronRuntime } from '../../utils/runtime-platform';
+import { PendingSaveEventDetail, pendingSaveEventMatchesTab } from '../../utils/pending-save-event';
+import { MapSession } from './map-session';
 
 @Component({
-  imports: [ButtonComponent, IconButtonComponent],
+  imports: [ButtonComponent, IconButtonComponent, InputComponent, ComboBoxComponent, DatePipe],
   styleUrls: ['../../../assets/cartography-palette.css', './cartography.component.css'],
   templateUrl: './cartography.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '(window:lorekit:flush-pending-saves)': 'flush($event)',
+    '(window:keydown)': 'shortcut($event)',
+    '(window:beforeunload)': 'warnUnsaved($event)',
+  },
 })
 export class CartographyComponent implements OnDestroy {
   readonly tools = [
@@ -23,64 +35,233 @@ export class CartographyComponent implements OnDestroy {
   private readonly tabs = inject(TabManagerService);
   private readonly preferences = inject(GlobalParameterService);
   private readonly appearance = inject(AppearanceEffectsService);
-  readonly world = inject(WorldStateService).getCurrentWorld()?.name;
+  private readonly store = inject(CartographyService);
+  private readonly unsubscribe = this.store.onWorldChange(() => {
+    if (!this.session() && !this.busy()) this.refresh();
+  });
+  private readonly confirm = inject(ConfirmService);
+  private readonly tabId = this.tabs.snapshot.panes.flatMap(p => p.tabs)
+    .find(t => t.entityType === 'view' && t.entityId === 'cartography')?.id;
+  readonly worlds = signal(this.store.worlds());
+  private readonly preferred = inject(WorldStateService).getCurrentWorld()?.id;
+  readonly worldId = signal(this.worlds().find(w => w.id === this.preferred)?.id ?? this.worlds()[0]?.id ?? '');
+  readonly world = computed(() => this.worlds().find(w => w.id === this.worldId())?.name);
+  readonly maps = signal(this.store.list(this.worldId()));
+  readonly readOnly = this.store.readOnly;
+  readonly version = ENGINE_VERSION;
   readonly light = signal(this.preferences.getParameter('cartographyTheme') === 'light');
-  readonly failed = signal(false);
+  readonly error = signal('');
   readonly ready = signal(false);
+  readonly dirty = signal(false);
+  readonly busy = signal(false);
   readonly name = signal('');
+  readonly draft = signal('');
+  readonly form = signal<MapSummary | 'new' | null>(null);
+  readonly session = signal<MapSession | null>(null);
+  private current?: MapSummary;
+  private incoming?: string;
+  private saving?: Promise<void>;
+  private changed = 0;
+  private timeout?: number;
   private readonly origin = isElectronRuntime() ? 'lorekit-map://editor'
     : ['localhost', '127.0.0.1'].includes(location.hostname) ? 'http://127.0.0.1:4402'
     : 'https://mapas.lorekit.online';
   readonly source = inject(DomSanitizer).bypassSecurityTrustResourceUrl(this.origin + '/index.html');
   private readonly theme = computed(() => (this.light() ? 'light' : 'dark') +
     (this.appearance.glassEnabled() ? ' glass' : '') + (this.appearance.noiseEnabled() ? ' noise' : ''));
-  private port?: MessagePort;
-  private timeout = window.setTimeout(() => this.failed.set(true), 60000);
 
   constructor() {
-    effect(() => {
-      const theme = this.theme();
-      this.port?.postMessage(theme);
-    });
+    effect(() => this.session()?.control(this.theme()));
   }
 
-  connect(frame: HTMLIFrameElement): void {
-    if (!frame.contentWindow || this.failed()) return;
-    this.port?.close();
-    const channel = new MessageChannel();
-    this.port = channel.port1;
-    channel.port1.onmessage = ({ data }) => {
-      if (this.port !== channel.port1 || !data || typeof data !== 'object') return;
-      if (data.type === 'ready' && typeof data.name === 'string' && data.name.length <= 100) {
-        clearTimeout(this.timeout);
-        this.name.set(data.name);
-        this.ready.set(true);
-      } else if (data.type === 'focus') {
-        const pane = this.tabs.snapshot.panes.find(p => p.tabs.some(t =>
-          t.id === p.activeTabId && t.entityType === 'view' && t.entityId === 'cartography'));
+  refresh(value = this.worldId()): void {
+    this.worlds.set(this.store.worlds());
+    this.worldId.set(this.worlds().find(w => w.id === value)?.id ?? this.worlds()[0]?.id ?? '');
+    this.maps.set(this.store.list(this.worldId()));
+    this.form.set(null);
+    this.error.set('');
+  }
+
+  editName(map?: MapSummary) {
+    this.form.set(map ?? 'new');
+    this.draft.set(map?.name ?? '');
+    this.error.set('');
+  }
+
+  async submitName() {
+    const form = this.form();
+    const name = this.draft().trim();
+    if (!form || !name || this.busy()) return;
+    if (form === 'new') this.start(name);
+    else await this.change(form, name);
+  }
+
+  async change(map: MapSummary, name: string | null) {
+    if (this.busy() || this.readOnly()) return;
+    if (name === null && !await this.confirm.ask('Excluir o mapa “' + map.name + '” deste mundo?')) return;
+    this.busy.set(true);
+    try {
+      await this.store.change(map, name);
+      this.refresh();
+    } catch (error) { this.report(error); }
+    finally { this.busy.set(false); }
+  }
+
+  async open(map: MapSummary) {
+    if (this.busy()) return;
+    this.busy.set(true);
+    try { this.start(map.name, await this.store.load(map), map); }
+    catch (error) { this.report(error); this.busy.set(false); }
+  }
+
+  async importFile(input: HTMLInputElement) {
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file || this.busy() || this.readOnly()) return;
+    this.busy.set(true);
+    try {
+      if (!/\.map$/i.test(file.name) || file.size > MAX_MAP_BYTES) throw Error('Selecione um arquivo .map de até 32 MB.');
+      const content = await file.text();
+      validateMap(content);
+      this.start(file.name.slice(0, -4).trim().slice(0, 100) || 'Mapa importado', content);
+    } catch (error) { this.report(error); this.busy.set(false); }
+  }
+
+  private start(name: string, content?: string, map?: MapSummary) {
+    this.form.set(null);
+    this.name.set(name);
+    this.current = map;
+    this.incoming = content;
+    this.busy.set(true);
+    this.error.set('');
+    this.session.set(new MapSession(event => {
+      if (event === 'focus') {
+        const pane = this.tabs.snapshot.panes.find(p => p.activeTabId === this.tabId);
         if (pane && pane.id !== this.tabs.snapshot.focusedPaneId) this.tabs.setFocusedPane(pane.id);
       }
-    };
-    frame.contentWindow.postMessage('lorekit-map:1', this.origin, [channel.port2]);
-    channel.port1.postMessage(this.theme());
+      if (event === 'changed' && this.ready()) {
+        this.changed++;
+        this.setDirty(true);
+      }
+      if (event === 'save') this.save();
+    }));
+    this.timeout = window.setTimeout(() => this.abort('Não foi possível carregar o editor. Verifique a conexão e tente novamente.'), 60000);
   }
 
-  retry(): void {
-    this.failed.set(false);
-    this.timeout = window.setTimeout(() => this.failed.set(true), 60000);
+  async connect(frame: HTMLIFrameElement) {
+    const session = this.session();
+    if (!session) return;
+    clearTimeout(this.timeout);
+    try {
+      await session.connect(frame, this.origin, this.theme());
+      await session.request({ type: 'init', name: this.name(), content: this.incoming });
+      if (session !== this.session()) return;
+      this.incoming = undefined;
+      this.ready.set(true);
+      this.busy.set(false);
+      if (!this.current) {
+        this.setDirty(true);
+        this.save();
+      }
+    } catch (error) {
+      if (session === this.session()) this.abort(error instanceof Error ? error.message : 'Falha ao abrir o mapa.');
+    }
   }
 
-  toggleTheme(): void {
+  private setDirty(value: boolean) {
+    if (this.dirty() === value) return;
+    this.dirty.set(value);
+    if (this.tabId) this.tabs.markDirty(this.tabId, value);
+  }
+
+  private persist(): Promise<void> {
+    if (this.saving) return this.saving;
+    const session = this.session();
+    if (!session || !this.ready()) return Promise.resolve();
+    const change = this.changed;
+    this.busy.set(true);
+    this.error.set('');
+    this.saving = session.request({ type: 'serialize' }).then(async content => {
+      const map = await this.store.save(this.worldId(), this.name(), content, this.current);
+      if (this.session() !== session) return;
+      this.current = map;
+      if (change === this.changed) this.setDirty(false);
+    }).catch(error => {
+      this.setDirty(true);
+      this.report(error);
+      throw error;
+    }).finally(() => {
+      this.saving = undefined;
+      this.busy.set(false);
+    });
+    return this.saving;
+  }
+
+  save() { void this.persist().catch(() => undefined); }
+
+  warnUnsaved(event: BeforeUnloadEvent) {
+    if (!isElectronRuntime() && (this.dirty() || this.saving)) {
+      event.preventDefault();
+      event.returnValue = true;
+    }
+  }
+
+  flush(event: Event) {
+    const detail = (event as CustomEvent<PendingSaveEventDetail>).detail;
+    if (detail && pendingSaveEventMatchesTab(detail, this.tabId) && (this.dirty() || this.saving)) {
+      detail.flushes.push(this.persist());
+    }
+  }
+
+  shortcut(event: KeyboardEvent) {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's' && this.ready() &&
+        this.tabs.snapshot.panes.some(p => p.activeTabId === this.tabId && p.id === this.tabs.snapshot.focusedPaneId)) {
+      event.preventDefault();
+      this.save();
+    }
+  }
+
+  async back() {
+    if (this.saving) return;
+    if (this.dirty()) {
+      try { await this.persist(); } catch { return; }
+      if (this.dirty()) return;
+    }
+    this.abort('');
+  }
+
+  async discard() {
+    if (!this.saving && await this.confirm.ask('Descartar alterações não salvas e voltar à lista?')) this.abort('');
+  }
+
+  private abort(message: string) {
+    this.end();
+    this.ready.set(false);
+    this.setDirty(false);
+    this.busy.set(false);
+    this.refresh();
+    this.error.set(message);
+  }
+
+  private end() {
+    clearTimeout(this.timeout);
+    this.session()?.close();
+    this.session.set(null);
+    this.incoming = undefined;
+    this.current = undefined;
+  }
+
+  private report(error: unknown) {
+    this.error.set(error instanceof Error ? error.message : 'Não foi possível concluir a operação.');
+  }
+
+  toggleTheme() {
     this.light.update(value => !value);
     this.preferences.setParameter('cartographyTheme', this.light() ? 'light' : 'dark');
   }
 
-  showPanel(panel: 'layers' | 'options' | 'tools'): void {
-    this.port?.postMessage(panel);
-  }
-
-  ngOnDestroy(): void {
-    clearTimeout(this.timeout);
-    this.port?.close();
+  ngOnDestroy() {
+    this.unsubscribe();
+    this.end();
   }
 }

@@ -1,0 +1,97 @@
+import { TestBed } from '@angular/core/testing';
+import { DbProvider } from '../database/db-provider.service';
+import { openSqliteDatabase } from '../database/database.helper';
+import { runLocalMigrations } from '../database/local-migrations';
+import { CartographyService, ENGINE_VERSION, validateMap } from './cartography.service';
+
+describe('CartographyService', () => {
+  const sample = (seed: string) => {
+    const records = Array<string>(57).fill('');
+    records[0] = ENGINE_VERSION + '|license|2026-1-1|' + seed + '|1000|800|1';
+    records[1] = '{"lore":{"name":"Ilhas"}}';
+    records[6] = '{"points":[[2,3]]}';
+    records[15] = records[56] = '[]';
+    records[48] = '{}';
+    return records.join('\r\n');
+  };
+  let store: CartographyService;
+  let provider: DbProvider;
+  let fail = false;
+
+  beforeEach(async () => {
+    fail = false;
+    TestBed.configureTestingModule({ providers: [DbProvider] });
+    provider = TestBed.inject(DbProvider);
+    const db = await openSqliteDatabase();
+    db.run("INSERT INTO World(id,name,description) VALUES ('a','A',''),('b','B','')");
+    provider.setDb(db, async () => { if (fail) throw Error('disk full'); });
+    store = TestBed.inject(CartographyService);
+  });
+  afterEach(() => provider.close());
+
+  it('migrates v12 databases without deleting worlds', () => {
+    const db = provider.getDb();
+    db.exec("DROP TRIGGER remove_world_maps; DROP TABLE CartographyMap; DROP TABLE CartographyRevision; UPDATE _SchemaMetadata SET value='12' WHERE key='schemaVersion'");
+    runLocalMigrations(db);
+    runLocalMigrations(db);
+    expect(store.worlds().length).toBe(2);
+    expect(store.list('a')).toEqual([]);
+  });
+
+  it('isolates two maps and worlds, deduplicates, renames and deletes without touching worlds', async () => {
+    const a = await store.save('a', 'Ilhas', sample('1'));
+    const b = await store.save('a', 'Norte', sample('2'));
+    expect(await store.save('a', a.name, sample('1'), a)).toEqual(a);
+    expect(store.list('b')).toEqual([]);
+    await expectAsync(store.load({ ...b, worldId: 'b' })).toBeRejected();
+    await expectAsync(store.save('b', a.name, sample('2'), a)).toBeRejected();
+    expect(provider.getDb().exec('SELECT COUNT(*) FROM CartographyRevision')[0].values[0][0]).toBe(2);
+    const bytes = provider.getDb().export();
+    provider.setDb(await openSqliteDatabase(bytes), async () => {});
+    expect(await store.load(a)).toBe(sample('1'));
+    expect(await store.load(b)).toBe(sample('2'));
+    await store.change(a, 'Sul');
+    await store.change(b, null);
+    expect(store.list('a').map(m => m.name)).toEqual(['Sul']);
+    expect(store.worlds().length).toBe(2);
+  });
+
+  it('keeps the previous revision on storage failure and rejects corrupt data', async () => {
+    spyOn(console, 'error');
+    const a = await store.save('a', 'Ilhas', sample('1'));
+    fail = true;
+    await expectAsync(store.save('a', 'Ilhas', sample('2'), a)).toBeRejected();
+    fail = false;
+    await provider.flushPendingWrites();
+    expect(await store.load(a)).toBe(sample('1'));
+    expect(() => validateMap('invalid')).toThrow();
+    expect(() => validateMap(sample('1').replace(ENGINE_VERSION, '9.9.9'))).toThrowError(/incompatível/);
+    provider.getDb().run("UPDATE CartographyRevision SET hash='broken'");
+    await expectAsync(store.load(a)).toBeRejected();
+  });
+
+  it('refuses stale revisions, preserves history and scopes world deletion', async () => {
+    const first = await store.save('a', 'Mar', sample('1'));
+    const other = await store.save('b', 'Mar', sample('2'));
+    const second = await store.save('a', 'Mar', sample('3'), first);
+    await expectAsync(store.save('a', 'Mar', sample('4'), first)).toBeRejected();
+    expect(await store.load(second)).toBe(sample('3'));
+    const db = provider.getDb();
+    expect(db.exec('SELECT count(*) FROM CartographyRevision WHERE mapId=?', [first.id])[0].values[0][0]).toBe(2);
+    db.run("DELETE FROM World WHERE id='a'");
+    expect(db.exec('SELECT count(*) FROM CartographyRevision WHERE mapId=?', [first.id])[0].values[0][0]).toBe(0);
+    expect(await store.load(other)).toBe(sample('2'));
+  });
+
+  it('rejects read-only writes and rolls back failed creation', async () => {
+    spyOn(console, 'error');
+    fail = true;
+    await expectAsync(store.save('a', 'Mar', sample('1'))).toBeRejected();
+    expect(store.list('a')).toEqual([]);
+    fail = false;
+    await provider.flushPendingWrites();
+    provider.setDb(await openSqliteDatabase(provider.getDb().export()), async () => {}, true);
+    await expectAsync(store.save('a', 'Mar', sample('1'))).toBeRejected();
+    expect(store.list('a')).toEqual([]);
+  });
+});
