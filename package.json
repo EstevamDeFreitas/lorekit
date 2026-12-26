@@ -4,6 +4,8 @@
   "description": "",
   "main": "main.js",
   "scripts": {
+    "build:cartography": "node cartography/build.cjs",
+    "test:cartography": "electron cartography/test.cjs",
     "start": "concurrently \"npm run run:frontend\" \"electron .\"",
     "build:frontend": "cd lorekit-frontend && npm run build",
     "run:frontend": "cd lorekit-frontend && ng serve",
@@ -32,10 +34,12 @@
       "buildResources": "build",
       "output": "dist_electron"
     },
+    "extraResources": ["cartography/azgaar.asar", "cartography/*.txt", "cartography/dependencies.md"],
     "files": [
       "!**/*",
       "package.json",
       "main.js",
+      "cartography/host.cjs",
       "preload.js",
       "lorekit-frontend/dist/lorekit-frontend/browser/**",
       "node_modules/**"

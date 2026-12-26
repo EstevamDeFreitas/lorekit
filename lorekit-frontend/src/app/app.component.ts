@@ -32,6 +32,7 @@ export class AppComponent implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly routeUrl = toSignal(this.router.events.pipe(filter(event => event instanceof NavigationEnd), map(event => event.urlAfterRedirects)), { initialValue: this.router.url });
   protected readonly isStoryRoute = computed(() => this.routeUrl().startsWith('/stories'));
+  protected readonly isCartographyRoute = computed(() => this.routeUrl().startsWith('/app/cartography'));
   protected readonly auth = inject(AuthService);
   protected readonly workspace = inject(WorkspaceRuntimeService);
   private readonly componentRefresh = inject(ComponentRefreshService);

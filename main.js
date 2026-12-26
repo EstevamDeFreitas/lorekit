@@ -6,6 +6,10 @@ const { autoUpdater } = require('electron-updater');
 
 protocol.registerSchemesAsPrivileged([
   {
+    scheme: 'lorekit-map',
+    privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true },
+  },
+  {
     scheme: 'lorekit',
     privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, codeCache: true },
   },
@@ -567,6 +571,7 @@ function createWindow() {
     },
   });
 
+  require('./cartography/host.cjs').attachCartography(mainWindow, ipcMain, isTrustedRenderer);
   if (isDev) {
     mainWindow.loadURL(devUrl);
     //mainWindow.webContents.openDevTools({ mode: 'detach' });

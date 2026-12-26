@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { isElectronRuntime } from './utils/runtime-platform';
 import { webAuthGuard } from './guards/auth.guard';
 import { workspaceGuard } from './guards/workspace.guard';
 import { LoginComponent } from './pages/auth/login/login.component';
@@ -8,6 +9,12 @@ import { storyGuard } from './guards/story.guard';
 export const routes: Routes = [
   {path: '', redirectTo: 'app', pathMatch: 'full'},
   {path: 'login', component: LoginComponent},
+  {
+    path: 'app/cartography',
+    canMatch: [isElectronRuntime],
+    canActivate: [webAuthGuard, workspaceGuard],
+    loadComponent: () => import('./pages/cartography/cartography.component').then(m => m.CartographyComponent),
+  },
   {path: '', component: MainUiComponent, children: [
   {path: 'stories/invite/:token', canActivate: [storyGuard], loadComponent: () => import('./pages/stories/story-page/story-page.component').then(m => m.StoryPageComponent)},
   {path: 'stories/:id/assets/:assetId', canActivate: [storyGuard], loadComponent: () => import('./pages/stories/story-page/story-page.component').then(m => m.StoryPageComponent)},

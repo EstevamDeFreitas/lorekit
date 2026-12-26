@@ -49,3 +49,6 @@ Thumbs.db
 # copilot files
 .github/
 
+
+/.azgaar-source/
+!/cartography/azgaar.asar

@@ -1,4 +1,5 @@
 import { AsyncPipe } from '@angular/common';
+import { isElectronRuntime } from '../../../utils/runtime-platform';
 import { RouterLink } from '@angular/router';
 import { ChangeDetectionStrategy, Component, effect, inject, signal } from '@angular/core';
 import { DbProvider } from '../../../database/db-provider.service';
@@ -22,6 +23,7 @@ import { WorkspaceLayout } from '../../../models/workspace.model';
   changeDetection: ChangeDetectionStrategy.Default,
 })
 export class MainUiComponent {
+  readonly desktop = isElectronRuntime();
   settingsDialog = inject(Dialog);
   tabManager = inject(TabManagerService);
   readonly database = inject(DbProvider);
