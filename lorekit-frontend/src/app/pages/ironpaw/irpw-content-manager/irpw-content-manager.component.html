@@ -80,8 +80,14 @@
           <header class="editor-header">
             <h2>{{ conditions.draft?.label || 'Nova condição' }}</h2>
             <span role="status" class="text-xs text-zinc-300">{{ conditions.status() }}</span>
-            <app-button nativeType="button" size="xs" icon="fa-check" label="Salvar condições"
+            <div class="actions">
+              @if (conditions.canDelete) {
+                <app-button nativeType="button" size="xs" class="catalog-delete" buttonType="secondary" icon="fa-trash-can"
+                  label="Excluir condição" (click)="conditions.deleteCondition()" />
+              }
+              <app-button nativeType="button" size="xs" icon="fa-check" label="Salvar condições"
               [disabled]="!conditions.draft?.label?.trim()" (click)="conditions.save()" />
+            </div>
           </header>
           <irpw-conditions #conditions [catalogMode]="true" />
         </main>
@@ -249,16 +255,14 @@
             @if (item.id) {
                 <app-button nativeType="button" size="xs" buttonType="secondary" icon="fa-box-archive"
                   label="Arquivar" (click)="archive()" [disabled]="!!item.archived" />
-                <app-button nativeType="button" size="xs" buttonType="danger" icon="fa-trash-can"
+                <app-button nativeType="button" size="xs" class="catalog-delete" buttonType="secondary" icon="fa-trash-can"
                   label="Excluir item" (click)="deleteItem()" />
             }
             @if (saveFailed) {
               <app-button nativeType="button" size="xs" buttonType="secondary" label="Descartar alterações" (click)="discardChanges()" />
             }
-            <button type="button" class="preview-toggle" [attr.aria-expanded]="previewOpen" (click)="previewOpen = !previewOpen">
-              <i class="fa-solid fa-eye" aria-hidden="true"></i>
-              {{ previewOpen ? 'Ocultar prévia' : 'Ver prévia' }}
-            </button>
+            <app-button nativeType="button" class="preview-toggle" size="xs" buttonType="secondary" icon="fa-eye"
+              [label]="previewOpen ? 'Ocultar prévia' : 'Ver prévia'" (click)="previewOpen = !previewOpen" />
             <app-button nativeType="button"
               size="xs"
               buttonType="secondary"
@@ -278,21 +282,13 @@
         <nav class="editor-tabs atlas-entity-tabs scrollbar-dark" aria-label="Seções do editor"><app-nav-button label="Base" icon="fa-solid fa-sliders" size="sm" [active]="editorSection === 'general'" (click)="editorSection = 'general'"></app-nav-button>
 <app-nav-button [label]="item.definition.category === 'protection' ? 'Proteção e efeitos' : 'Efeitos'" icon="fa-solid fa-wand-magic-sparkles" size="sm" [active]="editorSection === 'rules'" (click)="editorSection = 'rules'"></app-nav-button>
 <app-nav-button label="Aparência" icon="fa-solid fa-palette" size="sm" [active]="editorSection === 'appearance'" (click)="editorSection = 'appearance'"></app-nav-button>
-<app-nav-button label="Equipamento" icon="fa-solid fa-shield-halved" size="sm" [active]="editorSection === 'equipment'" (click)="editorSection = 'equipment'"></app-nav-button></nav>
+</nav>
         <div class="editor-layout" [class.editor-layout--with-preview]="previewOpen">
           <div class="editor-fields">
             <section
               class="section-card"
               [hidden]="editorSection !== 'general'"
             >
-              <h3>Informações do item</h3>
-              <p class="hint">
-                @if (item.definition.category === 'protection') {
-                  Configure a cobertura e a resistência em Proteção e efeitos.
-                } @else {
-                  A categoria determina os campos disponíveis em Efeitos.
-                }
-              </p>
               <div class="form-grid identity-fields">
                 <app-input
                   label="Nome"
@@ -320,7 +316,7 @@
                 <app-text-area
                   label="Descrição"
                   [(value)]="item.description"
-                  height="h-24"
+                  height="h-16"
                   placeholder="O que o personagem vê e sabe sobre o item?"
                 ></app-text-area>
                 <app-input
@@ -330,6 +326,29 @@
                   placeholder="viagem, metal"
                 ></app-input>
               </div>
+              <div class="stack-row">
+                <label class="stack-control">
+                  <input type="checkbox" [(ngModel)]="item.definition.stackable" />
+                  Permitir empilhamento
+                </label>
+                @if (item.definition.stackable) {
+                  <label>Unidades por pilha
+                    <input type="number" min="1" [(ngModel)]="item.definition.stackLimit" />
+                  </label>
+                }
+              </div>
+              <fieldset>
+                <legend>Espaços compatíveis</legend>
+                <div class="checks">
+                  @for (slot of equipmentSlots; track slot) {
+                    <label>
+                      <input type="checkbox" [checked]="item.definition.equipmentSlots.includes(slot)"
+                        (change)="toggleSlot(slot, $any($event.target).checked)" />
+                      {{ equipmentSlotLabel[slot] }}
+                    </label>
+                  }
+                </div>
+              </fieldset>
             </section>
             <section class="section-card" [hidden]="editorSection !== 'appearance'">
               <h3>Aparência</h3>
@@ -384,38 +403,6 @@
                   }
                 </div>
 </div></section>
-            <section class="section-card" [hidden]="editorSection !== 'equipment'">
-              <h3>Inventário e equipamento</h3>
-              <div class="form-grid">
-                <label class="stack-control">
-                  <input type="checkbox" [(ngModel)]="item.definition.stackable" />
-                  Permitir empilhamento
-                </label>
-                @if (item.definition.stackable) {
-                  <label>Unidades por pilha
-                    <input type="number" min="1" [(ngModel)]="item.definition.stackLimit" />
-                  </label>
-                }
-                <section class="section-card wide">
-                  <h3>Espaços compatíveis</h3>
-                  <div class="checks">
-                    @for (slot of equipmentSlots; track slot) {
-                      <label
-                        ><input
-                          type="checkbox"
-                          [checked]="
-                            item.definition.equipmentSlots.includes(slot)
-                          "
-                          (change)="
-                            toggleSlot(slot, $any($event.target).checked)
-                          "
-                        />{{ equipmentSlotLabel[slot] }}</label
-                      >
-                    }
-                  </div>
-                </section>
-              </div>
-            </section>
             <div class="rules-fields" [hidden]="editorSection !== 'rules'">
               @if (item.definition.category === "weapon") {
                 <section class="section-card">

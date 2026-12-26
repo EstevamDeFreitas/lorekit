@@ -883,6 +883,14 @@ irpw-content-manager .content-manager {
     border-radius: .55rem;
     white-space: nowrap;
   }
+  .actions app-button.catalog-delete button {
+    color: #f87171;
+    &:enabled:hover, &:focus-visible {
+      color: white;
+      background: #b91c1c;
+      border-color: #ef4444;
+    }
+  }
   :is(.actions, .editor-footer, .item-footer, .header-actions) app-button[buttonType=secondary] button {
     border: 1px solid var(--catalog-line);
   }

@@ -61,6 +61,31 @@ describe('Ironpaw content manager UI', () => {
     expect(catalog.saveItem).not.toHaveBeenCalled();
     expect(manager.selectedItem).toBeNull();
   }));
+  it('only offers deletion for custom conditions and respects cancellation', async () => {
+    const catalog = TestBed.inject(IrpwConditionCatalogService);
+    const base = CONDITIONS['UNCONSCIOUS'];
+    const custom = { ...base, code: 'CUSTOM', label: 'Ofuscado' };
+    spyOn(catalog, 'getDefinitions').and.returnValue([base, custom]);
+    const root: HTMLElement = fixture.nativeElement;
+    root.querySelector<HTMLButtonElement>('.content-tabs [aria-label="Condições"]')!.click();
+    fixture.detectChanges();
+    expect(root.textContent).toContain('Inconsciente');
+    expect(root.querySelector('.catalog-delete')).toBeNull();
+    root.querySelectorAll<HTMLButtonElement>('.manager-grid .catalog-row')[1].click();
+    fixture.detectChanges();
+    const remove = root.querySelector<HTMLButtonElement>('.catalog-delete button')!;
+    const confirm = spyOn(TestBed.inject(ConfirmService), 'ask').and.resolveTo(false);
+    remove.click();
+    await fixture.whenStable();
+    expect(catalog.saveDefinitions).not.toHaveBeenCalled();
+    confirm.and.resolveTo(true);
+    remove.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(catalog.saveDefinitions).toHaveBeenCalledWith([base]);
+    expect(root.querySelector('.catalog-delete')).toBeNull();
+  });
+
   it('edits conditions in the manager and keeps the draft when switching tabs', () => {
     const root: HTMLElement = fixture.nativeElement;
     const click = (selector: string) => {
@@ -76,7 +101,7 @@ describe('Ironpaw content manager UI', () => {
     fixture.detectChanges();
     click('.content-tabs [aria-label="Itens"]');
     click(tab);
-    click('.manager-grid .editor-header app-button button');
+    click('.manager-grid .editor-header app-button:last-child button');
     expect(TestBed.inject(IrpwConditionCatalogService).saveDefinitions)
       .toHaveBeenCalledWith(jasmine.arrayContaining([jasmine.objectContaining({ label: 'Ofuscado' })]));
     expect(root.querySelector('irpw-conditions .condition-catalog__header')).toBeNull();
@@ -120,7 +145,7 @@ describe('Ironpaw content manager UI', () => {
       fixture.nativeElement.querySelector('app-icon-selector'),
     ).toBeTruthy();
     expect(fixture.nativeElement.querySelector('.preview-panel')).toBeNull();
-    fixture.nativeElement.querySelector('.preview-toggle').click();
+    fixture.nativeElement.querySelector('.preview-toggle button').click();
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.preview-panel').textContent).toContain('Espada');
     expect(

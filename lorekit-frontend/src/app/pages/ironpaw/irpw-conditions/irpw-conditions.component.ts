@@ -1,6 +1,7 @@
 import { HexColorPickerComponent } from '../../../components/hex-color-picker/hex-color-picker.component';
 import { IconSelectorComponent } from '../../../components/icon-selector/icon-selector.component';
 import { CommonModule } from '@angular/common';
+import { ConfirmService } from '../../../components/confirm-dialog/confirm-dialog.component';
 import { Component, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DialogRef } from '@angular/cdk/dialog';
@@ -12,6 +13,7 @@ import {
   SkillCode,
 } from '../../../models/irpw-attributes-skills.model';
 import {
+  CONDITIONS,
   CONDITION_CATEGORY,
   CONDITION_CATEGORY_LABEL,
   CONDITION_SEVERITY,
@@ -213,6 +215,7 @@ export class IrpwConditionsComponent {
     const query = this.search?.trim().toLocaleLowerCase('pt-BR');
     return query ? this.definitions.filter(entry => entry.label.toLocaleLowerCase('pt-BR').includes(query)) : this.definitions;
   }
+  private readonly confirm = inject(ConfirmService);
   private readonly catalog = inject(IrpwConditionCatalogService);
 
   definitions = this.catalog.getDefinitions();
@@ -268,6 +271,27 @@ export class IrpwConditionsComponent {
     effect.targets = checked
       ? [...new Set([...effect.targets, target])]
       : effect.targets.filter(value => value !== target);
+  }
+
+  get canDelete(): boolean {
+    return !!this.draft && !Object.hasOwn(CONDITIONS, this.draft.code);
+  }
+
+  async deleteCondition(): Promise<void> {
+    const draft = this.draft;
+    if (!draft || !this.canDelete) return;
+    if (!await this.confirm.ask('Excluir “' + (draft.label.trim() || 'Nova condição') + '” do catálogo?') || draft !== this.draft) return;
+    const remaining = this.catalog.getDefinitions().filter(entry => entry.code !== draft.code);
+    try {
+      this.catalog.saveDefinitions(remaining);
+    } catch {
+      this.status.set('Não foi possível excluir a condição.');
+      return;
+    }
+    this.definitions = this.definitions.filter(entry => entry.code !== draft.code);
+    const next = this.filteredDefinitions[0] ?? this.definitions[0];
+    this.draft = next ? this.toDraft(next) : null;
+    this.status.set('Condição excluída.');
   }
 
   save(): void {

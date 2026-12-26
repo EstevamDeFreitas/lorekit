@@ -89,7 +89,7 @@ export class IrpwContentManagerComponent implements OnInit, OnDestroy {
     this.selectedItem = null;
     this.previewOpen = false;
   }
-  editorSection: 'general' | 'appearance' | 'equipment' | 'rules' = 'general';
+  editorSection: 'general' | 'appearance' | 'rules' = 'general';
   readonly categoryOptions = IRPW_ITEM_CATEGORIES.map((value) => ({
     value,
     label: IRPW_ITEM_CATEGORY_LABEL[value],

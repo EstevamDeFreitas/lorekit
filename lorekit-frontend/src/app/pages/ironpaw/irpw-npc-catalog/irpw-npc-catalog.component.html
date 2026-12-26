@@ -62,7 +62,7 @@
           @if (npc.id) {
             <app-button nativeType="button" size="xs" buttonType="secondary" label="Duplicar" (click)="duplicate()" [disabled]="form.dirty" />
             <app-button nativeType="button" size="xs" buttonType="secondary" icon="fa-box-archive" label="Arquivar" (click)="archive()" [disabled]="form.dirty || npc.archived" />
-            <app-button nativeType="button" size="xs" buttonType="danger" icon="fa-trash-can" label="Excluir PNJ" (click)="deleteNpc()" [disabled]="form.dirty" />
+            <app-button nativeType="button" size="xs" class="catalog-delete" buttonType="secondary" icon="fa-trash-can" label="Excluir PNJ" (click)="deleteNpc()" [disabled]="form.dirty" />
           }
           @if (form.dirty) {
             <app-button nativeType="button" size="xs" buttonType="secondary" label="Descartar alterações" (click)="cancel()" />

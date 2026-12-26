@@ -30,6 +30,7 @@ export const CONDITION = {
   UNBALANCED: 'UNBALANCED',
   EXHAUSTION: 'EXHAUSTION',
   VULNERABLE: 'VULNERABLE',
+  UNCONSCIOUS: 'UNCONSCIOUS',
   PANICKED: 'PANICKED',
   IMMOBILIZED: 'IMMOBILIZED',
 
@@ -445,6 +446,15 @@ export const CONDITIONS: Record<ConditionCode, ConditionDefinition> = {
     category: CONDITION_CATEGORY.CRITICAL_STATE,
     description:
       'O personagem imediatamente cai no chão beirando a inconsciência e solta tudo em suas mãos. Todas as rolagens possuem desvantagem, exceto Fortitude. Ao final de uma rodada, o personagem faz um teste com a perícia Fortitude com dificuldade crescente, começando como Rotineiro e indo até Difícil. Em uma falha, ele tem uma parada cardíaca e precisa de primeiros socorros o mais rápido possível. A dificuldade pausa quando a condição termina e resume seu crescimento ao adquiri-la novamente. Ela apenas retorna à Rotineira no final de um Descanso Completo. A condição termina automaticamente quando a fonte que está provocando ela se extingue.',
+  },
+
+  UNCONSCIOUS: {
+    code: CONDITION.UNCONSCIOUS,
+    icon: 'fa-bed',
+    color: '#a5b4fc',
+    label: 'Inconsciente',
+    category: CONDITION_CATEGORY.SPECIAL,
+    description: 'O personagem está fora da cena e não pode agir até ser acordado.',
   },
 
   PANICKED: {
