@@ -113,6 +113,22 @@ async function run() {
     await page.locator('.library input[type=file]').setInputFiles({ name: 'bad.map', mimeType: 'text/plain', buffer: Buffer.from('bad') });
     await page.locator('.library [role=alert]').waitFor();
     assert.equal(await page.locator('.cartography article').count(), 1);
+    for (const file of process.argv.slice(2).filter(arg => arg.endsWith('.map'))) {
+      const source = fs.readFileSync(file);
+      const seed = source.toString().split('|', 4)[3];
+      await page.locator('.library input[type=file]').setInputFiles(path.resolve(file));
+      await saved().catch(async error => {
+        console.error(file, await page.locator('.cartography').innerText());
+        throw error;
+      });
+      const migrated = await (await iframe.elementHandle()).contentFrame();
+      const header = await migrated.evaluate('window.testSerialize().split("|", 4)');
+      assert.equal(header[0], '1.164.0');
+      assert.equal(header[3], seed);
+      assert.ok(fs.readFileSync(file).equals(source));
+      await button('Voltar aos mapas').click();
+      console.log('Migrated', file);
+    }
     await page.locator('.library input[type=file]').setInputFiles({ name: 'Porto.map', mimeType: 'application/octet-stream', buffer: Buffer.from(nativeFile) });
     await saved();
     const imported = await (await iframe.elementHandle()).contentFrame();

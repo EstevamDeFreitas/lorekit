@@ -30,7 +30,7 @@ async function run() {
       unexpected.push(url.href);
       return route.abort();
     });
-    let snapshot;
+    let snapshot = process.argv[2] ? fs.readFileSync(process.argv[2], "utf8") : undefined;
     let cities;
     for (let cycle = 0; cycle < 2; cycle++) {
       await page.goto(app);
@@ -48,7 +48,7 @@ async function run() {
         };
         document.querySelector('iframe').contentWindow.postMessage('lorekit-map:1', origin, [channel.port2]);
       }, maps);
-      await page.waitForFunction(() => window.version === '1.163.2');
+      await page.waitForFunction(() => window.version === '1.164.0');
       const request = async payload => {
         await page.evaluate(message => {
           window.reply = null;
@@ -61,6 +61,10 @@ async function run() {
       assert.equal(await evaluate('localStorage.getItem("probe")'), null);
       await evaluate('localStorage.setItem("probe", "test")');
       if (!cycle) {
+        if (snapshot) {
+          const original = JSON.parse(snapshot.split('\r\n')[15]);
+          assert.deepEqual(await evaluate('FMG.pack.burgs.map(city => city.population ?? null)'), original.map(city => city.population ?? null));
+        }
         await checkEdit(evaluate);
         assert.ok(await page.evaluate(() => window.dirty));
         const result = await request({ type: 'serialize' });
@@ -69,6 +73,8 @@ async function run() {
         const records = snapshot.split('\r\n');
         console.log('Native records', records.length, 'bytes', Buffer.byteLength(snapshot));
         assert.equal(records.length, 57);
+        assert.ok(records[0].startsWith('1.164.0|'));
+        assert.ok(!JSON.parse(records[50]).order.includes('debug'));
         cities = JSON.parse(records[15]).map(city => city.population);
       } else {
         assert.deepEqual(await evaluate('FMG.pack.burgs.map(city => city.population ?? null)'), cities.map(p => p ?? null));

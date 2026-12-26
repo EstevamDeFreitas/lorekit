@@ -3,7 +3,7 @@ const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const asar = require('@electron/asar');
 
-const rev = 'df91d58a39a87a8d4d45b5a7d4f93b2483b61f4d';
+const rev = '2d77578cf10b91b6abd47253885c4448afc5dca3';
 const cwd = path.resolve(__dirname, '../.azgaar-source');
 const output = path.join(cwd, 'dist-electron/renderer');
 const git = (...args) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
@@ -31,17 +31,27 @@ async function build() {
       const { Load } = await import("@/services/io/load");
       window.dispatchEvent(new CustomEvent("lorekit-ready", {detail: {
         serialize: () => Save.prepareMapData(),
-        load: async records => {
+        load: async content => {
           document.getElementById("coas").innerHTML = "";
-          await Load.parseLoadedData(records, VERSION, true);
+          await Load.loadLorekit(content);
         }
       }}));`);
     patch('src/app/lifecycle.ts', /if \(workingMinutes < 1\) \{\s*regenerateMap\(config\);\s*return;\s*\}/, '');
     patch('src/services/io/load.ts', 'function parseLoadedData(data: string[], mapVersion: string | null)',
       'function parseLoadedData(data: string[], mapVersion: string | null, strict = false)');
+    patch('src/services/io/load.ts', 'Options.applyLoaded(settings);',
+      'if (strict && settings.viewOnly) throw Error(); Options.applyLoaded(settings);');
     patch('src/services/io/load.ts', /log\.error\(error\);\s*StatusLine\.clear\(\);/,
       'if (strict) throw error; log.error(error); StatusLine.clear();');
-    patch('src/services/io/load.ts', 'export const Load = {', 'export const Load = { parseLoadedData,');
+    patch('src/services/io/load.ts', 'export const Load = {', `
+      async function loadLorekit(content: string) {
+        const records = splitRecords(content);
+        const version = parseMapVersion(records[0].split("|")[0]);
+        if (records.length < 10 || !isValidVersion(version) ||
+            compareVersions(version, "0.70.0").isOlder || compareVersions(version, VERSION).isNewer) throw Error();
+        await parseLoadedData(records, version, true);
+      }
+      export const Load = { loadLorekit,`);
     patch('src/model/graph/pack-generator.ts', 'this.revision++;',
       'this.revision++; window.dispatchEvent(new Event("lorekit-changed"));');
     patch('src/services/local-db.ts', /^[\s\S]+$/, `
@@ -63,7 +73,7 @@ async function build() {
     });
     patch('src/model/economy/goods-generator.ts', /const methods = .*\s+const spread = new Function.*;/,
       'const spread = methods => { switch (good.distribution) { ' + cases.join('\n') + ' default: return false; } };');
-    patch('src/controllers/political/burgs/burg-editor.ts', 'const preview = Burgs.getPreview(burg).preview;', 'const preview = null;');
+    patch('src/controllers/political/burgs/burg-editor.ts', 'const request = BurgPreview.get(pack.burgs[selectedId]);', 'const request = Promise.resolve(null);');
     patch('src/main.ts', 'void start();', `
       // Every temporary partition would otherwise be treated as a first visit.
       localStorage.setItem('version', '${require(path.join(cwd, 'package.json')).version}');

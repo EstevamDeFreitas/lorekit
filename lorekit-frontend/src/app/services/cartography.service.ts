@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { DbProvider } from '../database/db-provider.service';
 
-export const ENGINE_VERSION = '1.163.2';
+export const ENGINE_VERSION = '1.164.0';
 export const MAX_MAP_BYTES = 32 * 1024 * 1024;
 
 export interface MapSummary {
@@ -12,23 +12,71 @@ export interface MapSummary {
   updatedAt: string;
 }
 
-export function validateMap(content: string) {
+async function readGzip(file: Blob) {
+  const reader = file.stream().pipeThrough(new DecompressionStream('gzip')).getReader();
+  const chunks: BlobPart[] = [];
+  let size = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if ((size += value.byteLength) > MAX_MAP_BYTES) {
+      await reader.cancel();
+      throw Error('O mapa descompactado excede 32 MB.');
+    }
+    chunks.push(Uint8Array.from(value));
+  }
+  return new Blob(chunks).text();
+}
+
+export async function readMapFile(file: Blob) {
+  if (file.size > MAX_MAP_BYTES) throw Error('Escolha um arquivo .map de até 32 MB.');
+  const [a, b] = new Uint8Array(await file.slice(0, 2).arrayBuffer());
+  let content = a === 31 && b === 139 ? await readGzip(file) : await file.text();
+  if (!content.slice(0, 16).includes('|')) {
+    try { content = decodeURIComponent(atob(content)); }
+    catch { throw Error('Arquivo .map inválido.'); }
+  }
+  validateMap(content, true);
+  return content;
+}
+
+export function validateMap(content: string, allowLegacy = false) {
   if (!content || content.length > MAX_MAP_BYTES || new Blob([content]).size > MAX_MAP_BYTES) {
     throw Error('Escolha um arquivo .map de até 32 MB.');
   }
-  const records = content.split('\r\n', 58);
+  // Legacy SVG may span several lines. Match the engine's grid boundary.
+  const separator = content.includes('\r\n') ? '\r\n' : '\n';
+  const records = content.split(separator, 1001);
+  const gridIndex = records.findIndex(line => line.startsWith('{"spacing"'));
+  if (gridIndex > 6) records.splice(5, gridIndex - 5, '');
   const [version, , , seed, width, height] = records[0].split('|');
-  if (/^\d+\.\d+\.\d+$/.test(version) && version !== ENGINE_VERSION) {
-    throw Error('Versão incompatível. Use um mapa do Azgaar ' + ENGINE_VERSION + '.');
+  const legacy = version !== ENGINE_VERSION;
+  if (legacy && /^\d+\.\d+(?:\.\d+|[a-z])?$/.test(version)) {
+    const [major, minor, patch] = version.split('.');
+    const parts = [+major, parseInt(patch ? minor : minor.slice(0, 2)), parseInt(patch ?? minor.slice(2)) || 0];
+    const current = ENGINE_VERSION.split('.').map(Number);
+    const diff = parts.findIndex((n, i) => n !== current[i]);
+    if (diff >= 0 && parts[diff] > current[diff]) {
+      throw Error('Versão incompatível. Este mapa é mais recente que o Azgaar ' + ENGINE_VERSION + '.');
+    }
+    if (!allowLegacy) throw Error('Versão incompatível. Salve com o Azgaar ' + ENGINE_VERSION + '.');
+    if (!parts[0] && parts[1] < 70) throw Error('Versão incompatível. Use mapas a partir do Azgaar 0.70.0.');
+  } else if (legacy) {
+    throw Error('Versão de mapa inválida.');
   }
   try {
-    if (version !== ENGINE_VERSION || records.length !== 57 || !seed ||
+    if ((legacy ? records.length < 16 : records.length !== 57) || !seed ||
         ![width, height].every(n => Number.isFinite(+n) && +n > 0 && +n <= 20000)) throw Error();
-    const options = JSON.parse(records[1]);
     const grid = JSON.parse(records[6]);
-    if (!options?.lore || options.viewOnly || !Array.isArray(grid.points) || !grid.points.length ||
-        grid.points.length > 200000 || !Array.isArray(JSON.parse(records[15])) ||
-        !JSON.parse(records[48]) || !Array.isArray(JSON.parse(records[56]))) throw Error();
+    if (!Array.isArray(grid.points) || !grid.points.length || grid.points.length > 200000 ||
+        !Array.isArray(JSON.parse(records[15]))) throw Error();
+    // Some early versions used pipe-delimited settings. Check JSON flags before migration.
+    const options = records[1].trimStart().startsWith('{') ? JSON.parse(records[1]) : null;
+    if (options?.viewOnly) throw Error();
+    if (!legacy || version === '1.163.2') {
+      if (records.length !== 57 || !options?.lore ||
+          !JSON.parse(records[48]) || !Array.isArray(JSON.parse(records[56]))) throw Error();
+    }
     return { seed, version };
   } catch {
     throw Error('Arquivo .map inválido, incompleto ou sem permissão de edição.');
@@ -76,10 +124,9 @@ export class CartographyService {
       [map.worldId, map.id, map.revisionId])[0]?.values[0];
     if (!row || !(row[0] instanceof Uint8Array)) throw Error('Mapa indisponível. Atualize a lista.');
     try {
-      const stream = new Blob([Uint8Array.from(row[0])]).stream().pipeThrough(new DecompressionStream('gzip'));
-      const content = await new Response(stream).text();
+      const content = await readGzip(new Blob([Uint8Array.from(row[0])]));
       if (await digest(content) !== row[1]) throw Error();
-      validateMap(content);
+      validateMap(content, true);
       return content;
     } catch {
       throw Error('O conteúdo deste mapa está corrompido ou é incompatível. Os dados foram preservados.');

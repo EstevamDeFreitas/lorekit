@@ -10,7 +10,7 @@ import { AppearanceEffectsService } from '../../services/appearance-effects.serv
 import { GlobalParameterService } from '../../services/global-parameter.service';
 import { TabManagerService } from '../../services/tab-manager.service';
 import { WorldStateService } from '../../services/world-state.service';
-import { CartographyService, ENGINE_VERSION, MapSummary, MAX_MAP_BYTES, validateMap } from '../../services/cartography.service';
+import { CartographyService, ENGINE_VERSION, MapSummary, MAX_MAP_BYTES, readMapFile } from '../../services/cartography.service';
 import { isElectronRuntime } from '../../utils/runtime-platform';
 import { PendingSaveEventDetail, pendingSaveEventMatchesTab } from '../../utils/pending-save-event';
 import { MapSession } from './map-session';
@@ -121,8 +121,7 @@ export class CartographyComponent implements OnDestroy {
     this.busy.set(true);
     try {
       if (!/\.map$/i.test(file.name) || file.size > MAX_MAP_BYTES) throw Error('Selecione um arquivo .map de até 32 MB.');
-      const content = await file.text();
-      validateMap(content);
+      const content = await readMapFile(file);
       this.start(file.name.slice(0, -4).trim().slice(0, 100) || 'Mapa importado', content);
     } catch (error) { this.report(error); this.busy.set(false); }
   }

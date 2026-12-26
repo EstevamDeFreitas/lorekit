@@ -26,24 +26,30 @@ A migração local 13 cria CartographyMap e CartographyRevision. A associação 
 
 O banco local usa a persistência atômica do desktop ou o armazenamento do perfil web ativo. Mapas não entram na sincronização entre dispositivos. Limpar dados do site ou substituir o banco pode removê-los. O histórico ainda não tem interface de restauração ou política de retenção e o banco cresce conforme novas revisões são gravadas. O Marco 006 cobre esses fluxos, backup por universo, exportações e autosave periódico.
 
-A importação aceita .map de texto editável do Azgaar 1.163.2, com 57 registros separados por CRLF, até 32 MiB e 200 mil pontos. Arquivos de outras versões, .gz, modo somente leitura e variantes em base64 não são aceitos nesta etapa. Um arquivo importado ganha um mapa separado. O processo valida o cabeçalho e a estrutura, executa o carregador nativo no iframe e só então solicita nova serialização. O conteúdo SVG não é inserido no DOM Angular.
+### Marco 3.1 — Compatibilidade de mapas
+
+Importe um arquivo editável com extensão .map em texto, base64 do Azgaar ou gzip. Os limites são 32 MiB antes e depois da descompactação e 200 mil pontos. O editor aceita CRLF e LF. Versões posteriores a 1.164.0, anteriores ao limite nativo de 0.70.0 e mapas somente para leitura são recusados. Dentro dessa faixa, a compatibilidade depende da estrutura do arquivo e das migrações disponíveis no Azgaar.
+
+O Lorekit confere o cabeçalho e os dados básicos. O editor isolado interpreta a versão de origem e aplica as migrações nativas. Apenas depois disso o Lorekit cria um mapa separado no formato atual. O arquivo original permanece intacto. Ao abrir um mapa do Marco 3, a migração acontece em memória. Salvar cria uma revisão em 1.164.0 e mantém a anterior.
+
+O teste Windows offline importou arquivos 1.112.1, 1.139.4, 1.143.1, 1.154.0 e 1.163.2, conferindo a seed e a integridade do original. A política de segurança bloqueou fontes e texturas remotas. Na amostra 1.143.1 o Chromium também apontou caminhos SVG inválidos. A aparência de mapas antigos pode variar.
 
 ## Origem e manutenção
 
-[Azgaar 1.163.2](https://github.com/Azgaar/Fantasy-Map-Generator/tree/df91d58a39a87a8d4d45b5a7d4f93b2483b61f4d) oferece modo Vite electron com caminhos relativos e remoção de analytics. O Lorekit versiona apenas o renderer compilado em `cartography/azgaar.asar` e seus avisos. Isso dispensa submódulo, instalação de outro Electron e rede no build normal. O electron-builder copia o arquivo e as licenças para resources/cartography fora do app.asar.
+[Azgaar 1.164.0](https://github.com/Azgaar/Fantasy-Map-Generator/tree/2d77578cf10b91b6abd47253885c4448afc5dca3) oferece modo Vite electron com caminhos relativos e remoção de analytics. O Lorekit versiona apenas o renderer compilado em `cartography/azgaar.asar` e seus avisos. Isso dispensa submódulo, instalação de outro Electron e rede no build normal. O electron-builder copia o arquivo e as licenças para resources/cartography fora do app.asar.
 
 Pontos de integração no upstream, relativos a src:
 
 - main.ts carrega o catálogo e app/index.ts. app/lifecycle.ts gera e regenera o mapa.
-- services/io/save.ts expõe Save.prepareMapData, services/io/load.ts expõe Load.parseLoadedData por patch com propagação de falhas e services/io/export.ts concentra exportações visuais e GeoJSON.
-- renderers/draw-burg-icons.ts gera elementos SVG com data-id. controllers/political/burgs/burg-editor.ts expõe BurgEditor.open. Apenas os testes leem FMG.pack para conferir a edição.
+- services/io/save.ts expõe Save.prepareMapData. O patch em services/io/load.ts cria Load.loadLorekit, que usa splitRecords, parseMapVersion e parseLoadedData com propagação de falhas.
+- Os testes abrem o editor pelo rótulo de uma cidade. A prévia externa de cidades permanece desativada no pacote offline.
 - index.css e assets/icons.css definem a apresentação. services/fonts.ts lista fontes externas.
 
 Para reconstruir, instale as dependências da raiz e do frontend. Use Node 24 ou superior conforme o upstream. A validação local usou Node 22.17.1 com Vite direto. Na raiz, com uma cópia limpa dedicada ao build:
 
 ```powershell
 git clone https://github.com/Azgaar/Fantasy-Map-Generator.git .azgaar-source
-git -C .azgaar-source checkout --detach df91d58a39a87a8d4d45b5a7d4f93b2483b61f4d
+git -C .azgaar-source checkout --detach 2d77578cf10b91b6abd47253885c4448afc5dca3
 npm ci --prefix .azgaar-source --ignore-scripts --no-audit
 npm run build:cartography
 ```
@@ -65,6 +71,8 @@ node cartography/packaged-test.cjs --dev
 # Distribuição local sem publicação
 node_modules/.bin/electron-builder.cmd --win --dir --publish never --config.directories.output=dist_electron/cartography-check --config.win.signAndEditExecutable=false
 node cartography/packaged-test.cjs
+# Opcionalmente, valide os exemplos antigos do checkout do Azgaar
+node cartography/packaged-test.cjs .azgaar-source/tests/fixtures/1.112.1.map .azgaar-source/tests/fixtures/1.139.4.map .azgaar-source/tests/fixtures/1.143.1.map .azgaar-source/tests/fixtures/1.154.0.map
 ```
 
 | Cenário | Resultado |

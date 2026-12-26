@@ -15,7 +15,7 @@
   const origins = new Set(['lorekit://app', 'https://app.lorekit.online', 'http://localhost:4401', 'http://127.0.0.1:4401']);
   const panels = new Map([['layers', 'layersTab'], ['options', 'optionsTab'], ['tools', 'toolsTab']]);
   let port;
-  const version = '1.163.2';
+  const version = '1.164.0';
   let io;
   let session;
   let loading = false;
@@ -53,9 +53,7 @@
         loading = true;
         if (data.content !== undefined) {
           if (typeof data.content !== 'string' || data.content.length > 33554432) throw Error();
-          const records = data.content.split('\r\n', 58);
-          if (records.length !== 57 || !records[0].startsWith(version + '|')) throw Error();
-          await io.load(records);
+          await io.load(data.content);
         }
         if (!window.FMG.pack?.cells?.i?.length || typeof data.name !== 'string' || !data.name.trim() || data.name.length > 100) throw Error();
         window.FMG.Lore.rename(data.name);

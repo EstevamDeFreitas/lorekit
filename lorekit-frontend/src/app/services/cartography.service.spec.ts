@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { DbProvider } from '../database/db-provider.service';
 import { openSqliteDatabase } from '../database/database.helper';
 import { runLocalMigrations } from '../database/local-migrations';
-import { CartographyService, ENGINE_VERSION, validateMap } from './cartography.service';
+import { CartographyService, ENGINE_VERSION, readMapFile, validateMap } from './cartography.service';
 
 describe('CartographyService', () => {
   const sample = (seed: string) => {
@@ -28,6 +28,36 @@ describe('CartographyService', () => {
     store = TestBed.inject(CartographyService);
   });
   afterEach(() => provider.close());
+
+  it('opens a Marco 3 revision and preserves it when saving an upgraded map', async () => {
+    const map = await store.save('a', 'Ilhas', sample('1'));
+    const original = sample('1').replace(ENGINE_VERSION, '1.163.2');
+    const gzip = new Blob([original]).stream().pipeThrough(new CompressionStream('gzip'));
+    const bytes = new Uint8Array(await new Response(gzip).arrayBuffer());
+    const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(original));
+    const hex = Array.from(new Uint8Array(hash), n => n.toString(16).padStart(2, '0')).join('');
+    const db = provider.getDb();
+    db.run('UPDATE CartographyRevision SET content=?,hash=?,engineVersion=? WHERE id=?',
+      [bytes, hex, '1.163.2', map.revisionId]);
+    expect(await store.load(map)).toBe(original);
+    const updated = await store.save('a', map.name, sample('1'), map);
+    expect(await store.load(updated)).toBe(sample('1'));
+    expect(db.exec('SELECT engineVersion,hash FROM CartographyRevision ORDER BY revision')[0].values)
+      .toEqual([['1.163.2', hex], [ENGINE_VERSION, jasmine.any(String)]]);
+  });
+
+  it('imports earlier versions without allowing legacy writes', async () => {
+    const old = sample('1').replace(ENGINE_VERSION, '1.163.2').replaceAll('\r\n', '\n');
+    expect(() => validateMap(old)).toThrow();
+    expect(await readMapFile(new Blob([old]))).toBe(old);
+    expect(await readMapFile(new Blob([btoa(encodeURIComponent(old))]))).toBe(old);
+    const gzip = new Blob([old]).stream().pipeThrough(new CompressionStream('gzip'));
+    expect(await readMapFile(await new Response(gzip).blob())).toBe(old);
+    for (const version of ['0.69.0', '1.164.1', '2.0.0']) {
+      await expectAsync(readMapFile(new Blob([old.replace('1.163.2', version)]))).toBeRejectedWithError(/incompatível/);
+    }
+    expect(() => validateMap(old.replace('"lore"', '"viewOnly":true,"lore"'), true)).toThrow();
+  });
 
   it('migrates v12 databases without deleting worlds', () => {
     const db = provider.getDb();
