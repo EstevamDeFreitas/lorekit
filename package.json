@@ -6,7 +6,7 @@
   "scripts": {
     "build:cartography": "node cartography/build.cjs",
     "test:cartography": "node cartography/test.cjs",
-    "start": "concurrently \"npm run run:frontend\" \"electron .\"",
+    "start": "concurrently --kill-others-on-fail \"npm run run:frontend\" \"node scripts/wait-for-frontend.cjs && electron .\"",
     "build:frontend": "cd lorekit-frontend && npm run build",
     "run:frontend": "cd lorekit-frontend && ng serve",
     "test": "echo \"Error: no test specified\" && exit 1",
@@ -62,5 +62,9 @@
   "author": "Estevam de Freitas Junior",
   "dependencies": {
     "electron-updater": "^6.6.2"
+  },
+  "allowScripts": {
+    "electron@37.3.1": true,
+    "electron-winstaller@5.4.0": true
   }
 }
