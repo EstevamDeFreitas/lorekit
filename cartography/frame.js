@@ -36,10 +36,20 @@
   };
   window.addEventListener('lorekit-ready', event => { io = event.detail; announce(); });
 
+  // Only trust persisted IDs on the initial load. Clones and replacements
+  // created by the editor must never inherit an existing object's identity.
+  let identities = new WeakMap();
+  const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
   function list(kind) {
     const pack = FMG.pack;
     const result = [];
-    for (const item of pack[collections[kind]] ?? []) {
+    const items = pack[collections[kind]] ?? [];
+    const counts = new Map();
+    if (!active) for (const item of items) {
+      const id = item?.lorekitId;
+      if (typeof id === 'string' && uuid.test(id)) counts.set(id, (counts.get(id) ?? 0) + 1);
+    }
+    for (const item of items) {
       if (!item || item.removed || !Number.isSafeInteger(item.i) || item.i < 0 ||
           (!item.i && ['burg','state','province','culture','religion'].includes(kind))) continue;
       const points = item.points;
@@ -48,19 +58,23 @@
         points?.[Math.floor(points.length / 2)] ?? pack.cells.p[cell];
       if (!point || !Number.isFinite(point[0]) || !Number.isFinite(point[1])) continue;
       const name = item.name || item.type || item.group || kind + ' ' + item.i;
-      result.push({ ref: { kind, engineId: String(item.i) }, name: String(name).slice(0, 300),
+      const stableId = identities.get(item) ??
+        (counts.get(item.lorekitId) === 1 ? item.lorekitId : crypto.randomUUID());
+      identities.set(item, stableId);
+      item.lorekitId = stableId;
+      result.push({ ref: { kind, engineId: String(item.i), stableId }, name: String(name).slice(0, 300),
         position: { x: point[0], y: point[1] }, population: Number.isFinite(item.population) ? item.population : undefined });
     }
     return result;
   }
-  const key = feature => feature.ref.kind + ':' + feature.ref.engineId;
+  const key = feature => feature.ref.kind + ':' + feature.ref.stableId;
   function scan(notify) {
     const next = new Map();
     for (const kind of kinds) for (const feature of list(kind)) {
       const id = key(feature);
       next.set(id, feature);
       const old = previous.get(id);
-      if (notify && (!old || old.name !== feature.name || old.population !== feature.population ||
+      if (notify && (!old || old.ref.engineId !== feature.ref.engineId || old.name !== feature.name || old.population !== feature.population ||
           old.position.x !== feature.position.x || old.position.y !== feature.position.y)) {
         send({ type: old ? 'feature.updated' : 'feature.created', feature });
       }
@@ -91,7 +105,15 @@
     send({ type: 'changed' });
   }
 
-  for (const event of ['change', 'input', 'map:generated', 'lorekit-name', 'lorekit-changed']) {
+  window.addEventListener('map:generated', () => {
+    if (!active || loading) return;
+    identities = new WeakMap();
+    select(null);
+    scan(false);
+    send({ type: 'map.regenerated' });
+    changed();
+  });
+  for (const event of ['change', 'input', 'lorekit-name', 'lorekit-changed']) {
     window.addEventListener(event, changed, true);
   }
   window.addEventListener('click', event => {
@@ -137,6 +159,7 @@
       switch (data.type) {
         case 'map.serialize': {
           if (FMG.options.app.mode) return fail('editing');
+          scan(true);
           const content = io.serialize();
           dirty = false;
           return reply({ type: 'serialized', content });
@@ -146,7 +169,8 @@
           return reply({ type: 'features', features: data.kind ? list(data.kind) : kinds.flatMap(list) });
         case 'feature.select': {
           if (!kinds.includes(data.ref?.kind) || typeof data.ref.engineId !== 'string') return fail('invalid');
-          const feature = list(data.ref.kind).find(item => item.ref.engineId === data.ref.engineId);
+          const feature = list(data.ref.kind).find(item => item.ref.engineId === data.ref.engineId &&
+            item.ref.stableId === data.ref.stableId);
           if (!feature) return fail('missing');
           FMG.zoomTo(feature.position.x, feature.position.y, 5, 350);
           select(feature);

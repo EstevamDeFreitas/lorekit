@@ -2,7 +2,7 @@ import { ENGINE_VERSION, MAX_MAP_BYTES } from '../../services/cartography.servic
 
 const kinds = ['burg', 'state', 'province', 'culture', 'religion', 'marker', 'region', 'route', 'river'] as const;
 export type FeatureKind = typeof kinds[number];
-export interface FeatureRef { kind: FeatureKind; engineId: string }
+export interface FeatureRef { kind: FeatureKind; engineId: string; stableId: string }
 export interface MapFeature {
   ref: FeatureRef;
   name: string;
@@ -20,7 +20,7 @@ type Command =
   | { type: 'layer.setVisibility'; layer: string; visible: boolean }
   | { type: 'theme.apply'; theme: string }
   | { type: 'panel.open'; panel: Panel };
-type Notification = 'focus' | 'changed' | 'save' | 'feature.selected' | 'feature.updated' | 'feature.created' | 'feature.deleted';
+type Notification = 'focus' | 'changed' | 'save' | 'map.regenerated' | 'feature.selected' | 'feature.updated' | 'feature.created' | 'feature.deleted';
 
 const messages = {
   timeout: 'O editor demorou para responder. Tente novamente.',
@@ -36,6 +36,7 @@ export class MapSessionError extends Error {
   constructor(readonly code: keyof typeof messages) { super(messages[code]); }
 }
 const isFeature = (item: MapFeature) => kinds.includes(item?.ref?.kind) &&
+  typeof item.ref.stableId === 'string' && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(item.ref.stableId) &&
   typeof item.ref.engineId === 'string' && /^\d{1,16}$/.test(item.ref.engineId) &&
   typeof item.name === 'string' && item.name.length <= 300 &&
   Number.isFinite(item.position?.x) && Number.isFinite(item.position?.y) &&
@@ -67,7 +68,7 @@ export class MapSession {
       if (data.requestId === undefined && data.type !== 'ready') {
         if (this.state !== 'active') return;
         switch (data.type) {
-          case 'focus': case 'changed': case 'save': this.notify(data.type); break;
+          case 'focus': case 'changed': case 'save': case 'map.regenerated': this.notify(data.type); break;
           case 'feature.selected':
             if (data.feature === null) return this.notify(data.type);
             if (isFeature(data.feature)) this.notify(data.type, data.feature);

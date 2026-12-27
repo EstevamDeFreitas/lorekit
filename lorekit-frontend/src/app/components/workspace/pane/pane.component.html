@@ -2,6 +2,14 @@
 @if (!tabsInHeader()) { <app-workspace-tab-bar [pane]="pane()" /> }
 
 <!-- Content area -->
+@if (mapLinks().length) {
+  <nav aria-label="Vínculos cartográficos" class="flex shrink-0 gap-2 overflow-x-auto px-3 py-1">
+    @for (link of mapLinks(); track link.id) {
+      <app-button nativeType="button" size="xs" buttonType="secondary" icon="fa-map-location-dot"
+        [label]="link.mapName + ' · ' + link.featureName" (click)="showOnMap(link)" />
+    }
+  </nav>
+}
 <div
   class="workspace-pane-content flex-1 overflow-hidden relative"
   [class.workspace-pane-content--focused]="focused()"

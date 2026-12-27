@@ -1,8 +1,31 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
+import { EntityWorldScopeService } from './entity-world-scope.service';
+import { EntityChangeService } from './entity-change.service';
+import type { MapFeature } from '../pages/cartography/map-session';
+import type { TabEntityType } from '../models/workspace.model';
 import { DbProvider } from '../database/db-provider.service';
 
 export const ENGINE_VERSION = '1.164.0';
 export const MAX_MAP_BYTES = 32 * 1024 * 1024;
+
+const tables = {
+  Location: 'Localidade', Character: 'Personagem', Organization: 'Organização',
+  Culture: 'Cultura', Species: 'Espécie', Object: 'Objeto', Document: 'Documento',
+  Timeline: 'Linha do tempo',
+};
+type Table = keyof typeof tables;
+export const mapEntityTypes = (Object.keys(tables) as Table[]).map(table => ({ table, label: tables[table] }));
+export interface NewMapEntity { table: Table; label: string }
+export interface MapEntity { table: Table; id: string; label: string; category: string }
+export interface MapLink {
+  id: string; mapId: string; worldId: string; mapName: string; revisionId: string;
+  kind: string; stableId: string; featureName: string; x: number; y: number;
+  entity?: MapEntity;
+}
+
+export function matchesLink(link: MapLink, feature: MapFeature) {
+  return link.kind === feature.ref.kind && link.stableId === feature.ref.stableId;
+}
 
 export interface MapSummary {
   id: string;
@@ -91,7 +114,108 @@ async function digest(content: string) {
 @Injectable({ providedIn: 'root' })
 export class CartographyService {
   private readonly provider = inject(DbProvider);
+  private readonly entityChanges = inject(EntityChangeService);
   readonly readOnly = this.provider.readOnly;
+  readonly destination = signal<MapLink | null>(null);
+  private readonly changes = signal(0);
+
+  constructor() {
+    this.provider.subscribeToMutations(() => this.changes.update(n => n + 1));
+  }
+
+  private scope(worldId: string) {
+    return new EntityWorldScopeService(this.provider).getEntityKeysForWorld(worldId);
+  }
+
+  private entities(table: Table, scope: Set<string>, id?: string): MapEntity[] {
+    if (!Object.hasOwn(tables, table)) return [];
+    const column = table === 'Document' ? 'title' : 'name';
+    const rows = this.provider.getDb().exec(
+      'SELECT id,' + column + ' FROM "' + table + '"' + (id ? ' WHERE id=?' : ''), id ? [id] : []
+    )[0]?.values ?? [];
+    return rows.filter(row => scope.has(table + ':' + row[0])).map(([key, label]) =>
+      ({ table, id: String(key), label: String(label || 'Sem título'), category: tables[table] }));
+  }
+
+  search(worldId: string, term: string) {
+    this.changes();
+    const query = term.trim().toLocaleLowerCase();
+    if (!query) return [];
+    const scope = this.scope(worldId);
+    return (Object.keys(tables) as Table[]).flatMap(table => this.entities(table, scope))
+      .filter(entity => entity.label.toLocaleLowerCase().includes(query))
+      .sort((a, b) => a.label.localeCompare(b.label)).slice(0, 20);
+  }
+
+  forEntity(type: TabEntityType, id: string) {
+    const table = type === 'Specie' ? 'Species' : type;
+    if (!Object.hasOwn(tables, table) || !this.provider.ready()) return [];
+    return this.links(undefined, table, id).filter(link => link.entity);
+  }
+
+  links(mapId?: string, table?: string, id?: string): MapLink[] {
+    this.changes();
+    if (!this.provider.ready() || (!mapId && (!table || !id))) return [];
+    const rows = this.provider.getDb().exec(
+      'SELECT l.id,l.mapId,m.worldId,m.name,l.revisionId,l.kind,l.stableId,l.featureName,l.x,l.y,l.entityTable,l.entityId ' +
+      'FROM CartographyLink l JOIN CartographyMap m ON m.id=l.mapId WHERE m.deletedAt IS NULL AND ' +
+      (mapId ? 'l.mapId=?' : 'l.entityTable=? AND l.entityId=?'), mapId ? [mapId] : [table!, id!]
+    )[0]?.values ?? [];
+    const scopes = new Map<string, Set<string>>();
+    return rows.map(row => {
+      const [key, map, worldId, mapName, revisionId, kind, stableId, featureName, x, y, target, entityId] = row.map(String);
+      if (!scopes.has(worldId)) scopes.set(worldId, this.scope(worldId));
+      const entity = this.entities(target as Table, scopes.get(worldId)!, entityId)[0];
+      return { id: key, mapId: map, worldId, mapName, revisionId, kind, stableId, featureName, x: +x, y: +y, entity };
+    });
+  }
+
+  async link(map: MapSummary, feature: MapFeature, target: MapEntity | NewMapEntity) {
+    const id = crypto.randomUUID();
+    const db = this.provider.getDb();
+    const creating = !('id' in target);
+    const entity = { table: target.table, id: 'id' in target ? target.id : crypto.randomUUID() };
+    const relationshipId = crypto.randomUUID();
+    await this.commit(() => {
+      this.checkCurrent(map);
+      if (creating) {
+        const name = target.label.trim();
+        if (!Object.hasOwn(tables, entity.table) || !name || name.length > 150) {
+          throw Error('Escolha um tipo e informe um nome de até 150 caracteres.');
+        }
+        const crud = this.provider.getCrudHelper();
+        const fields = entity.table === 'Document' ? { title: name, content: '' } : { name, description: '' };
+        crud.create(entity.table, { id: entity.id, ...fields });
+        crud.create('Relationship', { id: relationshipId, parentTable: 'World', parentId: map.worldId,
+          entityTable: entity.table, entityId: entity.id });
+      }
+      if (!entity.id || !this.entities(entity.table, this.scope(map.worldId), entity.id).length) {
+        throw Error('Esta entidade não pertence ao mundo do mapa.');
+      }
+      const { kind, stableId, engineId } = feature.ref;
+      if (!stableId || this.links(map.id).some(link => matchesLink(link, feature) &&
+          link.entity?.table === entity.table && link.entity.id === entity.id)) throw Error('Vínculo inválido ou já existente.');
+      db.run('INSERT INTO CartographyLink (id,mapId,revisionId,kind,stableId,engineId,featureName,x,y,entityTable,entityId) ' +
+        'VALUES (?,?,?,?,?,?,?,?,?,?,?)', [id, map.id, map.revisionId, kind, stableId, engineId, feature.name,
+          feature.position.x, feature.position.y, entity.table, entity.id]);
+    }, () => {
+      db.run('DELETE FROM CartographyLink WHERE id=?', [id]);
+      if (creating) {
+        db.run('DELETE FROM Relationship WHERE id=?', [relationshipId]);
+        db.run('DELETE FROM "' + entity.table + '" WHERE id=?', [entity.id]);
+      }
+    });
+    if (creating) this.entityChanges.notifySave(entity.table, entity.id);
+  }
+
+  async unlink(map: MapSummary, id: string) {
+    const db = this.provider.getDb();
+    this.checkCurrent(map);
+    const row = db.exec('SELECT * FROM CartographyLink WHERE mapId=? AND id=?', [map.id, id])[0]?.values[0];
+    if (!row) throw Error('Vínculo indisponível.');
+    await this.commit(() => db.run('DELETE FROM CartographyLink WHERE mapId=? AND id=?', [map.id, id]),
+      () => db.run('INSERT INTO CartographyLink VALUES (?,?,?,?,?,?,?,?,?,?,?)', row));
+  }
 
   onWorldChange(refresh: () => void) {
     let previous = JSON.stringify(this.worlds());

@@ -86,8 +86,8 @@
           }
           @case ('localities') {
             <div class="w-full flex-1">
-              @if (locationListComponent) {
-                <ng-container *ngComponentOutlet="locationListComponent; inputs: { worldId: currentWorld.id }"></ng-container>
+              @if (locationListComponent(); as list) {
+                <ng-container *ngComponentOutlet="list; inputs: { worldId: currentWorld.id }"></ng-container>
               } @else {
                 <p class="world-info-loading">Carregando localidades...</p>
               }

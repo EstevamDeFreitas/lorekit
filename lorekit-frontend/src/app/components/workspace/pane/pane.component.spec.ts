@@ -66,6 +66,8 @@ describe('WorkspacePaneComponent', () => {
           provide: DbProvider,
           useValue: {
             getCrudHelper: () => ({}),
+            ready: () => false,
+            subscribeToMutations: () => () => {},
           },
         },
       ],

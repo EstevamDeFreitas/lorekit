@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, OnDestroy, computed, effect, inject, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, OnDestroy, computed, effect, inject, signal, untracked } from '@angular/core';
+import { DatePipe, DecimalPipe } from '@angular/common';
+import { CdkDrag, CdkDragHandle } from '@angular/cdk/drag-drop';
 import { DomSanitizer } from '@angular/platform-browser';
 import { ButtonComponent } from '../../components/button/button.component';
 import { IconButtonComponent } from '../../components/icon-button/icon-button.component';
@@ -10,13 +11,13 @@ import { AppearanceEffectsService } from '../../services/appearance-effects.serv
 import { GlobalParameterService } from '../../services/global-parameter.service';
 import { TabManagerService } from '../../services/tab-manager.service';
 import { WorldStateService } from '../../services/world-state.service';
-import { CartographyService, ENGINE_VERSION, MapSummary, MAX_MAP_BYTES, readMapFile } from '../../services/cartography.service';
+import { CartographyService, ENGINE_VERSION, MapSummary, MAX_MAP_BYTES, MapEntity, MapLink, NewMapEntity, mapEntityTypes, matchesLink, readMapFile } from '../../services/cartography.service';
 import { isElectronRuntime } from '../../utils/runtime-platform';
 import { PendingSaveEventDetail, pendingSaveEventMatchesTab } from '../../utils/pending-save-event';
 import { MapFeature, MapSession } from './map-session';
 
 @Component({
-  imports: [ButtonComponent, IconButtonComponent, InputComponent, ComboBoxComponent, DatePipe],
+  imports: [ButtonComponent, IconButtonComponent, InputComponent, ComboBoxComponent, DatePipe, DecimalPipe, CdkDrag, CdkDragHandle],
   styleUrls: ['../../../assets/cartography-palette.css', './cartography.component.css'],
   templateUrl: './cartography.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -59,6 +60,26 @@ export class CartographyComponent implements OnDestroy {
   readonly form = signal<MapSummary | 'new' | null>(null);
   readonly session = signal<MapSession | null>(null);
   readonly selected = signal<MapFeature | undefined>(undefined);
+  readonly query = signal('');
+  readonly creating = signal(false);
+  readonly entityTypes = mapEntityTypes;
+  readonly newType = signal<MapEntity['table']>('Location');
+  readonly newName = signal('');
+  readonly panel = signal(false);
+  readonly linkError = signal('');
+  readonly mapId = signal('');
+  readonly links = computed(() => this.store.links(this.mapId()));
+  readonly results = computed(() => this.store.search(this.worldId(), this.query())
+    .filter(entity => !this.related().some(link => link.entity?.table === entity.table && link.entity.id === entity.id)));
+  private readonly features = signal<MapFeature[]>([]);
+  readonly pending = computed(() => this.links().filter(link =>
+    !link.entity || !this.features().some(item => matchesLink(link, item))));
+  readonly related = computed(() => {
+    const feature = this.selected();
+    return feature ? this.links().filter(link => link.entity && matchesLink(link, feature)) : [];
+  });
+  readonly kinds = { burg: 'Cidade', state: 'Estado', province: 'Província', region: 'Região',
+    marker: 'Marcador', religion: 'Religião', culture: 'Cultura', river: 'Rio', route: 'Rota' };
   private current?: MapSummary;
   private incoming?: string;
   private saving?: Promise<void>;
@@ -73,8 +94,91 @@ export class CartographyComponent implements OnDestroy {
 
   constructor() {
     effect(() => {
+      const link = this.store.destination();
+      if (!link || this.busy()) return;
+      untracked(() => {
+        this.store.destination.set(null);
+        void this.goToLink(link);
+      });
+    });
+    effect(() => {
       if (this.ready()) this.control(editor => editor.applyTheme(this.theme()));
     });
+  }
+
+  private async goToLink(link: MapLink) {
+    if (this.session() && this.current?.id !== link.mapId) {
+      await this.back();
+      if (this.session()) return;
+    }
+    if (!this.session()) {
+      this.refresh(link.worldId);
+      const map = this.maps().find(item => item.id === link.mapId);
+      if (!map) { this.error.set('Mapa indisponível.'); return; }
+      await this.open(map);
+      if (this.session()) this.store.destination.set(link);
+      return;
+    }
+    this.panel.set(true);
+    const target = this.features().find(item => matchesLink(link, item));
+    if (!target || !this.links().some(item => item.id === link.id && item.entity)) {
+      this.selected.set(undefined);
+      this.linkError.set('O vínculo precisa de revisão. Nenhum elemento foi selecionado.');
+      return;
+    }
+    this.locate(target);
+  }
+
+  openEntity(entity: MapEntity) {
+    void this.tabs.openTab(entity.table === 'Species' ? 'Specie' : entity.table,
+      entity.id, entity.label, 'fa-solid fa-pen-to-square');
+  }
+
+  startCreation(feature: MapFeature) {
+    this.linkError.set('');
+    this.newName.set(feature.name.slice(0, 150));
+    this.newType.set(feature.ref.kind === 'culture' ? 'Culture' :
+      feature.ref.kind === 'state' || feature.ref.kind === 'religion' ? 'Organization' : 'Location');
+    this.creating.set(true);
+  }
+
+  async bind(entity: MapEntity | NewMapEntity) {
+    const selected = this.selected();
+    const session = this.session();
+    if (!session || !selected || !this.current || this.busy() || this.readOnly()) return;
+    this.linkError.set('');
+    try {
+      // A pre-Milestone-5 map needs its new IDs committed before the relationship.
+      await this.persist();
+      if (session !== this.session() || !this.current) return;
+      this.busy.set(true);
+      const features = await session.getFeatures();
+      const target = features.find(f => f.ref.kind === selected.ref.kind && f.ref.stableId === selected.ref.stableId);
+      if (!target || this.dirty() || this.selected()?.ref.stableId !== selected.ref.stableId) {
+        throw Error('O elemento mudou. Selecione-o novamente.');
+      }
+      await this.store.link(this.current, target, entity);
+      this.features.set(features);
+      this.creating.set(false);
+      this.query.set('');
+    } catch (error) {
+      this.linkError.set(error instanceof Error ? error.message : 'Falha ao vincular.');
+    } finally {
+      if (session === this.session()) this.busy.set(false);
+    }
+  }
+
+  async unlink(link: MapLink) {
+    const map = this.current;
+    if (!map || this.busy() || this.readOnly() ||
+        !await this.confirm.ask('Remover o vínculo de “' + link.featureName + '”? A entidade será preservada.')) return;
+    if (map !== this.current) return;
+    this.busy.set(true);
+    try {
+      await this.store.unlink(map, link.id);
+      this.linkError.set('');
+    } catch { this.linkError.set('Não foi possível remover o vínculo.'); }
+    finally { this.busy.set(false); }
   }
 
   private control(run: (editor: MapSession) => Promise<void>) {
@@ -152,9 +256,25 @@ export class CartographyComponent implements OnDestroy {
     this.busy.set(true);
     this.error.set('');
     this.session.set(new MapSession((event, feature) => {
-      if (event === 'feature.selected') this.selected.set(feature);
+      if (event === 'feature.selected') {
+        this.creating.set(false);
+        this.selected.set(feature);
+        this.query.set('');
+        this.linkError.set('');
+        this.panel.set(!!feature);
+      }
+      if (event === 'map.regenerated') {
+        this.features.set([]);
+        this.panel.set(this.links().length > 0);
+      }
+      if (feature && event !== 'feature.selected' && this.links().some(link => matchesLink(link, feature))) {
+        this.features.update(items => {
+          const rest = items.filter(item => item.ref.stableId !== feature.ref.stableId || item.ref.kind !== feature.ref.kind);
+          return event === 'feature.deleted' ? rest : [...rest, feature];
+        });
+      }
       const ref = this.selected()?.ref;
-      if (feature && ref?.kind === feature.ref.kind && ref.engineId === feature.ref.engineId) {
+      if (feature && ref?.kind === feature.ref.kind && ref.stableId === feature.ref.stableId) {
         if (event === 'feature.updated') this.selected.set(feature);
         if (event === 'feature.deleted') this.selected.set(undefined);
       }
@@ -180,6 +300,13 @@ export class CartographyComponent implements OnDestroy {
     try {
       await session.connect(frame, this.origin, this.theme());
       await session.initialize(this.name(), this.incoming);
+      if (this.current) {
+        this.mapId.set(this.current.id);
+        if (this.links().length) {
+          this.features.set(await session.getFeatures());
+          this.panel.set(this.pending().length > 0);
+        }
+      }
       if (session !== this.session()) return;
       this.incoming = undefined;
       this.ready.set(true);
@@ -210,6 +337,7 @@ export class CartographyComponent implements OnDestroy {
       const map = await this.store.save(this.worldId(), this.name(), content, this.current);
       if (this.session() !== session) return;
       this.current = map;
+      this.mapId.set(map.id);
       if (change === this.changed) this.setDirty(false);
     }).catch(error => {
       this.setDirty(true);
@@ -269,6 +397,12 @@ export class CartographyComponent implements OnDestroy {
   }
 
   private end() {
+    this.creating.set(false);
+    this.mapId.set('');
+    this.features.set([]);
+    this.panel.set(false);
+    this.linkError.set('');
+    this.query.set('');
     this.selected.set(undefined);
     clearTimeout(this.timeout);
     this.session()?.close();

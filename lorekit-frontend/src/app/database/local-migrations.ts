@@ -2,7 +2,7 @@ import type { BindParams, SqlValue } from 'sql.js';
 import { schema, TableDef } from './schema';
 import { SYNC_ENTITIES } from './sync-entity-registry';
 
-export const LOCAL_SCHEMA_VERSION = 13;
+export const LOCAL_SCHEMA_VERSION = 14;
 
 interface SqlDatabase {
   exec(sql: string, params?: BindParams): Array<{
@@ -178,6 +178,23 @@ const migrations: readonly LocalMigration[] = [
       END;
       CREATE TRIGGER IF NOT EXISTS remove_map_revisions AFTER DELETE ON CartographyMap BEGIN
         DELETE FROM CartographyRevision WHERE mapId = OLD.id;
+      END;
+    `),
+  },
+  {
+    version: 14,
+    name: 'vinculos-cartograficos',
+    up: db => db.exec(`
+      CREATE TABLE IF NOT EXISTS CartographyLink (
+        id TEXT PRIMARY KEY, mapId TEXT NOT NULL, revisionId TEXT NOT NULL,
+        kind TEXT NOT NULL, stableId TEXT NOT NULL, engineId TEXT NOT NULL,
+        featureName TEXT NOT NULL, x REAL NOT NULL, y REAL NOT NULL,
+        entityTable TEXT NOT NULL, entityId TEXT NOT NULL,
+        UNIQUE(mapId, kind, stableId, entityTable, entityId)
+      );
+      CREATE INDEX IF NOT EXISTS idx_cartography_entity ON CartographyLink(entityTable,entityId);
+      CREATE TRIGGER IF NOT EXISTS remove_map_links AFTER DELETE ON CartographyMap BEGIN
+        DELETE FROM CartographyLink WHERE mapId = OLD.id;
       END;
     `),
   },

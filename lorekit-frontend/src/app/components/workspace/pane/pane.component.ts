@@ -2,6 +2,7 @@ import {
   AfterViewInit,
   ChangeDetectionStrategy,
   Component,
+  computed,
   effect,
   inject,
   input,
@@ -12,6 +13,8 @@ import {
   ViewContainerRef,
 } from '@angular/core';
 import { WorkspacePane, WorkspaceTab } from '../../../models/workspace.model';
+import { CartographyService, MapLink } from '../../../services/cartography.service';
+import { ButtonComponent } from '../../button/button.component';
 import { WorkspaceTabBarComponent } from '../tab-bar/tab-bar.component';
 import { TabManagerService } from '../../../services/tab-manager.service';
 import { ComponentRegistryService } from '../../../services/component-registry.service';
@@ -21,7 +24,7 @@ import { WorkspaceTabViewHostService } from '../../../services/workspace-tab-vie
 @Component({
   selector: 'app-workspace-pane',
   standalone: true,
-  imports: [WorkspaceTabBarComponent],
+  imports: [WorkspaceTabBarComponent, ButtonComponent],
   styleUrl: './pane.component.css',
   host: {
     'class': 'flex flex-col min-h-0 min-w-0 md:min-w-[200px] overflow-hidden',
@@ -40,6 +43,17 @@ export class WorkspacePaneComponent implements AfterViewInit, OnChanges, OnDestr
   tabsInHeader = input(false);
 
   tabManager = inject(TabManagerService);
+  private readonly maps = inject(CartographyService);
+  readonly mapLinks = computed(() => {
+    const tab = this.getActiveTab();
+    return tab ? this.maps.forEntity(tab.entityType, tab.entityId) : [];
+  });
+
+  async showOnMap(link: MapLink) {
+    if (await this.tabManager.openTab('view', 'cartography', 'Cartografia', 'fa-solid fa-map')) {
+      this.maps.destination.set(link);
+    }
+  }
   private readonly tabViewHost = inject(WorkspaceTabViewHostService);
   private registry = inject(ComponentRegistryService);
   private readonly history = inject(EntityHistoryService);

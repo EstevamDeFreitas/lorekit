@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { DbProvider } from '../database/db-provider.service';
 import { openSqliteDatabase } from '../database/database.helper';
 import { runLocalMigrations } from '../database/local-migrations';
-import { CartographyService, ENGINE_VERSION, readMapFile, validateMap } from './cartography.service';
+import { CartographyService, ENGINE_VERSION, mapEntityTypes, matchesLink, readMapFile, validateMap } from './cartography.service';
 
 describe('CartographyService', () => {
   const sample = (seed: string) => {
@@ -28,6 +28,76 @@ describe('CartographyService', () => {
     store = TestBed.inject(CartographyService);
   });
   afterEach(() => provider.close());
+
+  it('creates a world entity and its link together, including rollback on disk failure', async () => {
+    spyOn(console, 'error');
+    const map = await store.save('a', 'Costa', sample('1'));
+    const feature = { ref: { kind: 'burg' as const, stableId: crypto.randomUUID(), engineId: '1' },
+      name: 'Vila', position: { x: 1, y: 1 } };
+    fail = true;
+    await expectAsync(store.link(map, feature, {table: 'Location', label: 'Vila'})).toBeRejected();
+    fail = false;
+    await provider.flushPendingWrites();
+    expect(store.links(map.id)).toEqual([]);
+    expect(store.search('a', 'Vila')).toEqual([]);
+    expect(provider.getDb().exec('SELECT * FROM Location')).toEqual([]);
+    for (const {table} of mapEntityTypes) {
+      await store.link(map, feature, {table, label: 'Vila ' + table});
+    }
+    expect(store.links(map.id).filter(link => link.entity)).toHaveSize(mapEntityTypes.length);
+    expect(store.search('b', 'Vila')).toEqual([]);
+  });
+
+  it('scopes links to the world and keeps stable identities across edits and reloads', async () => {
+    provider.getDb().exec(`
+      INSERT INTO Location(id,name,description) VALUES ('x','Porto A',''),('y','Porto B','');
+      INSERT INTO Relationship VALUES ('r1','World','a','Location','x'),('r2','World','b','Location','y');
+    `);
+    const map = await store.save('a', 'Costa', sample('1'));
+    const city = { ref: { kind: 'burg' as const, stableId: crypto.randomUUID(), engineId: '2' },
+      name: 'Capital', position: { x: 5, y: 8 } };
+    const matches = store.search('a', 'porto');
+    expect(matches.map(entity => entity.id)).toEqual(['x']);
+    await expectAsync(store.link(map, city, store.search('b', 'porto')[0])).toBeRejected();
+    await store.link(map, city, matches[0]);
+    await expectAsync(store.link(map, city, matches[0])).toBeRejected();
+    const next = await store.save('a', 'Costa', sample('2'), map);
+    provider.setDb(await openSqliteDatabase(provider.getDb().export()), async () => {});
+    const [link] = store.forEntity('Location', 'x');
+    expect(link.revisionId).toBe(map.revisionId);
+    expect(matchesLink(link, { ...city, name: 'Nova capital' })).toBeTrue();
+    expect(matchesLink(link, { ...city, ref: { ...city.ref, stableId: crypto.randomUUID() } })).toBeFalse();
+    expect(store.links(next.id)[0].entity?.label).toBe('Porto A');
+    provider.getDb().exec("DELETE FROM Relationship WHERE id='r1'");
+    expect(store.links(map.id)[0].entity).toBeUndefined();
+    expect(store.forEntity('Location', 'x')).toEqual([]);
+    await store.unlink(next, link.id);
+    expect(store.links(map.id)).toEqual([]);
+    expect(provider.getDb().exec("SELECT count(*) FROM Location")[0].values[0][0]).toBe(2);
+  });
+
+  it('rolls back failed links and keeps entities when deleting a linked map', async () => {
+    spyOn(console, 'error');
+    provider.getDb().exec(`
+      INSERT INTO Location(id,name,description) VALUES ('x','Porto','');
+      INSERT INTO Relationship VALUES ('r','World','a','Location','x');
+    `);
+    const map = await store.save('a', 'Costa', sample('1'));
+    const entity = store.search('a', 'Porto')[0];
+    const city = { ref: { kind: 'burg' as const, stableId: crypto.randomUUID(), engineId: '1' },
+      name: 'Vila', position: { x: 1, y: 1 } };
+    fail = true;
+    await expectAsync(store.link(map, city, entity)).toBeRejected();
+    expect(store.links(map.id)).toEqual([]);
+    fail = false;
+    await provider.flushPendingWrites();
+    await store.link(map, city, entity);
+    await store.change(map, null);
+    expect(store.forEntity('Location', entity.id)).toEqual([]);
+    expect(store.search('a', 'Porto')).toEqual([entity]);
+    provider.getDb().exec("DELETE FROM World WHERE id='a'");
+    expect(provider.getDb().exec('SELECT * FROM CartographyLink')).toEqual([]);
+  });
 
   it('opens a Marco 3 revision and preserves it when saving an upgraded map', async () => {
     const map = await store.save('a', 'Ilhas', sample('1'));

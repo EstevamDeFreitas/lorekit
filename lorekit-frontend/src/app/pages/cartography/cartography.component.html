@@ -9,6 +9,10 @@
       </div>
       <span class="status" role="status">{{ !ready() ? 'Abrindo…' : busy() ? 'Salvando…' : dirty() ? 'Não salvo' : 'Salvo' }}</span>
       <nav aria-label="Controles do mapa">
+        @if (selected() || links().length) {
+          <app-button nativeType="button" size="xs" buttonType="secondary" icon="fa-link"
+            [label]="pending().length ? 'Revisar (' + pending().length + ')' : 'Vínculos'" (click)="panel.set(!panel())" />
+        }
         @if (selected(); as feature) {
           <app-icon-button icon="fa-solid fa-location-crosshairs" [title]="'Localizar ' + feature.name"
             nativeType="button" [buttonType]="light() ? 'white' : 'secondary'" (click)="locate(feature)" />
@@ -24,14 +28,96 @@
           [disabled]="!ready() || busy()" (click)="save()" />
       </nav>
     </header>
-    @if (error()) {
-      <div role="alert" class="warning">
-        <span>{{ error() }}</span>
-        <app-button nativeType="button" buttonType="danger" size="xs" label="Descartar alterações" (click)="discard()" />
-      </div>
-    }
-    <iframe #frame title="Editor de mapas" [src]="source" (load)="connect(frame)" [attr.inert]="ready() && !busy() ? null : ''"
-      sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer"></iframe>
+    <div class="map-stage">
+      @if (panel() && ready()) {
+        <aside class="links" role="dialog" aria-label="Vínculos do mapa" cdkDrag cdkDragBoundary=".map-stage"
+          (keydown.escape)="panel.set(false)">
+          <div class="link-row link-title">
+            <strong cdkDragHandle title="Arrastar janela">
+              <i class="fa-solid fa-grip-vertical" aria-hidden="true"></i>
+              @if (selected(); as feature) {
+                {{ kinds[feature.ref.kind] }} · {{ feature.name }}
+              } @else {
+                Vínculos do mapa
+              }
+            </strong>
+            <app-icon-button nativeType="button" icon="fa-solid fa-xmark" title="Fechar vínculos"
+              buttonType="secondary" (click)="panel.set(false)" />
+          </div>
+          <div class="link-body scrollbar-dark">
+            @if (linkError()) { <p role="alert">{{ linkError() }}</p> }
+            @if (selected(); as feature) {
+              @if (creating()) {
+                <form (submit)="$event.preventDefault(); bind({ table: newType(), label: newName() })">
+                  <h2>Nova entidade em {{ world() }}</h2>
+                  <app-combo-box label="Tipo de entidade" labelColor="var(--lk-text)" [items]="entityTypes"
+                    displayProp="label" compareProp="table" [(comboValue)]="newType" />
+                  <app-input label="Nome" labelColor="var(--lk-text)" [(value)]="newName" [maxLength]="150" />
+                  <div class="link-row">
+                    <app-button nativeType="button" size="xs" label="Cancelar" buttonType="secondary"
+                      [disabled]="busy()" (click)="creating.set(false)" />
+                    <app-button nativeType="submit" size="xs" label="Criar e vincular"
+                      [disabled]="busy() || !newType() || !newName().trim()" />
+                  </div>
+                </form>
+              } @else {
+                @for (link of related(); track link.id) {
+                  <div class="link-row">
+                    <span>{{ link.entity?.category }} · {{ link.entity?.label }}</span>
+                    <app-button nativeType="button" size="xs" label="Abrir ficha" buttonType="secondary"
+                      [disabled]="busy()" (click)="openEntity(link.entity!)" />
+                    @if (!readOnly()) {
+                      <app-button nativeType="button" size="xs" label="Desvincular" buttonType="secondary"
+                        [disabled]="busy()" (click)="unlink(link)" />
+                    }
+                  </div>
+                }
+                @if (!readOnly()) {
+                  <div class="link-row">
+                    <h2>Vincular entidade</h2>
+                    <app-button nativeType="button" size="xs" icon="fa-plus" buttonType="secondary" label="Nova entidade"
+                      [disabled]="busy()" (click)="startCreation(feature)" />
+                  </div>
+                  <app-input label="Pesquisar neste mundo" labelColor="var(--lk-text)" placeholder="Nome ou título" [(value)]="query" [maxLength]="120" />
+                  @for (entity of results(); track entity.table + entity.id) {
+                    <div class="link-row">
+                      <span>{{ entity.category }} · {{ entity.label }}</span>
+                      <app-button nativeType="button" size="xs" label="Vincular" [disabled]="busy()" (click)="bind(entity)" />
+                    </div>
+                  } @empty {
+                    @if (query().trim()) { <p>Nenhuma entidade encontrada neste mundo.</p> }
+                  }
+                }
+              }
+            } @else {
+              <p>Selecione um elemento no mapa para vincular uma entidade.</p>
+            }
+            @if (pending().length) {
+              <h2>Vínculos pendentes</h2>
+              @for (link of pending(); track link.id) {
+                <div class="link-row">
+                  <span>{{ link.featureName }} ({{ link.x | number:'1.0-1' }}, {{ link.y | number:'1.0-1' }}) ·
+                    {{ link.entity ? link.entity.label + ' · Elemento ausente' : 'Entidade indisponível neste mundo' }}</span>
+                  @if (!readOnly()) {
+                    <app-button nativeType="button" size="xs" label="Desvincular" buttonType="secondary"
+                      [disabled]="busy()" (click)="unlink(link)" />
+                  }
+                </div>
+              }
+              <p>Para corrigir um vínculo, selecione o novo elemento, vincule a entidade e remova a referência antiga.</p>
+            }
+          </div>
+        </aside>
+      }
+      @if (error()) {
+        <div role="alert" class="warning">
+          <span>{{ error() }}</span>
+          <app-button nativeType="button" buttonType="danger" size="xs" label="Descartar alterações" (click)="discard()" />
+        </div>
+      }
+      <iframe #frame title="Editor de mapas" [src]="source" (load)="connect(frame)" [attr.inert]="ready() && !busy() ? null : ''"
+        sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer"></iframe>
+    </div>
   } @else {
     <div class="library scrollbar-dark">
       <main>

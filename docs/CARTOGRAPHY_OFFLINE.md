@@ -1,4 +1,4 @@
-# Cartografia offline • Marcos 001 a 003
+# Cartografia offline • Marcos 001 a 005
 
 No aplicativo ou no navegador, abra **Cartografia** na barra lateral. Selecione o mundo e clique em **Novo mapa** ou **Importar .map**. A biblioteca adota o mundo padrão quando disponível. Cada mundo aceita vários mapas. Você pode renomear ou excluir um mapa pela lista. A seta no editor volta à lista.
 
@@ -26,11 +26,23 @@ Publique o frontend e o editor juntos. A conexão envia `lorekit-map`, protocolo
 | Consultar ou alternar camadas | `layer.list`, `layer.setVisibility` |
 | Ajustar o tema e abrir painéis | `theme.apply`, `panel.open` |
 
-Clique no rótulo de uma cidade e use o botão de localização no cabeçalho para centralizá-la. O adaptador expõe cidades, estados, províncias, culturas, religiões, marcadores, zonas, rotas e rios com coordenadas disponíveis. As referências valem para o mapa aberto. A sessão recebe `feature.selected` e acompanha criação, exclusão e mudanças de nome, posição ou população com uma comparação após 250 ms sem alterações. O aviso `changed` indica pendência de gravação sem transmitir o mapa. A exportação e os vínculos persistentes seguem nos marcos posteriores.
+Clique no rótulo de uma cidade e use o botão de localização no cabeçalho para centralizá-la. O adaptador expõe cidades, estados, províncias, culturas, religiões, marcadores, zonas, rotas e rios com coordenadas disponíveis. A sessão recebe `feature.selected` e acompanha criação, exclusão e mudanças de nome, posição ou população com uma comparação após 250 ms sem alterações. O aviso `changed` indica pendência de gravação sem transmitir o mapa.
 
 - Electron usa `lorekit-map://editor/index.html`, o ASAR empacotado e quatro recursos locais permitidos. Funciona sem rede.
 - Web usa `https://mapas.lorekit.online`. O Caddy restringe a incorporação à origem do aplicativo. O pacote web inclui o motor, separado do cache offline de Histórias. O primeiro carregamento precisa de rede. Não dependa de cache para reabrir o mapa offline.
 - No desenvolvimento web, execute `npm --prefix lorekit-frontend run start:maps` em outro terminal para servir o iframe em `http://127.0.0.1:4402` ao Angular da porta 4401. Para publicação, veja [deploy](../lorekit-server/deploy/README.md).
+
+### Marco 5 — Vínculos com entidades
+
+1. Selecione um elemento no mapa, por exemplo o nome de uma cidade.
+2. A janela flutua sobre o mapa. Arraste-a pelo título para liberar a área de edição. Use **Vínculos** no cabeçalho para ocultar ou reabrir a janela.
+3. Pesquise pelo nome ou título e clique em **Vincular**. Para criar uma ficha, escolha **Nova entidade**, revise o tipo e o nome sugeridos e confirme em **Criar e vincular**. A ficha fica no mundo do mapa. O Lorekit salva o mapa antes de registrar a relação. A nova ficha e o vínculo são gravados juntos. O mesmo elemento pode representar várias entidades.
+4. Use **Abrir ficha** para editar o registro. Acima da ficha, clique no botão com o nome do mapa e do elemento para voltar à cartografia. O nome no botão corresponde ao momento da vinculação.
+5. Use **Desvincular** para remover apenas a relação após confirmação. Renomear um elemento não altera a ficha.
+
+A migração local 14 cria CartographyLink. Cada vínculo aponta para mapa, revisão de origem, tipo e UUID do elemento. Guarda também número interno, nome e coordenadas de referência. O adaptador grava o UUID em `lorekitId` no arquivo editável e rejeita identificadores duplicados. A busca do elemento usa o tipo e o UUID dentro do mapa. Uma importação cria outro mapa sem herdar os vínculos.
+
+Elementos removidos ou substituídos, mapas regenerados e entidades indisponíveis no mundo aparecem em **Vínculos pendentes**. Para corrigir, vincule a entidade ao elemento escolhido e remova a referência antiga. O adaptador trata uma substituição completa do objeto como nova identidade, mesmo quando o número e o nome coincidem. Isso pode exigir revisão manual após uma edição estrutural. Os vínculos ficam no banco local e não acompanham o arquivo .map avulso.
 
 ## Salvamento e importação
 

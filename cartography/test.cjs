@@ -32,6 +32,7 @@ async function run() {
     });
     let snapshot = process.argv[2] ? fs.readFileSync(process.argv[2], "utf8") : undefined;
     let cities;
+    let linked;
     for (let cycle = 0; cycle < 2; cycle++) {
       await page.goto(app);
       const frame = page.frames().find(item => item.url().startsWith(maps));
@@ -72,6 +73,11 @@ async function run() {
       assert.equal((await request({ type: 'feature.list', kind: '__proto__' })).code, 'invalid');
       assert.equal((await request({ type: 'feature.select', ref: {kind:'burg', engineId:'99999999'} })).code, 'missing');
       const { features } = await request({ type: 'feature.list', kind: 'burg' });
+      if (cycle) {
+        const reopened = features.find(feature => feature.ref.stableId === linked.stableId);
+        assert.equal(reopened?.name, 'Porto de teste');
+        assert.equal((await request({ type: 'feature.select', ref: linked })).type, 'ok');
+      }
       assert.ok(features.length && features.every(item => item.ref.kind === 'burg'));
       const kinds = await page.evaluate(() => window.kinds);
       const all = await request({ type: 'feature.list' });
@@ -96,6 +102,8 @@ async function run() {
         }
         await checkEdit(evaluate);
         await page.waitForFunction(() => window.selected?.ref.kind === 'burg' && window.updated?.ref.engineId === window.selected.ref.engineId);
+        linked = await page.evaluate(() => window.selected.ref);
+        await evaluate('FMG.pack.burgs[' + linked.engineId + '].name = "Porto de teste"; FMG.Pack.markChanged()');
         assert.ok(await page.evaluate(() => window.dirty));
         const result = await request({ type: 'map.serialize' });
         assert.equal(result.type, 'serialized');
@@ -113,6 +121,11 @@ async function run() {
         await page.waitForFunction(() => window.created?.ref.engineId === '99999999');
         await evaluate('FMG.pack.markers.pop(); FMG.Pack.markChanged()');
         await page.waitForFunction(() => window.deleted?.ref.engineId === '99999999');
+        await evaluate('FMG.pack.burgs[' + linked.engineId + '] = {...FMG.pack.burgs[' + linked.engineId + ']}; FMG.Pack.markChanged()');
+        assert.equal((await request({ type: 'feature.select', ref: linked })).code, 'missing');
+        const beforeReset = (await request({ type: 'feature.list', kind: 'burg' })).features[0].ref;
+        await evaluate("new Promise(resolve => { window.addEventListener('map:generated', () => resolve(true), {once:true}); FMG.regenerateMap(); })");
+        assert.equal((await request({ type: 'feature.select', ref: beforeReset })).code, 'missing');
       }
       for (const visible of [!layer.visible, layer.visible]) {
         assert.equal((await request({ type: 'layer.setVisibility', layer: layer.id, visible })).type, 'layers');

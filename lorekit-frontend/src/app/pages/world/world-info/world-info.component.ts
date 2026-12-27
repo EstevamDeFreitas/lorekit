@@ -1,6 +1,6 @@
 import { EntityHistoryContextDirective } from '../../../directives/entity-history-context.directive';
 import { HistoryFieldDirective } from '../../../directives/history-field.directive';
-import { inject, DestroyRef, ChangeDetectionStrategy, Component, computed, effect, input, OnInit } from '@angular/core';
+import { inject, DestroyRef, ChangeDetectionStrategy, Component, computed, effect, input, OnInit, signal, Type } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { WorldStateService } from '../../../services/world-state.service';
 import { World } from '../../../models/world.model';
@@ -64,7 +64,7 @@ export class WorldInfoComponent implements OnInit {
     this.fieldLayout = this.uiFieldConfigService.getResolvedConfig('World', this.worldId());
     this.currentTab = resolveEntityTab(this.currentTab, this.fieldLayout, ['details', 'localities']);
   }
-  locationListComponent: any = null;
+  readonly locationListComponent = signal<Type<unknown> | null>(null);
 
   isLoading: boolean = false;
 
@@ -194,12 +194,12 @@ export class WorldInfoComponent implements OnInit {
   openLocalitiesTab() {
     this.selectTab('localities');
 
-    if (this.locationListComponent) {
+    if (this.locationListComponent()) {
       return;
     }
 
     import('../../locations/location-list/location-list.component').then(({ LocationListComponent }) => {
-      this.locationListComponent = LocationListComponent;
+      this.locationListComponent.set(LocationListComponent);
     });
   }
 

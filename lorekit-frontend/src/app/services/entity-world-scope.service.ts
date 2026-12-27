@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { DbProvider } from '../app.config';
+import { DbProvider } from '../database/db-provider.service';
 import { CrudHelper } from '../database/database.helper';
 
 type RelationshipRow = {
