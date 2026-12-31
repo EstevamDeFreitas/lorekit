@@ -1,0 +1,45 @@
+<section class="vocation-skills-section config-section" aria-label="Atributos e perícias">
+        <div class="skill-section-header">
+          <div>
+            <h3 class="skill-section-title">Atributos e perícias</h3>
+            <p class="skill-section-hint">{{ mark() ? 'Os valores são aplicados à ficha enquanto o marco estiver ativo.' : 'Os valores dos atributos servem de referência. Os modificadores do personagem são definidos na ficha.' }}</p>
+          </div>
+          <div class="skill-level-legend" aria-label="Níveis de perícia">
+            @for (level of [0,1,2,3]; track level) {
+              <span class="skill-legend-item">
+                <span class="skill-legend-dot level-{{level}}" aria-hidden="true"></span>
+                {{ levels[level] }}
+              </span>
+            }
+          </div>
+        </div>
+
+        <div class="skill-groups">
+          @for (entry of attributeGroupEntries; track entry[0]) {
+            <section class="skill-group" [attr.aria-labelledby]="prefix + entry[0]">
+              <div class="attribute-editor-heading"><h4 class="skill-group-title" [id]="prefix + entry[0]"><i [class]="'fa-solid ' + attributeGroupIcon[entry[0]]" aria-hidden="true"></i>{{ attributeGroupLabel[entry[0]] }}</h4><label class="attribute-reference">{{ mark() ? 'Modificador' : 'Referência' }}<input type="number" [attr.min]="mark() ? null : -1" [attr.max]="mark() ? null : 3" [attr.aria-label]="(mark() ? 'Modificador de ' : 'Valor de referência de ') + attributeGroupLabel[entry[0]]" [(ngModel)]="attributes()[entry[0]].value" (ngModelChange)="changed.emit()"></label></div>
+              <div class="skill-list">
+                @for (skill of entry[1]; track skill) {
+                  <div class="skill-row">
+                    <span class="skill-label">{{ skillLabel[skill] }}</span>
+                    <div class="skill-control">
+                      <span class="skill-level-summary">{{ levels[getSkillLevel(entry[0], skill)] }}</span>
+                      <div class="skill-levels" role="group" [attr.aria-label]="(mark() ? 'Nível de ' : 'Nível mínimo de ') + skillLabel[skill]">
+                        @for (level of [0,1,2,3]; track level) {
+                          <input
+                            type="checkbox"
+                            class="circle-checkbox level-{{level}}"
+                            [checked]="getSkillLevel(entry[0], skill) >= level"
+                            [title]="levels[level]"
+                            [attr.aria-label]="'Nível ' + levels[level] + ' para ' + skillLabel[skill]"
+                            (change)="setLevel(entry[0], skill, level, $event)">
+                        }
+                      </div>
+                    </div>
+                  </div>
+                }
+              </div>
+            </section>
+          }
+        </div>
+      </section>

@@ -1200,7 +1200,7 @@
 .mark-modal__tabs { display: flex; flex: none; gap: 1rem; padding: .4rem 1.25rem; border-bottom: 1px solid #3f3f46; overflow-x: auto; }
 .mark-modal__tabs app-nav-button { flex: none; }
 .mark-modal__layout { display: block; }
-.mark-modal__attributes { max-width: 42rem; }
+.mark-modal__attributes { display:block; width:100%; }
 
 .specialty { display: flex; gap: .6rem; align-items: center; }
 .specialty i, .specialties strong { color: color-mix(in srgb, var(--irpw-accent) 60%, white); }

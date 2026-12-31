@@ -82,6 +82,36 @@ describe('NPC constructor', () => {
     component.form.controls.resistanceAdjustment.setValue(2);
     expect(component.preview()?.resistance).toBe(5);
   });
+  it('previews individual competencies, limits and contexts without stacking them', () => {
+    const editor = fixture.componentInstance;
+    editor.create();
+    editor.updateThreatLevel(3);
+    for (const tag of [
+      { name: 'Força', attribute: 'BODY', diceModifier: 5, context: 'Ao empurrar' },
+      { name: 'Distraído', attribute: 'MIND', diceModifier: -1 },
+      { name: 'Alerta', attribute: null, modifier: 2 },
+      { name: 'Veloz', attribute: 'TECHNIQUE', modifier: -5 },
+    ] as const) {
+      editor.addTag();
+      editor.form.controls.tags.controls.at(-1)!.patchValue(tag);
+    }
+    editor.editorSection.set('base');
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    const rows = root.querySelectorAll<HTMLElement>('.roll-row');
+    expect(rows.length).toBe(5);
+    expect(root.textContent).not.toContain('Observações');
+    expect(rows[0].textContent).toContain('Ao empurrar');
+    expect(rows[0].textContent).toContain('4d10+3');
+    expect(rows[1].textContent).toContain('1d10+0');
+    expect(rows[1].textContent).not.toContain('Força');
+    expect(rows[3].textContent).toContain('1d10-2');
+    for (const row of Array.from(rows)) expect(row.textContent).toContain('1d10+5');
+    rows[0].querySelector('button')!.click();
+    expect(editor.selectedTag()).toBe(0);
+    expect(editor.editorSection()).toBe('tags');
+  });
+
   it('shows the relevant resources and keeps the roll visible across sections', () => {
     const component = fixture.componentInstance;
     component.create();

@@ -11,6 +11,16 @@ describe('local database migrations', () => {
     SQL = await initSqlJs({ locateFile: file => `assets/${file}` });
   });
 
+  it('adds one vocational specialty while preserving existing vocations', () => {
+    const db = new SQL.Database();
+    db.exec("CREATE TABLE IRPWVocation (id TEXT PRIMARY KEY, name TEXT); INSERT INTO IRPWVocation VALUES ('v', 'Guarda')");
+    ensureSchema(db);
+    db.exec("UPDATE IRPWVocation SET subspecialization = 'Escudos'");
+    ensureSchema(db);
+    expect(db.exec('SELECT name, subspecialization FROM IRPWVocation')[0].values[0]).toEqual(['Guarda', 'Escudos']);
+    db.close();
+  });
+
   it('adds calendars to a version 9 database without changing legacy positions', () => {
     const db = new SQL.Database(); ensureSchema(db); runLocalMigrations(db);
     db.run('INSERT INTO "Timeline" ("id", "name", "description") VALUES (?, ?, ?)', ['legacy-timeline', 'Antiga', 'preservado']);

@@ -1,3 +1,4 @@
+import { ATTRIBUTE_GROUP_ICON } from '../../../models/irpw-attributes-skills.model';
 import { ConfirmService } from '../../../components/confirm-dialog/confirm-dialog.component';
 import { DynamicSliderFieldComponent } from '../../../components/dynamic-slider-field/dynamic-slider-field.component';
 import { SliderFieldOptions } from '../../../models/dynamicfields.model';
@@ -18,6 +19,7 @@ import {
 import { Dialog } from '@angular/cdk/dialog';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
+  buildNpcRoll,
   calculateNpc,
   createNpcDefinition,
   NPC_ATTRIBUTES,
@@ -167,6 +169,34 @@ export class IrpwNpcCatalogComponent {
       return null;
     }
   });
+  readonly icons = { ...ATTRIBUTE_GROUP_ICON, PERCEPTION: 'fa-eye' };
+  readonly attributeRolls = computed(() => {
+    this.version();
+    const threatLevel = this.form.controls.threatLevel.value;
+    if (threatLevel === null || !this.preview()) return [];
+    const tags = this.form.controls.tags.getRawValue();
+    const signed = (value: number) => (value >= 0 ? '+' : '') + value;
+    return this.attributes.map(attribute => {
+      const variants = tags.flatMap((tag, index) => {
+        if (tag.type !== 'competence' || (tag.attribute && tag.attribute !== attribute) ||
+            (!tag.diceModifier && !tag.modifier)) return [];
+        // Isolate the tag so unrelated incomplete form fields cannot block the preview.
+        const definition = { ...createNpcDefinition(), threatLevel, tags: [tag] };
+        if (validateNpcDefinition(definition).length) return [];
+        const roll = buildNpcRoll(definition, 'attribute:' + attribute, tag.id);
+        const change = [
+          tag.diceModifier ? signed(tag.diceModifier) + 'd10' : '',
+          tag.modifier ? signed(tag.modifier) : '',
+        ].filter(Boolean).join(' ');
+        return [{
+          index, name: tag.name, change, context: tag.context || tag.description,
+          result: roll.attempts + 'd10' + signed(roll.totalModifier),
+        }];
+      });
+      return { attribute, variants };
+    });
+  });
+
   readonly portrait = computed(() => {
     this.version();
     const id = this.selected()?.id;

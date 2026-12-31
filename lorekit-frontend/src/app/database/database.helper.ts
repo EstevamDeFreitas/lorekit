@@ -183,6 +183,9 @@ export function ensureSchema(db: any) {
 
 
     // Adiciona colunas opcionais novas da ficha sem afetar os dados legados.
+    if (t.name === 'IRPWVocation' && !getExistingColumns(db, t.name).has('subspecialization')) {
+      db.exec('ALTER TABLE "IRPWVocation" ADD COLUMN "subspecialization" TEXT');
+    }
     if (t.name === 'IRPWCharacterSheet') {
       if (!getExistingColumns(db, t.name).has('wallet')) {
         db.exec('ALTER TABLE "IRPWCharacterSheet" ADD COLUMN "wallet" TEXT');

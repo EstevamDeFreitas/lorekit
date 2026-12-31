@@ -1,3 +1,4 @@
+import { IrpwRepertoireCatalogComponent } from '../irpw-repertoire-catalog/irpw-repertoire-catalog.component';
 import { IrpwProtectionFieldsComponent } from '../irpw-protection-fields/irpw-protection-fields.component';
 import { ConfirmService } from '../../../components/confirm-dialog/confirm-dialog.component';
 import { IrpwConditionsComponent } from '../irpw-conditions/irpw-conditions.component';
@@ -57,7 +58,7 @@ import { SKILL, SKILL_LABEL } from '../../../models/irpw-attributes-skills.model
   imports: [IrpwProtectionFieldsComponent,
     EntityAtlasBackgroundComponent,
     IrpwVocationsComponent,
-    IrpwConditionsComponent,
+    IrpwConditionsComponent, IrpwRepertoireCatalogComponent,
     IrpwNpcCatalogComponent,
     FormsModule,
     NavButtonComponent,
@@ -77,11 +78,11 @@ import { SKILL, SKILL_LABEL } from '../../../models/irpw-attributes-skills.model
 })
 export class IrpwContentManagerComponent implements OnInit, OnDestroy {
   private readonly cdr = inject(ChangeDetectorRef);
-  contentTab: 'items' | 'money' | 'npcs' | 'vocations' | 'conditions' = 'items';
+  contentTab: 'items' | 'money' | 'npcs' | 'vocations' | 'conditions' | 'abilities' = 'items';
   conditionsTabOpened = false;
   conditionEditorOpen = false;
   npcTabOpened = false;
-  vocationsTabOpened = false;
+  abilitiesOpened = false;
   previewOpen = false;
 
   returnToCatalog(): void {
