@@ -1,7 +1,23 @@
 @if (ability().type !== 'passive') {
+  @if (readonly()) {
+    @if (ability().notes?.trim(); as notes) {
+      <p class="ability-detail ability-notes"><strong class="block">Observações</strong>{{ notes }}</p>
+    }
+  } @else {
+    <label class="mt-3">Observações
+      <textarea class="scrollbar-dark" rows="3" [(ngModel)]="ability().notes" (ngModelChange)="changed.emit()"></textarea>
+    </label>
+  }
   <div class="mechanics">
     <p class="mechanics-summary">{{ summary(ability()) }}</p>
-    @if (!readonly()) {
+    @if (readonly()) {
+      @if (ability().core?.trim(); as core) {
+        <p class="ability-detail"><strong>Núcleo</strong> {{ core }}</p>
+      }
+      @if (ability().tags?.trim(); as tags) {
+        <p class="ability-detail"><strong>Tags</strong> {{ tags }}</p>
+      }
+    } @else {
       <div class="mechanics-fields">
         @if (ability().type === 'magic') {
           <label>Tipo de magia<select [ngModel]="ability().spellKind || 'key'" (ngModelChange)="setSpellKind($event)"><option value="key">Magia-chave</option><option value="trick">Truque</option></select></label>
