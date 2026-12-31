@@ -20,7 +20,6 @@ import {
 } from '@angular/cdk/drag-drop';
 import { WorkspacePane, WorkspaceTab } from '../../../models/workspace.model';
 import { TabManagerService } from '../../../services/tab-manager.service';
-import { getEntityStyle } from '../../../models/entity-colors';
 
 @Component({
   selector: 'app-workspace-tab-bar',
@@ -82,9 +81,8 @@ export class WorkspaceTabBarComponent implements AfterViewInit, OnChanges, OnDes
     const strip = this.tabScroll?.nativeElement;
     const paneElement = this.getPaneElement();
     const activeTab = strip?.querySelector<HTMLElement>('.workspace-tab--active');
-    const activeTabModel = this.pane().tabs.find(tab => tab.id === this.pane().activeTabId);
 
-    if (!strip || !paneElement || !activeTab || !activeTabModel) {
+    if (!strip || !paneElement || !activeTab) {
       this.clearPaneGlow();
       return;
     }
@@ -98,29 +96,12 @@ export class WorkspaceTabBarComponent implements AfterViewInit, OnChanges, OnDes
       Math.max(0, tabBounds.left + tabBounds.width / 2 - paneBounds.left)
     );
     const position = `${(centerX / paneBounds.width) * 100}%`;
-    const color = this.getTabAccentColor(activeTabModel) ?? 'var(--color-yellow-300)';
 
     paneElement.style.setProperty('--workspace-pane-glow-position', position);
-    paneElement.style.setProperty('--workspace-pane-glow-color', color);
   }
 
   isActiveTab(tab: WorkspaceTab): boolean {
     return tab.id === this.pane().activeTabId;
-  }
-
-  getTabAccentColor(tab: WorkspaceTab): string | null {
-    if (tab.id !== this.pane().activeTabId) {
-      return null;
-    }
-
-    const entityTable = tab.entityType === 'Specie'
-      ? 'Species'
-      : tab.entityType === 'view' && tab.entityId.startsWith('relations')
-        ? 'Relationship'
-        : tab.entityType;
-    const entityStyle = getEntityStyle(entityTable);
-
-    return entityStyle ? 'var(--color-' + entityStyle.color + ')' : null;
   }
 
   closeTab(event: MouseEvent, tabId: string): void {
@@ -215,7 +196,6 @@ export class WorkspaceTabBarComponent implements AfterViewInit, OnChanges, OnDes
   private clearPaneGlow(): void {
     const paneElement = this.getPaneElement();
     paneElement?.style.removeProperty('--workspace-pane-glow-position');
-    paneElement?.style.removeProperty('--workspace-pane-glow-color');
   }
 
   private getPaneElement(): HTMLElement | null {

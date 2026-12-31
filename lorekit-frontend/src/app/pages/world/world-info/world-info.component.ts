@@ -5,7 +5,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { WorldStateService } from '../../../services/world-state.service';
 import { World } from '../../../models/world.model';
 import { Router, ActivatedRoute } from '@angular/router';
-import { NgClass, NgComponentOutlet } from '@angular/common';
+import { NgComponentOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ButtonComponent } from "../../../components/button/button.component";
 import { WorldService } from '../../../services/world.service';
@@ -35,7 +35,7 @@ import { EntityAtlasBackgroundComponent } from '../../../components/entity-atlas
 
 @Component({
   selector: 'app-world-info',
-  imports: [EntityHistoryContextDirective, HistoryFieldDirective, NgClass, NgComponentOutlet, FormsModule, IconButtonComponent, EditorComponent, PersonalizationButtonComponent, EntityLateralMenuButtonComponent, SafeDeleteButtonComponent, NavButtonComponent, UiFieldConfigButtonComponent, EntityConfiguredFieldsComponent, AssetUrlPipe, EntityAtlasBackgroundComponent],
+  imports: [EntityHistoryContextDirective, HistoryFieldDirective, NgComponentOutlet, FormsModule, IconButtonComponent, EditorComponent, PersonalizationButtonComponent, EntityLateralMenuButtonComponent, SafeDeleteButtonComponent, NavButtonComponent, UiFieldConfigButtonComponent, EntityConfiguredFieldsComponent, AssetUrlPipe, EntityAtlasBackgroundComponent],
   templateUrl: './world-info.component.html',
   styleUrl: './world-info.component.css',
   changeDetection: ChangeDetectionStrategy.Default,

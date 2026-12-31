@@ -114,9 +114,9 @@ export class WorldListComponent {
     this.router.navigate(['/app/world/info', worldId]);
   }
 
-  getWorldColor(world: World): string {
-    const color = this.getPersonalizationValue(world, 'color');
-    return color ? `bg-${color}-500 text-zinc-900` : 'bg-zinc-900 border-zinc-700';
+  get filterAccent(): string | undefined {
+    const world = this.panelMode() && this.selectedWorldFilter ? this.worlds.find(item => item.id === this.selectedWorldFilter) : null;
+    return world ? getPersonalizationValue(world, 'color') ?? undefined : undefined;
   }
 
   createWorld(formData: Record<string, string>) {

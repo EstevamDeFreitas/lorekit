@@ -17,6 +17,17 @@ describe('world calendar navigation', () => {
     const fixture = TestBed.createComponent(CalendarListComponent); fixture.detectChanges();
     expect(fixture.nativeElement.querySelectorAll('.calendar-open').length).toBe(2);
     fixture.nativeElement.querySelector('.calendar-open').click(); expect(openTab).toHaveBeenCalledWith('Calendar', 'one', 'Imperial', 'fa-solid fa-calendar-days');
+    fixture.componentRef.setInput('panelMode', true);
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelectorAll('.sidebar-entry-icon').length).toBe(2);
+    expect(root.querySelector('app-combo-box')).toBeTruthy();
+    root.querySelector<HTMLButtonElement>('.entity-list-create-button button')!.click();
+    fixture.detectChanges();
+    expect(root.querySelector('.create-form')).toBeTruthy();
+    root.querySelector<HTMLButtonElement>('.actions app-button:last-child button')!.click();
+    fixture.detectChanges();
+    expect(root.querySelector('.create-form')).toBeNull();
     fixture.componentInstance.worldId.set('w2'); fixture.detectChanges();
     expect(fixture.nativeElement.querySelectorAll('.calendar-open').length).toBe(1); expect(fixture.nativeElement.textContent).toContain('Outro mundo'); fixture.destroy();
   });

@@ -1,6 +1,6 @@
 :host {
   --workspace-pane-glow-position: 50%;
-  --workspace-pane-glow-color: var(--color-yellow-300);
+  --workspace-pane-glow-color: var(--color-rose-400, #fb7185);
 }
 
 .mobile-unsupported-notice { display: none; }

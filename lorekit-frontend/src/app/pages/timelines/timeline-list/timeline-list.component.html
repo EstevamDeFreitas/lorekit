@@ -52,20 +52,16 @@
       <div class="timeline-browser-cards scrollbar-dark">
         @for (timeline of filteredTimelines; track timeline.id) {
           <article class="timeline-compact-card entity-sidebar-card" [class.entity-sidebar-card--selected]="activeTimelineId === timeline.id">
-            <div class="timeline-compact-card-main">
-              <button
-                type="button"
-                class="timeline-compact-card-icon"
-                [attr.aria-label]="'Abrir linha do tempo ' + timeline.name"
-                (click)="selectTimeline(timeline.id)">
-                <i class="fa-solid fa-timeline" aria-hidden="true"></i>
-              </button>
-              <button type="button" class="timeline-compact-card-copy" [attr.aria-current]="activeTimelineId === timeline.id ? 'true' : null" (click)="selectTimeline(timeline.id)">
-                <span>{{ timeline.name }}</span>
-                <small>{{ timeline.ParentWorld?.name || timeline.timeUnitName || 'Linha do tempo' }}</small>
-              </button>
-            </div>
-            <div class="timeline-compact-card-actions entity-sidebar-card-actions">
+            <button type="button" class="sidebar-entry" [attr.aria-current]="activeTimelineId === timeline.id ? 'true' : null"
+              (click)="selectTimeline(timeline.id)">
+              <span class="sidebar-entry-icon"><i class="fa-solid fa-timeline" aria-hidden="true"></i></span>
+              <span class="sidebar-entry-copy">
+                <span class="sidebar-entry-type">Linha do tempo</span>
+                <strong>{{ timeline.name }}</strong>
+                <small>{{ timeline.ParentWorld?.name || timeline.timeUnitName || '' }}</small>
+              </span>
+            </button>
+            <div class="entity-sidebar-card-actions">
               <app-icon-button
                 size="sm"
                 buttonType="secondary"

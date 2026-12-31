@@ -3,6 +3,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   inject,
+  Injector,
   OnInit,
   signal,
 } from '@angular/core';
@@ -17,7 +18,8 @@ import {
 interface ImageUploaderData {
   entityTable?: string;
   entityId?: string;
-  usageKey: string;
+  usageKey?: string;
+  attachmentSlots?: number;
   aspectRatio?: number;
   initialFile?: File;
   standalone?: boolean;
@@ -32,10 +34,12 @@ interface ImageUploaderData {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ImageUploaderComponent implements OnInit {
-  private readonly dialogRef = inject<DialogRef<void | string>>(DialogRef);
+  private readonly dialogRef = inject<DialogRef<void | string | File[]>>(DialogRef);
   private readonly data = inject<ImageUploaderData>(DIALOG_DATA);
   private readonly dialog = inject(Dialog);
-  private readonly imageService = inject(ImageService);
+  protected readonly attachmentSlots = this.data.attachmentSlots;
+  private readonly injector = inject(Injector);
+  private get imageService() { return this.injector.get(ImageService); }
 
   protected readonly images = signal<Image[]>([]);
   protected readonly isLoading = signal(false);
@@ -64,6 +68,12 @@ export class ImageUploaderComponent implements OnInit {
 
   protected selectFile(event: Event): void {
     const input = event.currentTarget as HTMLInputElement;
+    if (this.attachmentSlots !== undefined) {
+      const files = Array.from(input.files ?? []);
+      input.value = '';
+      this.attach(files);
+      return;
+    }
     const file = input.files?.[0];
     input.value = '';
     if (file?.type.startsWith('image/')) {
@@ -94,9 +104,24 @@ export class ImageUploaderComponent implements OnInit {
   protected dropFile(event: DragEvent): void {
     event.preventDefault();
     this.isFileOver.set(false);
+    if (this.attachmentSlots !== undefined) {
+      this.attach(Array.from(event.dataTransfer?.files ?? []));
+      return;
+    }
     const file = this.getImageFile(event.dataTransfer);
     if (file) {
       this.openCropper(file);
+    }
+  }
+
+  private attach(files: File[]): void {
+    if (!files.length || this.attachmentSlots === undefined) return;
+    if (files.length > this.attachmentSlots) {
+      this.errorMessage.set('Anexe até quatro imagens por mensagem.');
+    } else if (files.some(file => !['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 10 * 1024 * 1024)) {
+      this.errorMessage.set('Use imagens PNG, JPEG ou WebP de até 10 MiB.');
+    } else {
+      this.dialogRef.close(files);
     }
   }
 

@@ -31,7 +31,6 @@
         class="workspace-tab relative flex h-full max-w-48 min-w-20 cursor-pointer select-none flex-row items-center gap-1.5 border-0 px-2 text-xs bg-transparent rounded-full"
         [class.workspace-tab--active]="isActiveTab(tab)"
         [class.workspace-tab--dirty]="tab.isDirty"
-        [style.--workspace-tab-accent]="getTabAccentColor(tab) ?? 'var(--color-yellow-300)'"
         [title]="tab.title"
         (click)="tabManager.setActiveTab(pane().id, tab.id)"
         (contextmenu)="openContextMenu($event, tab)">

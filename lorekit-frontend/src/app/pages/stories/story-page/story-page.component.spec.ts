@@ -1,4 +1,4 @@
-import { TestBed } from '@angular/core/testing';
+import { fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { Dialog } from '@angular/cdk/dialog';
 import { PersonalizationComponent } from '../../../components/personalization/personalization.component';
 import { Component, signal, ViewChild, ViewContainerRef } from '@angular/core';
@@ -145,10 +145,59 @@ describe('Story RP screen', () => {
       ],
     }).compileComponents();
   });
+  it('expires floating alerts and clears the session history from the bell', fakeAsync(() => {
+    const fixture = TestBed.createComponent(StoryPageComponent);
+    fixture.detectChanges();
+    client.error.set('Falha temporária');
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('.banner')?.textContent).toContain('Falha temporária');
+    tick(10000);
+    fixture.detectChanges();
+    expect(root.querySelector('.banner')).toBeNull();
+    root.querySelector<HTMLButtonElement>('.session-header button[aria-label="Notificações"]')!.click();
+    fixture.detectChanges();
+    expect(root.querySelector('.alert-history')?.textContent).toContain('Falha temporária');
+    root.querySelector<HTMLButtonElement>('.alert-history + app-button button')!.click();
+    fixture.detectChanges();
+    expect(root.querySelector('.alert-history')).toBeNull();
+    fixture.destroy();
+  }));
+
+  it('accepts original dropped images and rejects unsupported files before attaching', () => {
+    client.canWrite.set(true);
+    const fixture = TestBed.createComponent(StoryPageComponent);
+    fixture.detectChanges();
+    const page = fixture.componentInstance;
+    page.openAttachments();
+    fixture.detectChanges();
+    const dialog = TestBed.inject(Dialog);
+    const zone = document.querySelector('app-image-uploader .border-dashed')!;
+    const drop = (...files: File[]) => {
+      const dataTransfer = new DataTransfer();
+      files.forEach(file => dataTransfer.items.add(file));
+      zone.dispatchEvent(new DragEvent('drop', { dataTransfer, cancelable: true }));
+      fixture.detectChanges();
+    };
+    const image = new File(['image'], 'map.png', { type: 'image/png' });
+    drop(new File(['invalid'], 'map.txt', { type: 'text/plain' }));
+    expect(page.attachments()).toEqual([]);
+    drop(image, image, image, image, image);
+    expect(page.attachments()).toEqual([]);
+    drop(image, new File(['image'], 'map.webp', { type: 'image/webp' }));
+    expect(dialog.openDialogs.length).toBe(0);
+    expect(page.attachments().map(a => a.file.name)).toEqual(['map.png', 'map.webp']);
+    fixture.destroy();
+  });
+
   it('renders cached scenes and blocks online mutations', async () => {
     const fixture = TestBed.createComponent(StoryPageComponent);
     fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain('Somente consulta');
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('.session-header .connection + .reconnect-button')).toBeTruthy();
+    expect(root.querySelector('.connection')?.textContent).toContain('Somente consulta');
+    expect(root.querySelector('.reconnect-button + app-icon-button + .header-menu')).toBeTruthy();
+    expect(root.querySelector('.connection-info')).toBeNull();
     expect(fixture.nativeElement.textContent).toContain('Uma cena');
     const buttons = fixture.nativeElement.querySelectorAll(
       'button',
@@ -191,6 +240,31 @@ describe('Story RP screen', () => {
     const host = fixture.nativeElement as HTMLElement;
     host.style.width = '570px';
     expect(getComputedStyle(host.querySelector('.scene-workspace')!).flexDirection).toBe('column-reverse');
+    const tracker = host.querySelector('.combat-panel')!;
+    fixture.componentInstance.backgroundUrl.set('assets/lorekit-logo.png');
+    fixture.detectChanges();
+    const workspace = host.querySelector('.story-session')!;
+    expect(workspace.querySelector('.session-header')).toBeTruthy();
+    expect(workspace.contains(tracker)).toBeTrue();
+    expect(getComputedStyle(workspace).backgroundImage).toContain('lorekit-logo.png');
+    expect(getComputedStyle(host.querySelector('.timeline')!).backgroundImage).toBe('none');
+    const toggle = host.querySelector<HTMLButtonElement>('.tracker-toggle button')!;
+    if (matchMedia('(max-width: 760px)').matches) {
+      expect(tracker.parentElement!.inert).toBeTrue();
+      toggle.click();
+      fixture.detectChanges();
+    } else {
+      expect(getComputedStyle(toggle.parentElement!).display).toBe('none');
+    }
+    expect(tracker.parentElement!.inert).toBeFalse();
+    host.querySelector<HTMLButtonElement>('.combat-header button[title="Recolher painel da cena"]')!.click();
+    fixture.detectChanges();
+    expect(tracker.parentElement!.inert).toBeTrue();
+    const reopen = matchMedia('(max-width: 760px)').matches
+      ? toggle : host.querySelector<HTMLButtonElement>('.tracker-reopen button')!;
+    reopen.click();
+    fixture.detectChanges();
+    expect(tracker.parentElement!.inert).toBeFalse();
     const list = host.querySelector('.combat-list')!;
     expect(getComputedStyle(list).overflowY).toBe('auto');
     expect(Array.from(list.children).map(element => element.tagName)).toEqual(['ARTICLE', 'HR', 'ARTICLE']);

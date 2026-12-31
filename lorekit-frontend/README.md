@@ -57,3 +57,11 @@ Angular CLI does not come with an end-to-end testing framework by default. You c
 ## Additional Resources
 
 For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+
+## Prévia offline de História
+
+Com as dependências já instaladas, execute `npm run preview:story` em `lorekit-frontend` e abra http://localhost:4402/. O servidor local acompanha alterações no código. Use o modo de dispositivo do navegador para conferir o layout de celular.
+
+A prévia inicia a tela de História com duas cenas e locutores fictícios. Escolha a cena e o locutor, escreva no chat e clique em **Simular fala**. Com o campo vazio, o botão insere uma frase de exemplo. **Alerta** testa o aviso flutuante e o histórico do sino. **Reconectar** simula uma tentativa de conexão e volta ao modo de consulta.
+
+A prévia não inicia os serviços de autenticação, banco ou sincronização. As falas ficam na memória até recarregar a página. Ações que exigem servidor, como enviar mensagens reais, permanecem indisponíveis.

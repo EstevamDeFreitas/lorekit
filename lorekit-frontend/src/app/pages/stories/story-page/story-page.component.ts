@@ -1,3 +1,4 @@
+import { ImageUploaderComponent } from '../../../components/ImageUploader/image-uploader.component';
 import { EntityAtlasBackgroundComponent } from '../../../components/entity-atlas-background/entity-atlas-background.component';
 import { ComboBoxComponent } from '../../../components/combo-box/combo-box.component';
 import { Dialog } from '@angular/cdk/dialog';
@@ -75,6 +76,8 @@ function normalizeSearch(value: string): string {
     .replace(/[\u0300-\u036f]/g, '');
 }
 
+type StoryAlert = { text: string; kind: 'notice' | 'warning' | 'error' };
+
 @Component({
   selector: 'app-story-page',
   imports: [EntityAtlasBackgroundComponent, ReactiveFormsModule, RouterLink, DatePipe, NgTemplateOutlet, A11yModule, StoryImageComponent, ButtonComponent, IconButtonComponent, ComboBoxComponent],
@@ -102,7 +105,37 @@ export class StoryPageComponent implements AfterViewInit {
   private readonly composer =
     viewChild<ElementRef<HTMLTextAreaElement>>('composer');
   readonly error = signal('');
-  readonly notice = signal('');
+
+  private readonly mobileTracker = window.matchMedia('(max-width: 760px)');
+  readonly trackerOpen = signal(!this.mobileTracker.matches);
+  readonly alerts = signal<StoryAlert[]>([]);
+  readonly toast = signal<StoryAlert | null>(null);
+  private readonly alertScope = computed(() => JSON.stringify([this.auth.user()?.id, this.client.current()?.story.id]));
+  private readonly resetAlerts = effect(() => {
+    this.alertScope();
+    this.alerts.set([]);
+    this.toast.set(null);
+    this.trackerOpen.set(!this.mobileTracker.matches);
+  });
+  private readonly clientErrors = effect(() => this.notify(this.client.error(), 'error'));
+  private readonly cacheWarnings = effect(() => this.notify(this.client.cache.warning(), 'warning'));
+  private readonly expireToast = effect(cleanup => {
+    if (!this.toast()) return;
+    const timeout = setTimeout(() => this.toast.set(null), 10000);
+    cleanup(() => clearTimeout(timeout));
+  });
+
+  private notify(text: string | null | undefined, kind: StoryAlert['kind'] = 'notice') {
+    if (!text) return;
+    const alert = { text, kind };
+    this.alerts.update(history => [alert, ...history].slice(0, 100));
+    this.toast.set(alert);
+  }
+
+  private reportError(text: string) {
+    this.error.set(text);
+    this.notify(text, 'error');
+  }
   readonly busy = signal(false);
   readonly sending = signal(false);
   readonly panel = signal<
@@ -315,6 +348,21 @@ export class StoryPageComponent implements AfterViewInit {
   readonly speakerColor = new FormControl('#d4d4d8', { nonNullable: true });
   readonly sourceName = new FormControl('', { nonNullable: true });
   readonly sourceColor = new FormControl('#d4d4d8', { nonNullable: true });
+  readonly rollKinds = [
+    { id: 'test', name: 'Teste comum' }, { id: 'attack', name: 'Ataque' }, { id: 'defense', name: 'Defesa' },
+  ];
+  readonly effects = [
+    { id: 'none', name: 'Nenhum' }, { id: 'modifier', name: 'Modificador fixo' },
+    { id: 'minus-dice', name: 'Redução de dados' }, { id: 'disadvantage', name: 'Desvantagem' },
+  ];
+  readonly destinations = computed(() => (this.client.current()?.speakers ?? [])
+    .filter(s => s.publisherUserId === this.auth.user()?.id && s.kind === this.sharePreview()?.source.kind &&
+      (s.kind === 'character' || s.sceneId === this.sceneId()))
+    .map(s => ({ id: s.id, name: 'Atualizar ' + s.revision.name + ' · revisão ' + s.revision.number })));
+  readonly targets = computed(() => this.visibleSpeakers().map(s => ({ id: s.id, name: s.revision.name })));
+  readonly relatedRolls = computed(() => this.previousRolls().map(m => ({
+    id: m.id, name: m.speaker.name + ' · ' + m.roll?.actionName,
+  })));
   readonly existingSpeakerId = new FormControl('', { nonNullable: true });
   readonly removingSpeakerId = signal('');
   readonly rollForm = this.fb.group({
@@ -572,6 +620,9 @@ export class StoryPageComponent implements AfterViewInit {
   private readonly timelineScrollListener = () => this.onScroll();
 
   constructor() {
+    const resetTracker = () => this.trackerOpen.set(!this.mobileTracker.matches);
+    this.mobileTracker.addEventListener('change', resetTracker);
+    this.destroy.onDestroy(() => this.mobileTracker.removeEventListener('change', resetTracker));
     const flushDraft = (event: Event) => {
       const detail = (event as CustomEvent<PendingSaveEventDetail>).detail;
       if (!pendingSaveEventMatchesTab(detail, this.tab?.tabId)) return;
@@ -984,7 +1035,7 @@ export class StoryPageComponent implements AfterViewInit {
     try {
       await this.client.editMessage(message.id, this.editingMessageText());
       this.cancelMessageEdit();
-      this.notice.set('Mensagem atualizada e marcada como editada.');
+      this.notify('Mensagem atualizada e marcada como editada.');
     } catch (error) {
       this.fail(error);
     } finally {
@@ -1030,7 +1081,7 @@ export class StoryPageComponent implements AfterViewInit {
       await this.client.refreshCurrent();
       this.speakerId.set(speaker.id);
       this.speakerName.setValue('');
-      this.notice.set('Locutor criado somente para esta cena.');
+      this.notify('Locutor criado somente para esta cena.');
       this.incidentalPortrait.set(null);
     });
   }
@@ -1084,7 +1135,7 @@ export class StoryPageComponent implements AfterViewInit {
       this.speakerId.set(speaker.id);
       this.panel.set('none');
       this.sharePreview.set(null);
-      this.notice.set(
+      this.notify(
         'Locutor disponibilizado. A origem permanece independente.',
       );
     });
@@ -1100,7 +1151,7 @@ export class StoryPageComponent implements AfterViewInit {
       const preview = this.sharing.preview(source);
       const actions = speaker.revision.mechanics?.kind === 'character' ? speaker.revision.mechanics.actions.map(action => action.id) : [];
       await this.sharing.publish(preview, speaker.revision.name, speaker.revision.color, !!speaker.revision.portraitAssetId, actions, speaker.sceneId, speaker.id);
-      this.notice.set('Locutor atualizado. As mensagens anteriores preservam a revisão original.');
+      this.notify('Locutor atualizado. As mensagens anteriores preservam a revisão original.');
     });
   }
   async removeSpeaker(speaker: StorySpeaker): Promise<void> {
@@ -1109,27 +1160,30 @@ export class StoryPageComponent implements AfterViewInit {
       await this.client.refreshCurrent();
       if (this.speakerId() === speaker.id) this.speakerId.set('');
       this.removingSpeakerId.set('');
-      this.notice.set('Locutor removido. As mensagens anteriores foram preservadas.');
+      this.notify('Locutor removido. As mensagens anteriores foram preservadas.');
     });
   }
-  files(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    const files = Array.from(input.files ?? []);
-    input.value = '';
-    if (this.attachments().length + files.length > 4) {
-      this.error.set('Anexe até quatro imagens por mensagem.');
-      return;
-    }
-    if (
-      files.some(
-        (file) =>
-          !['image/png', 'image/jpeg', 'image/webp'].includes(file.type) ||
-          file.size > 10 * 1024 * 1024,
-      )
-    ) {
-      this.error.set('Use imagens PNG, JPEG ou WebP de até 10 MiB.');
-      return;
-    }
+  openAttachments(): void {
+    const storyId = this.client.current()?.story.id;
+    const attachmentSlots = 4 - this.attachments().length;
+    if (!storyId || !this.client.canWrite() || this.sending() || this.hasPending() || attachmentSlots <= 0) return;
+    const dialog = this.dialog.open<File[]>(ImageUploaderComponent, {
+      data: { attachmentSlots },
+      panelClass: 'screen-dialog',
+      width: '30rem',
+      maxWidth: '95vw',
+      ariaLabel: 'Anexar imagens',
+    });
+    const unregister = this.destroy.onDestroy(() => dialog.close());
+    dialog.closed.subscribe(files => {
+      unregister();
+      if (!files?.length || this.client.current()?.story.id !== storyId ||
+          !this.client.canWrite() || this.sending() || this.hasPending()) return;
+      this.addAttachments(files);
+    });
+  }
+
+  private addAttachments(files: File[]): void {
     this.attachments.update((previous) => [
       ...previous,
       ...files.map((file) => ({
@@ -1203,7 +1257,6 @@ export class StoryPageComponent implements AfterViewInit {
         )
           return;
         this.pending = null;
-        this.notice.set('');
         this.panel.set('none');
         this.scrollToMessage(message.id);
         return;
@@ -1295,7 +1348,6 @@ export class StoryPageComponent implements AfterViewInit {
       this.text.setValue('', { emitEvent: false });
       this.attachments.set([]);
       this.client.deleteDraft(detail.story.id, accountId);
-      this.notice.set('');
       this.panel.set('none');
       if (lastSentMessageId) this.scrollToMessage(lastSentMessageId);
     } catch (error) {
@@ -1424,7 +1476,7 @@ export class StoryPageComponent implements AfterViewInit {
       file.size <= 10 * 1024 * 1024
     )
       this.incidentalPortrait.set(file);
-    else this.error.set('Use um retrato PNG, JPEG ou WebP de até 10 MiB.');
+    else this.reportError('Use um retrato PNG, JPEG ou WebP de até 10 MiB.');
   }
   keyboardSend(event: Event): void {
     event.preventDefault();
@@ -1721,7 +1773,7 @@ export class StoryPageComponent implements AfterViewInit {
     }
   }
   private fail(error: unknown): void {
-    this.error.set(
+    this.reportError(
       error instanceof HttpErrorResponse
         ? error.error?.message ||
             'Não foi possível concluir. Verifique a conexão.'

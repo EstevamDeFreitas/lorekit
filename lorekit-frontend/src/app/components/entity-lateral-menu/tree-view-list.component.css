@@ -17,7 +17,7 @@
   box-shadow: inset 0 0 0 1px rgb(var(--tree-drop-color) / 28%), 0 8px 22px rgb(0 0 0 / 14%);
 }
 
-.tree-view-root--drop-active { --tree-drop-color: 250 204 21; }
+.tree-view-root--drop-active { --tree-drop-color: 244 63 94; }
 .tree-view-root--drop-invalid { --tree-drop-color: 248 113 113; }
 
 .tree-view-node__row {
@@ -47,7 +47,7 @@
   box-shadow: inset 0 0 0 1px rgb(var(--tree-drop-color) / 34%), 0 5px 16px rgb(0 0 0 / 16%);
 }
 
-.tree-view-node__row--drop-active { --tree-drop-color: 250 204 21; }
+.tree-view-node__row--drop-active { --tree-drop-color: 244 63 94; }
 .tree-view-node__row--drop-invalid { --tree-drop-color: 248 113 113; }
 
 .tree-view-node__row--dragged {
@@ -85,14 +85,14 @@
 .tree-view-node__expander:hover,
 .tree-view-node__drag-handle:hover:not(:disabled) {
   background: rgb(255 255 255 / 5%);
-  color: rgb(250 204 21 / 94%);
+  color: var(--color-rose-400);
 }
 
 .tree-view-node__expander:focus-visible,
 .tree-view-node__drag-handle:focus-visible,
 .tree-view-node__select:focus-visible,
 :host ::ng-deep app-icon-button.tree-view-node__action button:focus-visible {
-  outline: 2px solid rgb(250 204 21 / 70%);
+  outline: 2px solid var(--action-focus);
   outline-offset: 1px;
 }
 
@@ -148,7 +148,7 @@
   width: 1rem;
   flex: 0 0 1rem;
   place-items: center;
-  color: color-mix(in srgb, currentColor 72%, rgb(250 204 21));
+  color: color-mix(in srgb, currentColor 72%, var(--color-rose-400));
   font-size: 0.76rem;
 }
 
@@ -186,7 +186,7 @@
 
 :host ::ng-deep app-icon-button.tree-view-node__action button:hover:not(:disabled) {
   background: rgb(255 255 255 / 5%);
-  color: rgb(250 204 21 / 96%);
+  color: var(--color-rose-400);
 }
 
 .tree-view-node__children {

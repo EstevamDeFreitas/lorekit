@@ -36,7 +36,7 @@
   <button
     type="submit"
     [disabled]="auth.busy()"
-    class="flex items-center justify-center gap-2 rounded-lg bg-yellow-500 px-4 py-2 text-sm font-medium text-zinc-900 transition hover:brightness-90 disabled:cursor-wait disabled:opacity-60"
+    class="flex items-center justify-center gap-2 rounded-lg bg-[var(--login-button-bg,var(--color-yellow-500))] px-4 py-2 text-sm font-medium text-[color:var(--login-button-fg,var(--color-zinc-900))] transition hover:brightness-90 disabled:cursor-wait disabled:opacity-60"
   >
     @if (auth.busy()) {
       <i class="fa-solid fa-circle-notch fa-spin"></i>

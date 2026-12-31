@@ -1,3 +1,5 @@
+import { ButtonComponent } from '../../../components/button/button.component';
+import { ComboBoxComponent } from '../../../components/combo-box/combo-box.component';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
 import { IconButtonComponent } from '../../../components/icon-button/icon-button.component';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
@@ -10,7 +12,7 @@ import { DbProvider } from '../../../database/db-provider.service';
 import { defaultCalendarRules } from '../../../utils/calendar-engine';
 import { WorldCalendar } from '../../../models/calendar.model';
 
-@Component({ selector: 'app-calendar-list', imports: [FormsModule, IconButtonComponent], templateUrl: './calendar-list.component.html', styleUrls: ['../../../components/calendar-controls.css', './calendar-list.component.css'], changeDetection: ChangeDetectionStrategy.OnPush })
+@Component({ selector: 'app-calendar-list', imports: [FormsModule, IconButtonComponent, ButtonComponent, ComboBoxComponent], templateUrl: './calendar-list.component.html', styleUrls: ['../../../components/calendar-controls.css', './calendar-list.component.css'], changeDetection: ChangeDetectionStrategy.OnPush })
 export class CalendarListComponent {
   readonly panelMode = input(false);
   private readonly service = inject(CalendarService);

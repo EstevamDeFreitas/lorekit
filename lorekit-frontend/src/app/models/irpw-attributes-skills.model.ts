@@ -71,7 +71,7 @@ export const SKILL_LABEL: Record<SkillCode, string> = {
   FIGHT: 'Briga',
 
   INVESTIGATION: 'Investigação',
-  KNOWLEDGE: 'Conhecimento',
+  KNOWLEDGE: 'Memória',
   MEDICINE: 'Medicina',
   STRATEGY: 'Estratégia',
   FOCUS: 'Foco',

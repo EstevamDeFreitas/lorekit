@@ -34,6 +34,7 @@ export class ComboBoxComponent {
   placeholder = input<string>('Selecione...');
   size = input<string>('base');
   clearable = input<boolean>(false);
+  hideLabel = input(false);
   translucent = input(false);
 
   @ViewChild('searchInput') searchInput!: ElementRef<HTMLInputElement>;

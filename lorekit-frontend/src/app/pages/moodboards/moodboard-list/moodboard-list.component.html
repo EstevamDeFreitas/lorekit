@@ -52,20 +52,16 @@
       <div class="moodboard-browser-cards scrollbar-dark">
         @for (moodboard of filteredMoodboards; track moodboard.id) {
           <article class="moodboard-compact-card entity-sidebar-card" [class.entity-sidebar-card--selected]="activeMoodboardId() === moodboard.id">
-            <div class="moodboard-compact-card-main">
-              <button
-                type="button"
-                class="moodboard-compact-card-icon"
-                [attr.aria-label]="'Abrir moodboard ' + (moodboard.name || 'sem nome')"
-                (click)="selectMoodboard(moodboard.id)">
-                <i class="fa-solid fa-table-cells-large" aria-hidden="true"></i>
-              </button>
-              <button type="button" class="moodboard-compact-card-copy" [attr.aria-current]="activeMoodboardId() === moodboard.id ? 'true' : null" (click)="selectMoodboard(moodboard.id)">
-                <span>{{ moodboard.name || 'Moodboard sem nome' }}</span>
-                <small>{{ moodboard.ParentWorld?.name || 'Quadro visual' }}</small>
-              </button>
-            </div>
-            <div class="moodboard-compact-card-actions entity-sidebar-card-actions">
+            <button type="button" class="sidebar-entry" [attr.aria-current]="activeMoodboardId() === moodboard.id ? 'true' : null"
+              (click)="selectMoodboard(moodboard.id)">
+              <span class="sidebar-entry-icon"><i class="fa-solid fa-table-cells-large" aria-hidden="true"></i></span>
+              <span class="sidebar-entry-copy">
+                <span class="sidebar-entry-type">Moodboard</span>
+                <strong>{{ moodboard.name || 'Moodboard sem nome' }}</strong>
+                <small>{{ moodboard.ParentWorld?.name || '' }}</small>
+              </span>
+            </button>
+            <div class="entity-sidebar-card-actions">
               <app-icon-button
                 size="sm"
                 buttonType="secondary"

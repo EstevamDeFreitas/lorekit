@@ -24,7 +24,7 @@ import {
     <div class="flex flex-col relative">
       <div class="flex flex-row gap-4 relative">
         <div [ngClass]="panelMode() ? 'flex-1 overflow-hidden' : (showSidebar ? 'transition-all duration-300 overflow-clip shrink-0 w-80' : 'transition-all duration-300 overflow-clip shrink-0 w-0')">
-          <div [ngClass]="panelMode() ? 'w-full bg-zinc-925 p-3 h-full overflow-y-auto scrollbar-dark' : 'w-80 bg-zinc-925 p-3 sticky top-0 h-[calc(100vh-2.5rem)] overflow-y-auto scrollbar-dark border-r border-zinc-800'">
+          <div [ngClass]="panelMode() ? 'w-full p-3 h-full overflow-y-auto scrollbar-dark' : 'w-80 bg-zinc-925 p-3 sticky top-0 h-[calc(100vh-2.5rem)] overflow-y-auto scrollbar-dark border-r border-zinc-800'">
             <div class="flex items-center justify-between gap-2 mb-4">
               <h2 class="text-base">Vocações</h2>
               <app-icon-button

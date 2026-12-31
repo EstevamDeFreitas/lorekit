@@ -40,6 +40,7 @@
             "scripts": []
           },
           "configurations": {
+            "story-preview": { "browser": "src/story-preview.ts", "tsConfig": "tsconfig.story-preview.json" },
             "production": {
               "budgets": [
                 {
@@ -82,6 +83,9 @@
           "configurations": {
             "production": {
               "buildTarget": "lorekit-frontend:build:production"
+            },
+            "story-preview": {
+              "buildTarget": "lorekit-frontend:build:development,story-preview"
             },
             "development": {
               "buildTarget": "lorekit-frontend:build:development"
@@ -146,5 +150,8 @@
     "@schematics/angular:resolver": {
       "typeSeparator": "."
     }
+  },
+  "cli": {
+    "analytics": false
   }
 }

@@ -2,3 +2,17 @@
 :host {
   display: block;
 }
+
+:host(.sidebar-control) button {
+  border-radius: 50%;
+  color: rgb(212 212 216 / 82%);
+  transition: color 160ms ease-out, filter 160ms ease-out, transform 160ms ease-out;
+}
+:host(.sidebar-control) button:hover {
+  color: var(--action-focus);
+  background-color: rgb(255 255 255 / 5%);
+  filter: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  :host(.sidebar-control) button { transition: none; }
+}

@@ -1,27 +1,29 @@
 <div class="story-shell atlas-entity-shell">
   <app-entity-atlas-background [seed]="'Story:' + (client.current()?.story?.id || 'stories')" />
-  <header class="story-topbar">
-    <span class="story-product-title">Histórias</span>
-    <span class="connection" [class.connected]="client.canWrite()" role="status">
-      <span class="connection-indicator" aria-hidden="true"></span>
-      {{ client.status() === 'online' ? 'Conectado' : client.status() === 'degraded' ? 'Conectado · sincronização reduzida' : client.status() === 'connecting' ? 'Conectando…' : 'Somente consulta' }}
+  @let status = client.status();
+  @let statusLabel = status === 'online' ? 'Conectado' : status === 'degraded' ? 'Conectado · sincronização reduzida' : status === 'connecting' ? 'Conectando…' : 'Somente consulta';
+  <ng-template #connection>
+    <span class="connection" [class.connected]="client.canWrite()" role="status" [title]="statusLabel">
+      <i aria-hidden="true" class="fa-solid" [class]="status === 'online' ? 'fa-wifi' : status === 'connecting' ? 'fa-spinner fa-spin' : status === 'degraded' ? 'fa-triangle-exclamation' : 'fa-plug-circle-xmark'"></i>
+      <span class="connection-label">{{ statusLabel }}</span>
     </span>
-    @if (client.status() !== 'online') {
-      <button type="button" class="reconnect-button" (click)="client.connect()" [disabled]="client.status() === 'connecting'">
-        <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
-        <span>{{ client.status() === 'connecting' ? 'Conectando…' : 'Reconectar' }}</span>
-      </button>
+  </ng-template>
+  <ng-template #reconnect>
+    @if (status !== 'online') {
+      <app-icon-button class="reconnect-button" nativeType="button" size="sm" buttonType="secondary"
+        icon="fa-solid fa-rotate-right" title="Reconectar" (click)="client.connect()" [disabled]="status === 'connecting'" />
     }
-  </header>
-  <section class="story-session">
-    @if (error() || client.error()) {
-      <p class="error banner" role="alert">{{ error() || client.error() }}</p>
+  </ng-template>
+  <section class="story-session"
+    [style.background-image]="!inviteToken() && client.current() && backgroundUrl() ? 'linear-gradient(rgba(9, 9, 11, .84), rgba(9, 9, 11, .92)), url(' + backgroundUrl() + ')' : null">
+    @if (!client.current() || inviteToken()) {
+      <div class="connection-info">
+        <ng-container [ngTemplateOutlet]="connection" />
+        <ng-container [ngTemplateOutlet]="reconnect" />
+      </div>
     }
-    @if (client.cache.warning()) {
-      <p class="warning banner" role="status">{{ client.cache.warning() }}</p>
-    }
-    @if (notice()) {
-      <p class="notice banner" role="status">{{ notice() }}</p>
+    @if (toast(); as alert) {
+      <p class="banner" [class]="alert.kind" [attr.role]="alert.kind === 'error' ? 'alert' : 'status'">{{ alert.text }}</p>
     }
     @if (inviteToken()) {
       <div class="empty-state">
@@ -37,7 +39,7 @@
       @if (client.current(); as current) {
         <header class="session-header" [style.--story-accent]="appearanceAccent()">
           <div class="session-title">
-            <h1>{{ current.story.title }}</h1>
+            <h1 [title]="current.story.title">{{ current.story.title }}</h1>
             <p class="muted session-role">
               {{
                 current.member.role === 'owner'
@@ -46,6 +48,9 @@
               }}
             </p>
           </div>
+          <ng-container [ngTemplateOutlet]="connection" />
+          <ng-container [ngTemplateOutlet]="reconnect" />
+          <app-icon-button nativeType="button" size="sm" buttonType="secondary" icon="fa-solid fa-bell" title="Notificações" (click)="panel.set('preferences')" />
           <details class="header-menu" #headerMenu>
             <summary aria-label="Ações da História" title="Ações da História">
               <i class="fa-solid fa-ellipsis" aria-hidden="true"></i>
@@ -59,9 +64,6 @@
               </button>
               <button type="button" (click)="headerMenu.open = false; participants()" [disabled]="!client.canWrite()">
                 <i class="fa-solid fa-user-group" aria-hidden="true"></i> Participantes
-              </button>
-              <button type="button" (click)="headerMenu.open = false; panel.set('preferences')">
-                <i class="fa-solid fa-bell" aria-hidden="true"></i> Notificações
               </button>
               @if (current.member.role === 'owner') {
                 <app-button nativeType="button" size="xs" buttonType="secondary" label="Personalizar história"
@@ -115,7 +117,6 @@
               >
                 <i class="fa-solid fa-xmark" aria-hidden="true"></i>
               </button>
-              @if (error()) { <p class="error panel-error" role="alert">{{ error() }}</p> }
               @if (panel() === 'sheet-field') {
                 <h2>Compartilhar da ficha</h2>
                 <div class="sheet-share">
@@ -205,7 +206,7 @@
                     <app-button nativeType="button" size="xs" buttonType="secondary" label="Remover retrato" (click)="incidentalPortrait.set(null)" />
                   </div>
                 }
-                <app-button nativeType="button" size="xs" buttonType="secondary" label="Disponibilizar personagem ou PNJ" (click)="library()" [disabled]="busy() || !client.canWrite()" />
+                <app-button nativeType="button" size="xs" label="Disponibilizar personagem ou PNJ" (click)="library()" [disabled]="busy() || !client.canWrite()" />
                 <h3>Locutores disponíveis</h3>
                 @for (speaker of visibleSpeakers(); track speaker.id) {
                   <div class="speaker-management">
@@ -379,24 +380,9 @@
                         personagem ainda não tem ficha Ironpaw.
                       </p>
                     }
-                    <label
-                      >Destino<select [formControl]="existingSpeakerId">
-                        <option value="">Criar nova cópia na História</option>
-                        @for (speaker of current.speakers; track speaker.id) {
-                          @if (
-                            speaker.publisherUserId === auth.user()?.id &&
-                            speaker.kind === preview.source.kind &&
-                            (speaker.kind === 'character' ||
-                              speaker.sceneId === sceneId())
-                          ) {
-                            <option [value]="speaker.id">
-                              Atualizar {{ speaker.revision.name }} · revisão
-                              {{ speaker.revision.number }}
-                            </option>
-                          }
-                        }
-                      </select></label
-                    >
+                    <app-combo-box label="Destino" placeholder="Criar nova cópia na História" [items]="destinations()" compareProp="id" displayProp="name"
+                        [translucent]="true" [comboValue]="existingSpeakerId.value"
+                        (comboValueChange)="existingSpeakerId.setValue($event || '')" />
                     <p class="muted">
                       Atualizações valem para novos envios. Mensagens e rolagens
                       anteriores preservam a revisão usada.
@@ -450,6 +436,17 @@
               }
               @if (panel() === 'preferences') {
                 <h2>Notificações desta História</h2>
+                @if (alerts().length) {
+                  <ul class="alert-history scrollbar-dark">
+                    @for (alert of alerts(); track alert) {
+                      <li [class]="alert.kind">{{ alert.text }}</li>
+                    }
+                  </ul>
+                  <app-button nativeType="button" size="xs" buttonType="secondary" label="Limpar visualizadas" (click)="alerts.set([]); toast.set(null)" />
+                } @else {
+                  <p class="muted">Nenhuma notificação nesta sessão.</p>
+                }
+                <h3>Preferências</h3>
                 <label class="check"
                   ><input
                     type="checkbox"
@@ -502,25 +499,17 @@
                 } @else if (rollSpeaker()?.revision?.mechanics) {
                   <form [formGroup]="rollForm" class="roll-form">
                     <div class="field-grid">
-                      <label
-                        >Registro<select formControlName="kind">
-                          <option value="test">Teste comum</option>
-                          <option value="attack">Ataque</option>
-                          <option value="defense">Defesa</option>
-                        </select></label
-                      >
+                      <app-combo-box label="Registro" placeholder="Selecione..." [items]="rollKinds" compareProp="id" displayProp="name"
+                        [translucent]="true" [comboValue]="rollForm.controls.kind.value"
+                        (comboValueChange)="rollForm.controls.kind.setValue($event || 'test')" />
                       @if (rollSpeaker()?.kind === 'character') {
                         <app-combo-box label="Perícia ou ação" [items]="characterRollActions()" compareProp="id" displayProp="name"
                           [translucent]="true" [comboValue]="rollForm.controls.actionId.value"
                           (comboValueChange)="rollForm.controls.actionId.setValue($event || 'no-skill')" />
                       } @else {
-                        <label>Ação<select formControlName="actionId">
-                          @for (action of rollActions(); track action.id) {
-                            <option [value]="action.id">
-                              {{ action.name }}
-                            </option>
-                          }
-                        </select></label>
+                        <app-combo-box label="Ação" placeholder="Selecione..." [items]="rollActions()" compareProp="id" displayProp="name"
+                        [translucent]="true" [comboValue]="rollForm.controls.actionId.value"
+                        (comboValueChange)="rollForm.controls.actionId.setValue($event || '')" />
                       }
                       <label
                         >Ajuste manual<input
@@ -538,42 +527,15 @@
                       @if (
                         rollSpeaker()?.revision?.mechanics?.kind === 'npc'
                       ) {
-                        <label
-                          >Competência aplicável<select
-                            formControlName="competenceId"
-                          >
-                            <option value="">Nenhuma</option>
-                            @for (tag of competencies(); track tag.id) {
-                              <option [value]="tag.id">{{ tag.name }}</option>
-                            }
-                          </select></label
-                        >
+                        <app-combo-box label="Competência aplicável" placeholder="Nenhuma" [items]="competencies()" compareProp="id" displayProp="name"
+                        [translucent]="true" [comboValue]="rollForm.controls.competenceId.value"
+                        (comboValueChange)="rollForm.controls.competenceId.setValue($event || '')" />
                       }
-                      <label
-                        >Alvo opcional<select formControlName="targetSpeakerId">
-                          <option value="">Sem alvo definido</option>
-                          @for (
-                            speaker of visibleSpeakers();
-                            track speaker.id
-                          ) {
-                            <option [value]="speaker.id">
-                              {{ speaker.revision.name }}
-                            </option>
-                          }
-                        </select></label
-                      ><label
-                        >Rolagem relacionada<select
-                          formControlName="relatedRollMessageId"
-                        >
-                          <option value="">Sem oposição definida</option>
-                          @for (message of previousRolls(); track message.id) {
-                            <option [value]="message.id">
-                              {{ message.speaker.name }} ·
-                              {{ message.roll?.actionName }}
-                            </option>
-                          }
-                        </select></label
-                      >
+                      <app-combo-box label="Alvo opcional" placeholder="Sem alvo definido" [items]="targets()" compareProp="id" displayProp="name"
+                        [translucent]="true" [comboValue]="rollForm.controls.targetSpeakerId.value"
+                        (comboValueChange)="rollForm.controls.targetSpeakerId.setValue($event || '')" /><app-combo-box label="Rolagem relacionada" placeholder="Sem oposição definida" [items]="relatedRolls()" compareProp="id" displayProp="name"
+                        [translucent]="true" [comboValue]="rollForm.controls.relatedRollMessageId.value"
+                        (comboValueChange)="rollForm.controls.relatedRollMessageId.setValue($event || '')" />
                       @if (rollSpeaker()?.kind === 'character') {
                         <app-combo-box label="Bônus base" [items]="rollBonusOptions" compareProp="id" displayProp="name"
                           [translucent]="true" [comboValue]="rollForm.controls.bonusSource.value"
@@ -591,14 +553,9 @@
                         <label
                           >Condição<input
                             formControlName="conditionLabel" /></label
-                        ><label
-                          >Efeito<select formControlName="conditionType">
-                            <option value="none">Nenhum</option>
-                            <option value="modifier">Modificador fixo</option>
-                            <option value="minus-dice">Redução de dados</option>
-                            <option value="disadvantage">Desvantagem</option>
-                          </select></label
-                        ><label
+                        ><app-combo-box label="Efeito" placeholder="Selecione..." [items]="effects" compareProp="id" displayProp="name"
+                        [translucent]="true" [comboValue]="rollForm.controls.conditionType.value"
+                        (comboValueChange)="rollForm.controls.conditionType.setValue($event || 'none')" /><label
                           >Valor<input
                             type="number"
                             formControlName="conditionValue"
@@ -663,7 +620,6 @@
           <div
             #timeline
             class="timeline"
-            [style.background-image]="backgroundUrl() ? 'linear-gradient(rgba(9, 9, 11, .84), rgba(9, 9, 11, .92)), url(' + backgroundUrl() + ')' : null"
             aria-label="Histórico da História"
             tabindex="0"
           >
@@ -854,11 +810,19 @@
             }
           </div>
           @if (sceneId()) {
+            @if (!trackerOpen()) {
+              <app-icon-button class="tracker-reopen" nativeType="button" size="sm" buttonType="secondary"
+                icon="fa-solid fa-angles-left" title="Abrir painel da cena" [expanded]="false" (click)="trackerOpen.set(true)" />
+            }
+            <div class="tracker-drawer" [class.tracker-open]="trackerOpen()" [attr.inert]="trackerOpen() ? null : ''">
             <aside class="combat-panel" aria-label="Vida e condições da cena" [style.--story-accent]="appearanceAccent()"
-              [style.background-image]="sidebarUrl() ? 'linear-gradient(rgb(9 9 11 / .78), rgb(9 9 11 / .91)), url(' + sidebarUrl() + ')' : null">
+              [style.--tracker-image]="sidebarUrl() ? 'url(' + sidebarUrl() + ')' : null">
               <header class="combat-header">
                 <h2>Na cena</h2>
-                <app-button nativeType="button" size="xs" label="Disponibilizar personagem ou PNJ" (click)="library()" [disabled]="busy() || !client.canWrite()" />
+                <app-icon-button nativeType="button" size="sm" buttonType="primary" icon="fa-solid fa-user-plus"
+                  title="Disponibilizar personagem ou PNJ" (click)="library()" [disabled]="busy() || !client.canWrite()" />
+                <app-icon-button class="sidebar-control" nativeType="button" size="sm" buttonType="secondary" icon="fa-solid fa-angles-right"
+                  title="Recolher painel da cena" [expanded]="true" (click)="trackerOpen.set(false)" />
               </header>
               <div class="combat-list scrollbar-dark">
                 @for (entry of characterCombatants(); track entry.speaker.id) {
@@ -953,6 +917,7 @@
                 </article>
               </ng-template>
             </aside>
+            </div>
           }
           </div>
           <section class="composer" aria-label="Escrever mensagem">
@@ -1014,18 +979,11 @@
               </details>
             }
             <div class="composer-context">
-              <label class="scene-picker"
-                ><span>Cena</span><select aria-label="Cena da mensagem"
-                  [value]="sceneId()"
-                  (change)="selectComposerScene(readValue($event))"
-                  [disabled]="sending() || hasPending()"
-                >
-                  <option value="">Escolha a cena</option>
-                  @for (scene of current.scenes; track scene.id) {
-                    <option [value]="scene.id">{{ scene.title }}</option>
-                  }
-                </select></label
-              ><div class="speaker-picker">
+              <app-combo-box class="scene-picker" label="Cena da mensagem" [hideLabel]="true" placeholder="Escolha a cena"
+                [items]="current.scenes" compareProp="id" displayProp="title" [translucent]="true"
+                [attr.inert]="sending() || hasPending() ? '' : null" [comboValue]="sceneId()"
+                (comboValueChange)="selectComposerScene($event || '')" />
+              <div class="speaker-picker">
                 @let chosenSpeaker = selectedSpeaker();
                 <button
                   type="button"
@@ -1065,7 +1023,8 @@
                     </button>
                   </div>
                 }
-              </div><button
+              </div>
+              <button
                 type="button"
                 class="composer-tool-button"
                 (click)="
@@ -1077,6 +1036,9 @@
               >
                 <i class="fa-solid fa-user-pen" aria-hidden="true"></i></button
               >
+              @if (sceneId()) {
+                <app-icon-button class="tracker-toggle" [expanded]="trackerOpen()" size="sm" buttonType="secondary" icon="fa-solid fa-heart-pulse" [title]="trackerOpen() ? 'Ocultar tracker da cena' : 'Ver tracker da cena'" (click)="trackerOpen.set(!trackerOpen())" />
+              }
             </div>
             <div class="composer-editor">
               <div class="format-tools" aria-label="Formatação">
@@ -1161,17 +1123,13 @@
             <footer>
               <app-button nativeType="button" size="xs" buttonType="secondary" label="Compartilhar da ficha"
                 [disabled]="busy() || sending() || !client.canWrite() || !selectedSpeaker() || !sceneId()" (click)="openSheetSharing()" />
-              <label class="file-button"
-                ><i class="fa-solid fa-image" aria-hidden="true"></i> Anexar
-                imagens<input
-                  type="file"
-                  multiple
-                  accept="image/png,image/jpeg,image/webp"
-                  (change)="files($event)"
-                  [disabled]="
-                    !client.canWrite() || sending() || hasPending()
-                  " /></label
-              ><span class="composer-hint">{{
+              <app-button class="file-button" nativeType="button" size="xs" buttonType="secondary" icon="fa-solid fa-image"
+                label="Anexar imagens" (click)="openAttachments()"
+                [disabled]="!client.canWrite() || sending() || hasPending() || attachments().length >= 4" />
+              <app-icon-button class="file-icon" nativeType="button" size="lg" buttonType="secondary" icon="fa-solid fa-image"
+                title="Anexar imagens" (click)="openAttachments()"
+                [disabled]="!client.canWrite() || sending() || hasPending() || attachments().length >= 4" />
+              <span class="composer-hint">{{
                 client.canWrite()
                   ? 'Até 4 imagens por fala · 10 MiB cada · Ctrl+Enter envia a sequência'
                   : 'Somente consulta. Reconecte para enviar.'

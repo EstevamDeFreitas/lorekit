@@ -2,8 +2,6 @@
 
 
 .calendar-list--sidebar { padding: .75rem; }
-.calendar-list--sidebar header { border: 0; padding: 0; background: none; }
-.calendar-list--sidebar header button { width: 100%; }
 .calendar-list--sidebar .filters { grid-template-columns: minmax(0, 1fr); gap: .75rem; margin: .75rem 0; }
 .calendar-list--sidebar .empty { padding: 1rem .25rem; }
 .calendar-list--sidebar .actions { flex-wrap: wrap; }
@@ -17,36 +15,15 @@
 
 .calendar-rows {
   display: grid;
-  gap: .625rem;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .45rem;
 }
 
-.calendar-open {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: .625rem;
-  width: 100%;
-  padding: .625rem;
-  border: 0;
-  background: transparent;
-  text-align: left;
-}
-
-.calendar-open:focus-visible {
-  outline-offset: -3px;
-}
-
-.calendar-thumbnail {
-  display: grid;
-  place-items: center;
-  flex: 0 0 3.5rem;
-  height: 3.5rem;
-  border-radius: .5rem;
-  background: color-mix(in srgb, var(--action-primary-bg) 16%, var(--color-zinc-950));
-  color: var(--action-focus);
-}
-
-.entity-sidebar-card--selected {
-  border-color: var(--color-rose-400);
-  background-color: color-mix(in srgb, var(--color-rose-950) 38%, var(--color-zinc-950));
-}
+.calendar-list--sidebar .calendar-rows { border-top: 1px solid var(--color-zinc-800); padding-top: .65rem; }
+.calendar-search-row { display: flex; align-items: center; gap: .45rem; align-self: end; }
+.calendar-search { flex: 1; flex-direction: row; align-items: center; gap: .55rem; border: 1px solid var(--color-zinc-700); border-radius: .6rem; background: var(--color-zinc-950); padding: 0 .65rem; color: var(--color-zinc-400); }
+.calendar-search:focus-within { border-color: var(--action-focus); }
+.calendar-search input { min-height: 2.25rem; font-size: .75rem; background: transparent; border: 0; padding: 0; outline: 0; }
+.calendar-open { justify-content: flex-start; }
+.delete-review { display: flex; flex-wrap: wrap; gap: .4rem; }
+.delete-review p { width: 100%; }

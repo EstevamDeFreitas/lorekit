@@ -13,8 +13,6 @@
     <div class="entity-cover__ambient"></div>
     @if (coverImage) {
       <img [src]="coverImage | assetUrl" class="entity-cover__image" alt="" />
-    } @else {
-      <i class="entity-cover__icon fa" [ngClass]="getPersonalizationValue(currentWorld, 'icon') || 'fa-earth'"></i>
     }
     <div class="entity-cover__aurora"></div>
     <div class="entity-cover__veil"></div>

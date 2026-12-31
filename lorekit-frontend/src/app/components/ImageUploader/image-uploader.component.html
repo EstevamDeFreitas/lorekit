@@ -1,8 +1,8 @@
 <section class="flex w-full flex-col gap-4 text-zinc-100 shadow-2xl">
   <header class="flex items-center justify-between gap-4">
     <div>
-      <h2 class="text-lg font-semibold">Imagem</h2>
-      <p class="text-xs text-zinc-500">Escolha ou arraste uma imagem para recortar.</p>
+      <h2 class="text-lg font-semibold">{{ attachmentSlots ? 'Anexar imagens' : 'Imagem' }}</h2>
+      <p class="text-xs text-zinc-500">{{ attachmentSlots ? 'PNG, JPEG ou WebP · até 10 MiB por imagem' : 'Escolha ou arraste uma imagem para recortar.' }}</p>
     </div>
     <div class="flex items-center gap-2">
       <button
@@ -39,13 +39,14 @@
     } @else {
       <div class="flex h-36 flex-col items-center justify-center gap-2 text-zinc-500">
         <i class="fa-regular fa-image text-2xl"></i>
-        <span class="text-xs">Arraste uma imagem para cá</span>
-        <label class="cursor-pointer rounded-md bg-yellow-500 px-3 py-2 text-xs text-nowrap text-zinc-900 transition-colors hover:brightness-85">
-          {{ isLoading() ? 'Salvando...' : 'Escolher imagem' }}
+        <span class="text-xs">{{ attachmentSlots ? 'Arraste imagens para cá (' + attachmentSlots + ' disponíveis)' : 'Arraste uma imagem para cá' }}</span>
+        <label class="focus-within:ring-2 focus-within:ring-rose-300 cursor-pointer rounded-md bg-[var(--action-primary-bg)] px-3 py-2 text-xs text-nowrap text-[color:var(--action-primary-fg)] transition-colors hover:brightness-85">
+          {{ attachmentSlots ? 'Escolher imagens' : isLoading() ? 'Salvando...' : 'Escolher imagem' }}
           <input
             type="file"
-            class="hidden"
-            accept="image/*"
+            class="sr-only"
+            [multiple]="!!attachmentSlots"
+            [accept]="attachmentSlots ? 'image/png,image/jpeg,image/webp' : 'image/*'"
             [disabled]="isLoading()"
             (change)="selectFile($event)">
         </label>
@@ -55,12 +56,12 @@
     @if (isFileOver()) {
       <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2 bg-sky-700/90 text-white">
         <i class="fa-solid fa-cloud-arrow-down text-2xl"></i>
-        <span class="text-sm font-medium">Solte para recortar</span>
+        <span class="text-sm font-medium">{{ attachmentSlots ? 'Solte para anexar' : 'Solte para recortar' }}</span>
       </div>
     }
   </div>
 
   @if (errorMessage()) {
-    <p class="text-xs text-red-300">{{ errorMessage() }}</p>
+    <p role="alert" class="text-xs text-red-300">{{ errorMessage() }}</p>
   }
 </section>

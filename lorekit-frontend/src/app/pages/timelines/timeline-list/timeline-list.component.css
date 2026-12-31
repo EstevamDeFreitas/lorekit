@@ -47,7 +47,7 @@
   width: 100%;
   border: 0;
   border-radius: 0;
-  background: var(--color-zinc-900);
+  background: transparent;
 }
 
 .timeline-browser-heading {
@@ -158,72 +158,6 @@
   border-color: var(--color-zinc-600);
 }
 
-.entity-sidebar-card--selected {
-  border-color: var(--color-rose-500);
-}
-
-.timeline-compact-card-main {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  gap: .55rem;
-  padding: .5rem;
-}
-
-.timeline-compact-card-icon {
-  display: flex;
-  width: 3.1rem;
-  height: 3.1rem;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid color-mix(in srgb, var(--color-rose-500) 20%, transparent);
-  border-radius: .6rem;
-  background:
-    linear-gradient(145deg, color-mix(in srgb, var(--color-rose-500) 20%, transparent), transparent 72%),
-    var(--color-zinc-800);
-  color: var(--action-focus);
-  font-size: .9rem;
-}
-
-.timeline-compact-card-copy {
-  display: flex;
-  min-width: 0;
-  flex: 1;
-  flex-direction: column;
-  gap: .18rem;
-  overflow: hidden;
-  text-align: left;
-}
-
-.timeline-compact-card-copy span,
-.timeline-compact-card-copy small {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.timeline-compact-card-copy span {
-  color: var(--color-zinc-100);
-  font-size: .78rem;
-  font-weight: 650;
-}
-
-.timeline-compact-card-copy small {
-  color: var(--color-zinc-400);
-  font-size: .66rem;
-}
-
-.timeline-compact-card-actions {
-  display: flex;
-  min-height: 2.1rem;
-  align-items: center;
-  justify-content: flex-end;
-  gap: .25rem;
-  border-top: 1px solid var(--color-zinc-800);
-  padding: .15rem .45rem;
-}
-
 .timeline-browser-empty {
   display: flex;
   min-height: 7rem;
@@ -254,8 +188,6 @@
   font-weight: 650;
 }
 
-.timeline-compact-card-icon:focus-visible,
-.timeline-compact-card-copy:focus-visible,
 .timeline-browser-empty button:focus-visible {
   outline: 2px solid var(--action-focus);
   outline-offset: 2px;
