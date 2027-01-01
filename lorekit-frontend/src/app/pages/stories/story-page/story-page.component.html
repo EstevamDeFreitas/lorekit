@@ -211,7 +211,7 @@
                 @for (speaker of visibleSpeakers(); track speaker.id) {
                   <div class="speaker-management">
                     <span>{{ speaker.revision.name }} · {{ speaker.kind === 'npc' ? 'PNJ' : speaker.kind === 'character' ? 'Personagem' : 'Locutor' }}</span>
-                    @if (speaker.publisherUserId === auth.user()?.id && speaker.kind !== 'incidental') {
+                    @if (speaker.publisherUserId === auth.user()?.id && speaker.kind === 'character') {
                       <app-button nativeType="button" size="xs" buttonType="secondary" label="Recarregar" (click)="reloadSpeaker(speaker)" [disabled]="busy() || !client.canWrite()" />
                     }
                     @if (speaker.publisherUserId === auth.user()?.id || current.story.ownerUserId === auth.user()?.id) {
@@ -228,10 +228,14 @@
               }
               @if (panel() === 'share') {
                 <h2>Disponibilizar um locutor</h2>
-                <p class="muted">
-                  Os participantes verão os dados desta prévia. Biografia,
-                  carteira e notas privadas do mundo ficam de fora.
-                </p>
+                @if(availableNpcs().length){
+                  <h3>Adicionar PNJ existente</h3>
+                  @for(npc of availableNpcs();track npc.id){
+                    <app-button nativeType="button" size="xs" buttonType="secondary" [label]="npc.name" [disabled]="busy()" (click)="attachNpc(npc)"/>
+                  }
+                }
+                <h3>Importar arquétipo ou personagem</h3>
+                <p class="muted">PNJs começam com nome, retrato e descrição física públicos. A mecânica é privada.</p>
                 <label class="source-search">
                   <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
                   <input
@@ -380,9 +384,11 @@
                         personagem ainda não tem ficha Ironpaw.
                       </p>
                     }
+                    @if(preview.source.kind==='character'){
                     <app-combo-box label="Destino" placeholder="Criar nova cópia na História" [items]="destinations()" compareProp="id" displayProp="name"
                         [translucent]="true" [comboValue]="existingSpeakerId.value"
                         (comboValueChange)="existingSpeakerId.setValue($event || '')" />
+                    }
                     <p class="muted">
                       Atualizações valem para novos envios. Mensagens e rolagens
                       anteriores preservam a revisão usada.
@@ -742,9 +748,7 @@
                                     result.total
                                   }}</span
                                   ><span>{{ statusLabels[result.status] }}</span
-                                  ><small
-                                    >Dados: {{ result.rolls.join(', ') }}</small
-                                  >
+                                  >@if(result.rolls.length){<small>Dados: {{ result.rolls.join(', ') }}</small>}
                                 </div>
                               }
                             </div>
@@ -844,13 +848,18 @@
               <ng-template #combatantCard let-entry>
                 <article class="combatant" [style.--combat-accent]="entry.speaker.kind === 'character' ? entry.speaker.revision.color : null">
                   <div class="combatant-heading">
-                    @if (entry.speaker.kind === 'character' && entry.speaker.revision.portraitAssetId; as portraitId) {
+                    @if (entry.speaker.revision.portraitAssetId; as portraitId) {
                       <story-image class="combat-portrait" [storyId]="current.story.id" [assetId]="portraitId" [description]="'Retrato de ' + entry.speaker.revision.name" [avatar]="true" />
                     }
                     <strong>{{ entry.speaker.revision.name }}</strong>
                     @if (entry.speaker.kind === 'npc') { <span>PNJ</span> }
+                    @if(entry.speaker.kind==='character'){
                     <app-icon-button size="sm" buttonType="secondary" icon="fa-solid fa-dice" [title]="'Rolar por ' + entry.speaker.revision.name" [disabled]="!client.canWrite() || sending()" (click)="openRoll(entry.speaker.id, $event.currentTarget)" />
+                    }
                   </div>
+                  @if(entry.speaker.kind==='npc'){
+                    <app-button nativeType="button" size="xs" buttonType="secondary" label="Abrir ficha" (click)="openNpc(entry.speaker)"/>
+                  } @else {
                   <dl class="combat-resources">
                     <div class="combat-resource combat-resource--life" [attr.data-life-status]="entry.lifeStatus"
                       [attr.title]="$any(lifeStatusLabels)[entry.lifeStatus]">
@@ -859,11 +868,7 @@
                     </div>
                     <div class="combat-resource combat-resource--resistance">
                       <dt><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> <abbr title="Pontos de Resistência">PR</abbr></dt>
-                      @if (entry.speaker.kind === 'npc') {
-                        <dd>{{ entry.npcResistancePoints ?? '—' }} / {{ entry.npcMaximumResistance ?? '—' }}</dd>
-                      } @else {
                         <dd>{{ entry.resistancePoints?.current ?? '—' }} / {{ entry.resistancePoints?.maximum ?? '—' }}</dd>
-                      }
                     </div>
                     @if (entry.speaker.kind === 'character') {
                       <div class="combat-resource combat-resource--mana">
@@ -887,31 +892,9 @@
                     <p>{{ entry.hasConditions ? (entry.conditions.length ? entry.conditions.join(', ') : 'Sem condições') : 'Condições não informadas' }}</p>
                     @if (entry.resistancePoints; as resistance) {
                       @if (resistance.temporary) { <p>Resistência temporária: {{ resistance.temporary }}</p> }
-                    } @else {
-                      @if (entry.speaker.kind === 'npc') { <p>Resistências: {{ entry.resistances || 'Não informadas' }}</p> }
-                    }
-                    @if (entry.speaker.kind === 'npc' && client.canWrite()) {
-                      <app-button nativeType="button" size="xs" buttonType="secondary" label="Editar estado" (click)="editNpc(entry)" />
-                      @if (npcEdit(); as edit) {
-                        @if (edit.storyId === current.story.id && edit.sceneId === sceneId() && edit.speakerId === entry.speaker.id) {
-                          <form class="combat-edit" (ngSubmit)="saveNpc()">
-                            @if (edit.revision !== (entry.npcState?.revision ?? 0)) {
-                              <p>O estado mudou. Consulte os valores atuais acima e reabra a edição para atualizá-los.</p>
-                            }
-                            <label>Vida <input type="number" min="0" max="10000" step="1" [formControl]="npcLife" /></label>
-                            <label>Pontos de resistência <input type="number" min="0" max="10000" step="1" [formControl]="npcResistancePoints" /></label>
-                            <label>Condições (uma por linha) <textarea rows="3" [formControl]="npcConditions"></textarea></label>
-                            <label>Resistências <textarea rows="2" maxlength="2000" [formControl]="npcResistances"></textarea></label>
-                            <div class="combat-actions">
-                              <app-button nativeType="submit" size="xs" label="Salvar" [disabled]="busy() || edit.revision !== (entry.npcState?.revision ?? 0)" />
-                              <app-button nativeType="button" size="xs" buttonType="secondary" label="Cancelar" (click)="npcEdit.set(null)" />
-                            </div>
-                          </form>
-                        }
-                      }
+
                     }
                   }
-                  @if (entry.speaker.kind === 'character') {
                     <app-button nativeType="button" size="xs" buttonType="secondary" label="Abrir ficha" (click)="openCombatantSheet(entry.speaker.id, entry.speaker.revision.name)" />
                   }
                 </article>

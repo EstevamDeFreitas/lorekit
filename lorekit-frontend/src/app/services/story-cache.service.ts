@@ -58,6 +58,9 @@ export class StoryCacheService {
       CREATE TABLE IF NOT EXISTS messages (id TEXT PRIMARY KEY, storyId TEXT NOT NULL, sequence TEXT NOT NULL, payload TEXT NOT NULL, sceneId TEXT NOT NULL);
       CREATE INDEX IF NOT EXISTS story_cache_messages_idx ON messages (storyId, CAST(sequence AS INTEGER));
       CREATE TABLE IF NOT EXISTS assets (id TEXT PRIMARY KEY, storyId TEXT NOT NULL, mimeType TEXT NOT NULL, sha256 TEXT NOT NULL);`);
+    if (!this.meta<boolean>('persistentNpcSheets')) {
+      this.db.exec("DELETE FROM details; DELETE FROM messages; DELETE FROM meta WHERE key LIKE 'cursor:%' OR key LIKE 'coverage:%'; INSERT OR REPLACE INTO meta VALUES ('persistentNpcSheets','true');");
+    }
     this.knownAccount.set(userId);
     try {
       localStorage.setItem(ACCOUNT_KEY, userId);

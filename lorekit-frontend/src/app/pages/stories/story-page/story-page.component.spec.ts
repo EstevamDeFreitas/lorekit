@@ -101,7 +101,7 @@ describe('Story RP screen', () => {
       heartbeat: jasmine.createSpy('heartbeat'),
       refreshCurrent: jasmine.createSpy('refreshCurrent').and.resolveTo(),
       api: {
-        updateNpcState: jasmine.createSpy('updateNpcState').and.resolveTo(),
+        get: jasmine.createSpy('get').and.resolveTo([]),
         updateAppearance: jasmine.createSpy('updateAppearance').and.resolveTo(),
       },
       markRead: jasmine.createSpy('read'),
@@ -278,23 +278,13 @@ describe('Story RP screen', () => {
     expect(list.children.item(2)?.textContent).toContain('Guarda');
     expect(list.textContent).not.toContain('Rolagem avulsa');
     expect(host.querySelector('.combat-footer')?.textContent).toContain('Rolagem avulsa');
-    const button = Array.from(list.children.item(2)!.querySelectorAll('button'))
-      .find(candidate => candidate.textContent?.includes('Condições e resistências'))!;
-    button.focus();
-    expect(document.activeElement).toBe(button);
+    const button = Array.from(list.children.item(2)!.querySelectorAll('button')).find(b=>b.textContent?.includes('Abrir ficha'))!;
+    expect(button).toBeTruthy();
+    expect(list.children.item(2)?.textContent).not.toContain('Ferido');
+    expect(list.children.item(2)?.textContent).not.toContain('Editar estado');
+    const open=spyOn(fixture.componentInstance,'openNpc');
     button.click();
-    fixture.detectChanges();
-    expect(list.children.item(2)?.textContent).toContain('Ferido');
-    expect(list.children.item(2)?.textContent).toContain('Frio');
-    const edit = Array.from(list.children.item(2)!.querySelectorAll('button'))
-      .find(candidate => candidate.textContent?.includes('Editar estado'))!;
-    edit.click();
-    fixture.detectChanges();
-    fixture.componentInstance.npcLife.setValue(2);
-    fixture.componentInstance.npcResistancePoints.setValue(1);
-    await fixture.componentInstance.saveNpc();
-    expect(client.api.updateNpcState).toHaveBeenCalledWith(storyId, sceneId, npcId,
-      jasmine.objectContaining({ revision: 1, current: 2, resistancePoints: 1, conditions: ['Ferido'], resistances: 'Frio' }));
+    expect(open).toHaveBeenCalledWith(jasmine.objectContaining({id:npcId}));
   });
   it('opens story actions as dismissible dialogs and rolls as a compact non-modal panel', () => {
     const fixture = TestBed.createComponent(StoryPageComponent);

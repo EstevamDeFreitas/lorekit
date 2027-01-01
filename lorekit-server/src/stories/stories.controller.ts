@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   Get,
+  Header,
   Headers,
   Param,
   ParseUUIDPipe,
@@ -111,6 +112,15 @@ export class StoriesController {
     @Body() body: unknown,
   ) {
     return this.stories.scene(id, auth.userId, body, sceneId);
+  }
+  @Header('Cache-Control','private, no-store')
+  @Get('stories/:id/npc-sheets')
+  sheets(@Param('id',ParseUUIDPipe) id:string,@CurrentAuth() auth:AuthenticatedRequest) {
+    return this.stories.sheets(id,auth.userId);
+  }
+  @Post('stories/:id/npc-sheets/:sheet')
+  changeSheet(@Param('id',ParseUUIDPipe) id:string,@Param('sheet',ParseUUIDPipe) sheet:string,@CurrentAuth() auth:AuthenticatedRequest,@Body() body:unknown) {
+    return this.stories.changeSheet(id,auth.userId,sheet,body);
   }
   @Post('stories/:id/speakers') speaker(
     @Param('id', ParseUUIDPipe) id: string,

@@ -1,3 +1,5 @@
+import { NpcSheetComponent } from '../npc-sheet/npc-sheet.component';
+import type { StoryNpcSheet } from '@lorekit/ironpaw';
 import { ImageUploaderComponent } from '../../../components/ImageUploader/image-uploader.component';
 import { EntityAtlasBackgroundComponent } from '../../../components/entity-atlas-background/entity-atlas-background.component';
 import { ComboBoxComponent } from '../../../components/combo-box/combo-box.component';
@@ -34,7 +36,6 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   buildNpcRoll,
-  calculateNpc,
   buildRollFormula,
   buildTacticalRollPreview,
   parseRollFormula,
@@ -418,33 +419,22 @@ export class StoryPageComponent implements AfterViewInit {
         ) ?? [],
   );
   readonly sceneCombatants = computed(() => {
-    const sceneId = this.sceneId();
-    const npcStates = new Map(this.client.current()?.npcStates
-      ?.filter(state => state.sceneId === sceneId).map(state => [state.speakerId, state]));
     return this.visibleSpeakers().filter(speaker => speaker.kind === 'character' || speaker.kind === 'npc').map((speaker) => {
       const mechanics = speaker.revision.mechanics;
       const vitals = mechanics?.kind === 'character' ? mechanics.vitals : undefined;
-      const npcState = npcStates.get(speaker.id);
-      let npcBase: ReturnType<typeof calculateNpc> = null;
-      if (mechanics?.kind === 'npc') {
-        try { npcBase = calculateNpc(mechanics.definition); } catch { /* Invalid older revision. */ }
-      }
-      const current = npcState ? npcState.current : vitals?.current ?? npcBase?.life ?? null;
-      const maximum = vitals?.maximum ?? npcBase?.life ?? null;
+      const current = vitals?.current ?? null;
+      const maximum = vitals?.maximum ?? null;
       return {
-        speaker, npcState,
+        speaker,
         current,
         maximum,
         lifeStatus: getIrpwLifeStatus(current, maximum),
         mana: vitals?.mana,
         vigor: vitals?.vigor,
         temporary: vitals?.temporary ?? null,
-        conditions: npcState?.conditions ?? vitals?.conditions ?? [],
+        conditions: vitals?.conditions ?? [],
         hasConditions: !!vitals || speaker.kind === 'npc',
         resistancePoints: vitals?.resistance,
-        npcResistancePoints: npcState?.resistancePoints === undefined ? npcBase?.resistance ?? null : npcState.resistancePoints,
-        npcMaximumResistance: npcBase?.resistance ?? null,
-        resistances: npcState?.resistances ?? (mechanics?.kind === 'npc' ? mechanics.definition.resistances : ''),
       };
     });
   });
@@ -455,41 +445,21 @@ export class StoryPageComponent implements AfterViewInit {
     healthy: 'Saudável', injured: 'Ferido', critical: 'Crítico',
     'critically-injured': 'Criticamente ferido', undefined: 'Sem vida definida',
   } as const;
-  readonly npcEdit = signal<{ storyId: string; sceneId: string; speakerId: string; revision: number } | null>(null);
-  readonly npcLife = new FormControl<number | null>(null);
-  readonly npcResistancePoints = new FormControl<number | null>(null);
-  readonly npcConditions = new FormControl('', { nonNullable: true });
-  readonly npcResistances = new FormControl('', { nonNullable: true });
-
-  editNpc(entry: ReturnType<StoryPageComponent['npcCombatants']>[number]): void {
-    const storyId = this.client.current()?.story.id;
-    const sceneId = this.sceneId();
-    if (!storyId || !sceneId || !this.client.canWrite()) return;
-    this.npcLife.setValue(entry.current);
-    this.npcResistancePoints.setValue(entry.npcResistancePoints);
-    this.npcConditions.setValue(entry.conditions.join('\n'));
-    this.npcResistances.setValue(entry.resistances);
-    this.npcEdit.set({ storyId, sceneId, speakerId: entry.speaker.id, revision: entry.npcState?.revision ?? 0 });
+  readonly availableNpcs = signal<{id:string;name:string;version:number}[]>([]);
+  async openNpc(speaker:StorySpeaker){
+    await this.act(async()=>{
+      const sheets=await this.client.api.get<StoryNpcSheet[]>('stories/'+speaker.storyId+'/npc-sheets');
+      const sheet=sheets.find(x=>x.speakers.includes(speaker.id));
+      if(!sheet)throw Error('Ficha indisponível.');
+      this.dialog.open(NpcSheetComponent,{data:{sheet,speaker,sceneId:this.sceneId(),sequence:()=>this.client.current()?.story.sequence},ariaLabel:'Ficha de PNJ',maxWidth:'96vw'})
+        .closed.subscribe(()=>void this.client.refreshCurrent());
+    });
   }
-
-  async saveNpc(): Promise<void> {
-    const edit = this.npcEdit();
-    if (!edit || edit.storyId !== this.client.current()?.story.id || edit.sceneId !== this.sceneId() ||
-      this.busy() || !this.client.canWrite()) return;
-    await this.act(async () => {
-      try {
-        await this.client.api.updateNpcState(edit.storyId, edit.sceneId, edit.speakerId, {
-          version: 1, operationId: crypto.randomUUID(), revision: edit.revision,
-          current: this.npcLife.value,
-          resistancePoints: this.npcResistancePoints.value,
-          conditions: this.npcConditions.value.split('\n').map(value => value.trim()).filter(Boolean),
-          resistances: this.npcResistances.value,
-        });
-      } catch (error) {
-        if (error instanceof HttpErrorResponse && error.status === 409) await this.client.refreshCurrent();
-        throw error;
-      }
-      this.npcEdit.set(null);
+  async attachNpc(npc:{id:string;version:number}){
+    await this.act(async()=>{
+      const storyId=this.client.current()!.story.id;
+      await this.client.api.post('stories/'+storyId+'/npc-sheets/'+npc.id,{action:'attach',version:npc.version,sceneId:this.sceneId()});
+      this.panel.set('none');
       await this.client.refreshCurrent();
     });
   }
@@ -645,7 +615,7 @@ export class StoryPageComponent implements AfterViewInit {
       this.sheetFields.set([]);
       this.sheetSources.set([]);
       this.sheetCharacterId.set(null);
-      this.npcEdit.set(null);
+      this.availableNpcs.set([]);
       this.editingDraftId.set(null);
       this.editingMessageId.set(null);
       this.pending = null;
@@ -1088,7 +1058,21 @@ export class StoryPageComponent implements AfterViewInit {
   async library(): Promise<void> {
     this.speakerPickerOpen.set(false);
     await this.act(async () => {
-      this.sources.set(await this.sharing.sources());
+      this.availableNpcs.set([]);
+      const storyId=this.client.current()?.story.id;
+      if (storyId) {
+        const sheets=await this.client.api.get<StoryNpcSheet[]>('stories/'+storyId+'/npc-sheets');
+        this.availableNpcs.set(sheets.filter(x=>x.editable&&!this.visibleSpeakers().some(s=>x.speakers.includes(s.id)))
+          .map(x=>({id:x.id,version:x.version,name:x.data.name})));
+      }
+      try {
+        this.sources.set(await this.sharing.sources());
+      } catch (error) {
+        if (!this.availableNpcs().length) throw error;
+        this.sources.set([]);
+        this.sharePreview.set(null);
+        this.notify('Conteúdo local indisponível. Os PNJs da história continuam acessíveis.');
+      }
       this.sourceSearch.set('');
       this.panel.set('share');
     });

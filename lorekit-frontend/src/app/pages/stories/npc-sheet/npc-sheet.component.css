@@ -1,0 +1,159 @@
+:host {
+  display: block;
+  color: #f4f4f5;
+  color-scheme: dark;
+}
+section {
+  display: flex;
+  flex-direction: column;
+  width: min(93vw, 58rem);
+  height: min(92dvh, 54rem);
+  background:
+    radial-gradient(ellipse at top left, #eab30812, transparent 47%),
+    linear-gradient(150deg, #27272aee, #121216ed);
+  backdrop-filter: blur(18px) saturate(125%);
+  border: 1px solid #ffffff30;
+  border-radius: 1.25rem;
+  box-shadow:
+    0 25px 85px #0008,
+    inset 0 1px #fff2;
+  overflow: hidden;
+}
+header,
+nav,
+footer,
+.line {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+header,
+nav,
+footer {
+  padding: 0.8rem 1.25rem;
+}
+nav,
+footer {
+  background: #0002;
+  border-block: 1px solid #fff1;
+}
+footer:empty {
+  display: none;
+}
+footer {
+  justify-content: flex-end;
+  color: #fde68a;
+}
+story-image {
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 50%;
+  overflow: hidden;
+}
+.title,
+label {
+  flex: 1;
+  min-width: 0;
+}
+h2 {
+  font-size: 1.5rem;
+  line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+small {
+  color: #facc15;
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+}
+main {
+  min-height: 0;
+  overflow: auto;
+  padding: 1rem 1.25rem;
+  flex: 1;
+}
+fieldset {
+  min-width: 0;
+  border: none;
+  padding: 0;
+  margin: 0;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 0.8rem;
+  margin: 0.7rem 0;
+}
+.vitals {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: 0 1.25rem;
+}
+article,
+.grid > .line {
+  padding: 0.8rem;
+  background: linear-gradient(145deg, #ffffff0f, #ffffff04);
+  border: 1px solid #ffffff20;
+  border-radius: 0.9rem;
+  box-shadow: inset 0 1px #ffffff0d;
+  margin-block: 0.4rem;
+}
+label {
+  display: block;
+  color: #d4d4d8;
+  font-size: 0.8rem;
+}
+input:not([type='checkbox']),
+textarea,
+select {
+  display: block;
+  width: 100%;
+  font: inherit;
+  color: white;
+  padding: 0.55rem;
+  border-radius: 0.5rem;
+  background: #09090b66;
+  border: 1px solid #ffffff26;
+  margin-top: 0.35rem;
+}
+option {
+  background: #27272a;
+}
+textarea {
+  resize: vertical;
+  min-height: 4rem;
+}
+input:disabled,
+textarea:disabled,
+select:disabled {
+  opacity: 1;
+  border-color: transparent;
+  background: transparent;
+  padding-left: 0;
+}
+:focus-visible {
+  outline: 2px solid #facc15;
+}
+@media (max-width: 640px), (max-height: 570px) {
+  .vitals {
+    grid-template-columns: 1fr 1fr;
+  }
+  .grid > .line {
+    padding: 0.4rem;
+    margin: 0;
+  }
+  section {
+    overflow: auto;
+  }
+  main {
+    overflow: visible;
+    flex: none;
+  }
+  header,
+  nav,
+  footer,
+  main {
+    padding: 0.65rem;
+  }
+}

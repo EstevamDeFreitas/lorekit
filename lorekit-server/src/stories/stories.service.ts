@@ -14,7 +14,7 @@ import {
   storyInvites,
   storyScenes,
   storySpeakers,
-  storyNpcStates,
+  storyNpcSheets,
   storySpeakerRevisions,
   storyMessages,
   storyMessageAssets,
@@ -28,7 +28,6 @@ import { contractRecord, mergeReadRanges } from '../shared/ironpaw';
 import { npcRollActions } from '../shared/ironpaw';
 import {
   buildNpcRoll,
-  calculateNpc,
   buildRollFormula,
   buildTacticalRollPreview,
   executeRoll,
@@ -37,7 +36,7 @@ import {
   parseCreateStoryInput,
   parseStoryMessageEditInput,
   parseStoryMessageInput,
-  parseStoryNpcStateInput,
+  initialSheet, publicSheet, validateSheet, type SheetData,
   parseStoryRollInput,
   parseStorySceneInput,
   parseStorySpeakerInput,
@@ -91,7 +90,7 @@ function asStory(row: StoryRow): Story {
   };
 }
 function asRevision(row: RevisionRow): StorySpeakerRevision {
-  return { ...row, createdAt: row.createdAt.toISOString() };
+  return { ...row, mechanics: row.mechanics?.kind === 'npc' ? null : row.mechanics, createdAt: row.createdAt.toISOString() };
 }
 
 @Injectable()
@@ -190,10 +189,7 @@ export class StoriesService {
 
   async detail(storyId: string, userId: string) {
     const member = await this.member(storyId, userId);
-    const [story] = await this.database.db
-      .select()
-      .from(stories)
-      .where(eq(stories.id, storyId));
+    const [story] = await this.database.db.select().from(stories).where(eq(stories.id, storyId));
     if (!story) throw new NotFoundException();
     const scenes = await this.database.db
       .select()
@@ -211,9 +207,6 @@ export class StoriesService {
         ),
       )
       .where(and(eq(storySpeakers.storyId, storyId), isNull(storySpeakers.removedAt)));
-    const npcStates = await this.database.db.select().from(storyNpcStates)
-      .innerJoin(storySpeakers, eq(storyNpcStates.speakerId, storySpeakers.id))
-      .where(and(eq(storyNpcStates.storyId, storyId), isNull(storySpeakers.removedAt)));
     return {
       story: asStory(story),
       member: {
@@ -226,9 +219,7 @@ export class StoriesService {
         position: String(scene.position),
         createdAt: scene.createdAt.toISOString(),
       })),
-      npcStates: npcStates.map(({ story_npc_states: row }) => ({
-        sceneId: row.sceneId, speakerId: row.speakerId, ...row.state,
-      })),
+      npcStates: [],
       speakers: speakers.map(({ speaker, revision }) => ({
         id: speaker.id,
         storyId,
@@ -243,20 +234,12 @@ export class StoriesService {
   private async locked<T>(
     storyId: string,
     userId: string,
-    action: (
-      tx: Transaction,
-      story: StoryRow,
-      role: 'owner' | 'participant',
-    ) => Promise<T>,
+    action: (tx: Transaction, story: StoryRow, role: 'owner' | 'participant') => Promise<T>,
   ): Promise<T> {
     this.settings.assertEnabled();
     storyContract(() => contractId(storyId));
     return this.database.db.transaction(async (tx) => {
-      const [story] = await tx
-        .select()
-        .from(stories)
-        .where(eq(stories.id, storyId))
-        .for('update');
+      const [story] = await tx.select().from(stories).where(eq(stories.id, storyId)).for('update');
       if (!story) throw new NotFoundException('História não encontrada.');
       const member = await this.member(storyId, userId, tx);
       return action(tx, story, member.role);
@@ -381,13 +364,9 @@ export class StoriesService {
     );
   }
 
-  async speaker(
-    storyId: string,
-    userId: string,
-    value: unknown,
-    speakerId?: string,
-  ) {
+  async speaker(storyId: string, userId: string, value: unknown, speakerId?: string) {
     const input = storyContract(() => parseStorySpeakerInput(value));
+    if (speakerId && input.kind === 'npc') throw new ForbiddenException('Use a ficha persistente.');
     if (speakerId) storyContract(() => contractId(speakerId));
     return this.operation(
       storyId,
@@ -396,42 +375,34 @@ export class StoriesService {
       { type: 'speaker', speakerId, ...input },
       async (tx) => {
         if (input.sceneId) await this.requireScene(tx, storyId, input.sceneId);
-        if (input.portraitAssetId)
-          await this.readyAssets(tx, storyId, [input.portraitAssetId]);
+        if (input.portraitAssetId) await this.readyAssets(tx, storyId, [input.portraitAssetId]);
         const id = speakerId ?? randomUUID();
         let number = 1;
         if (speakerId) {
           const [existing] = await tx
             .select()
             .from(storySpeakers)
-            .where(
-              and(
-                eq(storySpeakers.storyId, storyId),
-                eq(storySpeakers.id, speakerId),
-              ),
-            );
+            .where(and(eq(storySpeakers.storyId, storyId), eq(storySpeakers.id, speakerId)));
           if (!existing || existing.removedAt) throw new NotFoundException('Locutor não encontrado.');
-          if (
-            existing.kind !== input.kind ||
-            existing.sceneId !== input.sceneId
-          )
-            throw new ConflictException(
-              'O tipo e o escopo do locutor não podem mudar.',
-            );
-          if (
-            existing.kind !== 'incidental' &&
-            existing.publisherUserId !== userId
-          )
+          if (existing.kind !== input.kind || existing.sceneId !== input.sceneId)
+            throw new ConflictException('O tipo e o escopo do locutor não podem mudar.');
+          if (existing.kind !== 'incidental' && existing.publisherUserId !== userId)
             throw new ForbiddenException(
               'Somente quem disponibilizou a ficha pode publicar uma nova revisão.',
             );
           number = existing.revision + 1;
-          await tx
-            .update(storySpeakers)
-            .set({ revision: number })
-            .where(eq(storySpeakers.id, id));
+          await tx.update(storySpeakers).set({ revision: number }).where(eq(storySpeakers.id, id));
         } else {
+          if (input.kind === 'npc') {
+            const data = initialSheet(
+              input.name,
+              input.portraitAssetId,
+              input.mechanics?.kind === 'npc' ? input.mechanics.definition : undefined,
+            );
+            await tx.insert(storyNpcSheets).values({ id, storyId, creator: userId, data });
+          }
           await tx.insert(storySpeakers).values({
+            npcId: input.kind === 'npc' ? id : null,
             id,
             storyId,
             sceneId: input.sceneId,
@@ -448,7 +419,7 @@ export class StoriesService {
             name: input.name,
             color: input.color,
             portraitAssetId: input.portraitAssetId,
-            mechanics: input.mechanics,
+            mechanics: input.kind === 'npc' ? null : input.mechanics,
           })
           .returning();
         await this.event(tx, storyId, 'speaker.updated', id);
@@ -458,12 +429,7 @@ export class StoriesService {
           sceneId: input.sceneId,
           kind: input.kind,
           publisherUserId: speakerId
-            ? (
-                await tx
-                  .select()
-                  .from(storySpeakers)
-                  .where(eq(storySpeakers.id, id))
-              )[0]!.publisherUserId
+            ? (await tx.select().from(storySpeakers).where(eq(storySpeakers.id, id)))[0]!.publisherUserId
             : userId,
           revision: asRevision(revision!),
         };
@@ -503,47 +469,138 @@ export class StoriesService {
     });
   }
 
-  async updateNpcState(storyId: string, userId: string, sceneId: string, speakerId: string, value: unknown) {
-    const { operationId, revision, version, ...patch } = storyContract(() => parseStoryNpcStateInput(value));
-    return this.operation(storyId, userId, operationId, { type: 'npc.state', sceneId, speakerId, revision, version, ...patch }, async tx => {
-      await this.requireScene(tx, storyId, sceneId);
-      const [npc] = await tx.select({ speaker: storySpeakers, mechanics: storySpeakerRevisions.mechanics })
-        .from(storySpeakers)
-        .innerJoin(storySpeakerRevisions, and(
-          eq(storySpeakerRevisions.speakerId, storySpeakers.id),
-          eq(storySpeakerRevisions.number, storySpeakers.revision),
-        ))
-        .where(and(eq(storySpeakers.storyId, storyId), eq(storySpeakers.id, speakerId),
-          eq(storySpeakers.kind, 'npc'), isNull(storySpeakers.removedAt)));
-      if (!npc || (npc.speaker.sceneId && npc.speaker.sceneId !== sceneId))
-        throw new NotFoundException('PNJ indisponível nesta cena.');
-      const [saved] = await tx.select().from(storyNpcStates).where(and(
-        eq(storyNpcStates.storyId, storyId), eq(storyNpcStates.sceneId, sceneId),
-        eq(storyNpcStates.speakerId, speakerId),
-      ));
-      const definition = npc.mechanics?.kind === 'npc' ? npc.mechanics.definition : null;
-      const base = definition ? calculateNpc(definition) : null;
-      const state = saved?.state ?? {
-        revision: 0,
-        current: base?.life ?? null,
-        resistancePoints: base?.resistance ?? null,
-        conditions: [],
-        resistances: definition?.resistances ?? '',
+  async sheets(storyId: string, userId: string) {
+    await this.member(storyId, userId);
+    const rows = await this.database.db
+      .select()
+      .from(storyNpcSheets)
+      .where(eq(storyNpcSheets.storyId, storyId));
+    const speakers = await this.database.db
+      .select()
+      .from(storySpeakers)
+      .where(and(eq(storySpeakers.storyId, storyId), isNull(storySpeakers.removedAt)));
+    return rows.map((row) => {
+      const owner = row.creator === userId;
+      const editable = owner || row.editors.includes(userId);
+      const legacy = row.data as SheetData & { legacyResistances?: string };
+      const defaults = initialSheet(legacy.name, legacy.portraitAssetId, legacy.definition ?? undefined);
+      const data = legacy.visible
+        ? row.data
+        : {
+            ...defaults,
+            entries: legacy.entries,
+            current: legacy.current ?? defaults.current,
+            resistance: legacy.resistance ?? defaults.resistance,
+            definition: {
+              ...defaults.definition,
+              resistances: legacy.legacyResistances ?? defaults.definition.resistances,
+            },
+          };
+      return {
+        storyId,
+        id: row.id,
+        version: row.version,
+        owner,
+        editable,
+        editors: editable ? row.editors : [],
+        speakers: speakers.filter((x) => x.npcId === row.id).map((x) => x.id),
+        data: editable ? data : publicSheet(data),
       };
-      if (state.revision !== revision)
-        throw new ConflictException({
-          message: 'O estado do PNJ mudou. Confira os valores atuais.',
-          state: { sceneId, speakerId, ...state },
-        });
-      const updated = { ...state, ...patch, revision: revision + 1 };
-      await tx.insert(storyNpcStates).values({ storyId, sceneId, speakerId, state: updated })
-        .onConflictDoUpdate({
-          target: [storyNpcStates.storyId, storyNpcStates.sceneId, storyNpcStates.speakerId],
-          set: { state: updated },
-        });
-      await this.event(tx, storyId, 'speaker.updated', speakerId);
-      return { sceneId, speakerId, ...updated };
     });
+  }
+
+  async changeSheet(storyId: string, userId: string, id: string, value: unknown) {
+    const body = storyContract(() =>
+      contractRecord(value, ['action', 'version', 'data', 'editors', 'sceneId']),
+    );
+    return this.locked(storyId, userId, async (tx) => {
+      const [row] = await tx
+        .select()
+        .from(storyNpcSheets)
+        .where(and(eq(storyNpcSheets.id, id), eq(storyNpcSheets.storyId, storyId)));
+      if (!row) throw new NotFoundException();
+      const owner = row.creator === userId;
+      if (!owner && !row.editors.includes(userId)) throw new ForbiddenException();
+      if (row.version !== body['version']) throw new ConflictException('A ficha mudou. Revise a edição.');
+      const active = await tx
+        .select()
+        .from(storySpeakers)
+        .where(and(eq(storySpeakers.npcId, id), isNull(storySpeakers.removedAt)));
+      const action = body['action'];
+      if (action === 'delete') {
+        if (!owner) throw new ForbiddenException();
+        await tx
+          .update(storySpeakers)
+          .set({ removedAt: new Date(), npcId: null })
+          .where(eq(storySpeakers.npcId, id));
+        await tx.delete(storyNpcSheets).where(eq(storyNpcSheets.id, id));
+      } else if (action === 'attach') {
+        const sceneId = storyContract(() => contractId(body['sceneId']));
+        await this.requireScene(tx, storyId, sceneId);
+        if (active.some((x) => !x.sceneId || x.sceneId === sceneId))
+          throw new ConflictException('PNJ já presente.');
+        const [speaker] = await tx
+          .insert(storySpeakers)
+          .values({ storyId, sceneId, npcId: id, kind: 'npc', publisherUserId: row.creator })
+          .returning();
+        await tx
+          .insert(storySpeakerRevisions)
+          .values({
+            storyId,
+            speakerId: speaker!.id,
+            number: 1,
+            name: row.data.name,
+            color: '#eab308',
+            portraitAssetId: row.data.portraitAssetId,
+            mechanics: null,
+          });
+      } else if (action === 'save') {
+        const data = storyContract(() => validateSheet(body['data'] as SheetData));
+        if (data.portraitAssetId !== null)
+          await this.readyAssets(tx, storyId, [storyContract(() => contractId(data.portraitAssetId))]);
+        const editors = body['editors'];
+        if (!Array.isArray(editors) || editors.some((v) => typeof v !== 'string'))
+          throw new BadRequestException();
+        if (!owner && JSON.stringify(editors) !== JSON.stringify(row.editors)) throw new ForbiddenException();
+        const members = await tx.select().from(storyMembers).where(eq(storyMembers.storyId, storyId));
+        if (editors.some((v) => v === row.creator || !members.some((m) => m.userId === v)))
+          throw new BadRequestException();
+        await tx
+          .update(storyNpcSheets)
+          .set({ data, editors, version: row.version + 1 })
+          .where(eq(storyNpcSheets.id, id));
+        for (const speaker of active) {
+          const [old] = await tx
+            .select()
+            .from(storySpeakerRevisions)
+            .where(
+              and(
+                eq(storySpeakerRevisions.speakerId, speaker.id),
+                eq(storySpeakerRevisions.number, speaker.revision),
+              ),
+            );
+          const number = speaker.revision + 1;
+          await tx
+            .insert(storySpeakerRevisions)
+            .values({
+              storyId,
+              speakerId: speaker.id,
+              number,
+              name: data.name,
+              color: old!.color,
+              portraitAssetId: data.portraitAssetId,
+              mechanics: null,
+            });
+          await tx.update(storySpeakers).set({ revision: number }).where(eq(storySpeakers.id, speaker.id));
+        }
+      } else throw new BadRequestException();
+      await this.event(tx, storyId, 'speaker.updated', id);
+      return { ok: true };
+    });
+  }
+
+  async updateNpcState(..._args: unknown[]): Promise<never> {
+    throw new ForbiddenException('Atualize o aplicativo e use a ficha do PNJ.');
   }
 
   async removeSpeaker(storyId: string, userId: string, speakerId: string) {
@@ -584,12 +641,7 @@ export class StoriesService {
     const [speaker] = await tx
       .select()
       .from(storySpeakers)
-      .where(
-        and(
-          eq(storySpeakers.storyId, storyId),
-          eq(storySpeakers.id, speakerId),
-        ),
-      );
+      .where(and(eq(storySpeakers.storyId, storyId), eq(storySpeakers.id, speakerId)));
     if (!speaker || speaker.removedAt || (speaker.sceneId && speaker.sceneId !== sceneId))
       throw new NotFoundException('Locutor indisponível nesta cena.');
     const [revision] = await tx
@@ -603,10 +655,8 @@ export class StoriesService {
         ),
       );
     if (!revision || revision.number !== speaker.revision)
-      throw new ConflictException(
-        'A ficha compartilhada mudou. Confira a nova prévia antes de enviar.',
-      );
-    return revision;
+      throw new ConflictException('A ficha compartilhada mudou. Confira a nova prévia antes de enviar.');
+    return { ...revision, presence: speaker };
   }
 
   private async readyAssets(
@@ -731,139 +781,206 @@ export class StoriesService {
 
   async roll(storyId: string, userId: string, value: unknown) {
     const input = storyContract(() => parseStoryRollInput(value));
-    return this.operation(
-      storyId,
-      userId,
-      input.operationId,
-      { type: 'roll', ...input },
-      async (tx) => {
-        if (input.kind === 'free') {
-          await this.requireScene(tx, storyId, input.sceneId);
-          const parsed = parseRollFormula(input.formula);
-          if (!parsed || Math.abs(parsed.modifier) > 1000)
-            throw new BadRequestException('Fórmula inválida. Use até 50 dados d4, d6, d10 ou d20 e ajuste entre -1000 e 1000.');
-          const speakerId = randomUUID();
-          await tx.insert(storySpeakers).values({ id: speakerId, storyId, sceneId: input.sceneId, kind: 'incidental', publisherUserId: userId, removedAt: new Date() });
-          const [revision] = await tx.insert(storySpeakerRevisions).values({ storyId, speakerId, number: 1, name: 'Rolagem avulsa', color: '#d4d4d8', portraitAssetId: null, mechanics: null }).returning();
-          const preview = { attempts: parsed.attempts, sides: parsed.sides, modifiers: parsed.modifier ? [{ key: 'manual', label: 'Ajuste', value: parsed.modifier, category: 'manual' as const }] : [], totalModifier: parsed.modifier, resolutionMode: 'normal' as const };
-          const record: StoryRollRecord = { version: 1, rulesVersion: IRONPAW_RULES_VERSION, kind: 'free', actionId: 'free', actionName: input.name, formula: buildRollFormula(preview), preview, results: executeRoll(preview, sides => randomInt(1, sides + 1)), target: null, targetSpeakerId: null, relatedRollMessageId: null };
-          return this.insertMessage(tx, storyId, userId, { ...input, speakerId, revisionId: revision!.id, text: '', assetIds: [] }, record);
-        }
-        const revision = await this.revision(
-          tx,
-          storyId,
-          input.sceneId,
-          input.speakerId,
-          input.revisionId,
-        );
-        if (input.targetSpeakerId) {
-          const [target] = await tx
-            .select()
-            .from(storySpeakers)
-            .where(
-              and(
-                eq(storySpeakers.storyId, storyId),
-                eq(storySpeakers.id, input.targetSpeakerId),
-              ),
-            );
-          if (!target || target.removedAt || (target.sceneId && target.sceneId !== input.sceneId))
-            throw new NotFoundException('Alvo não disponível nesta cena.');
-        }
-        if (input.relatedRollMessageId) {
-          const [related] = await tx
-            .select()
-            .from(storyMessages)
-            .where(
-              and(
-                eq(storyMessages.storyId, storyId),
-                eq(storyMessages.id, input.relatedRollMessageId),
-              ),
-            );
-          if (!related?.roll)
-            throw new NotFoundException('Rolagem relacionada não encontrada.');
-        }
-        const mechanics = revision.mechanics;
-        if (!mechanics)
+    return this.operation(storyId, userId, input.operationId, { type: 'roll', ...input }, async (tx) => {
+      if (input.kind === 'free') {
+        await this.requireScene(tx, storyId, input.sceneId);
+        const parsed = parseRollFormula(input.formula);
+        if (!parsed || Math.abs(parsed.modifier) > 1000)
           throw new BadRequestException(
-            'O locutor não tem ficha Ironpaw disponibilizada.',
+            'Fórmula inválida. Use até 50 dados d4, d6, d10 ou d20 e ajuste entre -1000 e 1000.',
           );
-        const action =
-          mechanics.kind === 'character'
-            ? input.actionId === 'no-skill'
-              ? { id: 'no-skill', name: 'Sem perícia', skillLevel: 0, sourceLabel: '', sourceValue: 0, impacts: [], perceptionImpacts: undefined }
-              : mechanics.actions.find((entry) => entry.id === input.actionId)
-            : npcRollActions(mechanics.definition).find(
-                (entry) => entry.id === input.actionId,
-              );
-        if (!action)
-          throw new BadRequestException(
-            'Ação não disponível na revisão compartilhada.',
-          );
-        const automaticPreview = storyContract(() => {
-          if (mechanics.kind === 'npc')
-            return buildNpcRoll(
-              mechanics.definition,
-              input.actionId,
-              input.competenceId,
-              input.conditionImpacts,
-              input.manualModifier,
-            );
-          if (input.competenceId)
-            throw new Error(
-              'Personagens não usam Tags de Competência de PNJs.',
-            );
-          const selected = action as import('../shared/ironpaw').StoryCharacterAction;
-          const source = input.bonusSource === 'perception'
-            ? mechanics.actions.find(entry => entry.id === input.perceptionId && entry.id.startsWith('perception:'))
-            : selected.id === 'no-skill' ? null : selected;
-          if (input.bonusSource === 'perception' && input.perceptionId && !source)
-            throw new Error('Percepção indisponível na revisão compartilhada.');
-          return buildTacticalRollPreview(
-            selected.skillLevel,
-            source ? { key: 'source', label: source.sourceLabel, value: source.sourceValue, category: 'source' } : null,
-            input.manualModifier,
-            [...(input.bonusSource === 'perception' ? selected.perceptionImpacts ?? selected.impacts : selected.impacts),
-              ...input.conditionImpacts],
-          );
-        });
-        let preview = automaticPreview;
-        if (input.customFormula !== undefined) {
-          const parsed = parseRollFormula(input.customFormula);
-          if (mechanics.kind !== 'character' || !parsed || Math.abs(parsed.modifier) > 1000)
-            throw new BadRequestException('Fórmula personalizada inválida.');
-          preview = {
-            attempts: parsed.attempts, sides: parsed.sides, totalModifier: parsed.modifier,
-            resolutionMode: 'normal',
-            modifiers: [{ key: 'manual-formula', label: 'Fórmula manual', value: parsed.modifier, category: 'manual' }],
-          };
-        }
+        const speakerId = randomUUID();
+        await tx
+          .insert(storySpeakers)
+          .values({
+            id: speakerId,
+            storyId,
+            sceneId: input.sceneId,
+            kind: 'incidental',
+            publisherUserId: userId,
+            removedAt: new Date(),
+          });
+        const [revision] = await tx
+          .insert(storySpeakerRevisions)
+          .values({
+            storyId,
+            speakerId,
+            number: 1,
+            name: 'Rolagem avulsa',
+            color: '#d4d4d8',
+            portraitAssetId: null,
+            mechanics: null,
+          })
+          .returning();
+        const preview = {
+          attempts: parsed.attempts,
+          sides: parsed.sides,
+          modifiers: parsed.modifier
+            ? [{ key: 'manual', label: 'Ajuste', value: parsed.modifier, category: 'manual' as const }]
+            : [],
+          totalModifier: parsed.modifier,
+          resolutionMode: 'normal' as const,
+        };
         const record: StoryRollRecord = {
           version: 1,
           rulesVersion: IRONPAW_RULES_VERSION,
-          kind: input.kind,
-          actionId: action.id,
-          actionName: action.name,
+          kind: 'free',
+          actionId: 'free',
+          actionName: input.name,
           formula: buildRollFormula(preview),
-          formulaMode: input.customFormula === undefined ? 'auto' : 'manual',
           preview,
-          results: executeRoll(
-            preview,
-            (sides) => randomInt(1, sides + 1),
-            input.target,
-          ),
-          target: input.target,
-          targetSpeakerId: input.targetSpeakerId,
-          relatedRollMessageId: input.relatedRollMessageId,
+          results: executeRoll(preview, (sides) => randomInt(1, sides + 1)),
+          target: null,
+          targetSpeakerId: null,
+          relatedRollMessageId: null,
         };
         return this.insertMessage(
           tx,
           storyId,
           userId,
-          { ...input, text: '', assetIds: [] },
+          { ...input, speakerId, revisionId: revision!.id, text: '', assetIds: [] },
           record,
         );
-      },
-    );
+      }
+      const revision = await this.revision(tx, storyId, input.sceneId, input.speakerId, input.revisionId);
+      if (input.targetSpeakerId) {
+        const [target] = await tx
+          .select()
+          .from(storySpeakers)
+          .where(and(eq(storySpeakers.storyId, storyId), eq(storySpeakers.id, input.targetSpeakerId)));
+        if (!target || target.removedAt || (target.sceneId && target.sceneId !== input.sceneId))
+          throw new NotFoundException('Alvo não disponível nesta cena.');
+      }
+      if (input.relatedRollMessageId) {
+        const [related] = await tx
+          .select()
+          .from(storyMessages)
+          .where(and(eq(storyMessages.storyId, storyId), eq(storyMessages.id, input.relatedRollMessageId)));
+        if (!related?.roll) throw new NotFoundException('Rolagem relacionada não encontrada.');
+      }
+      let mechanics = revision.mechanics;
+      const presence = revision.presence;
+      if (!presence) throw new NotFoundException();
+      if (presence.kind === 'npc') {
+        if (!presence.npcId) throw new ForbiddenException();
+        const [sheet] = await tx
+          .select()
+          .from(storyNpcSheets)
+          .where(and(eq(storyNpcSheets.storyId, storyId), eq(storyNpcSheets.id, presence.npcId)));
+        if (!sheet || (sheet.creator !== userId && !sheet.editors.includes(userId)))
+          throw new ForbiddenException();
+        mechanics = sheet.data.definition ? { kind: 'npc', definition: sheet.data.definition } : null;
+      }
+      if (!mechanics) throw new BadRequestException('O locutor não tem ficha Ironpaw disponibilizada.');
+      const action =
+        mechanics.kind === 'character'
+          ? input.actionId === 'no-skill'
+            ? {
+                id: 'no-skill',
+                name: 'Sem perícia',
+                skillLevel: 0,
+                sourceLabel: '',
+                sourceValue: 0,
+                impacts: [],
+                perceptionImpacts: undefined,
+              }
+            : mechanics.actions.find((entry) => entry.id === input.actionId)
+          : npcRollActions(mechanics.definition).find((entry) => entry.id === input.actionId);
+      if (!action) throw new BadRequestException('Ação não disponível na revisão compartilhada.');
+      const automaticPreview = storyContract(() => {
+        if (mechanics.kind === 'npc')
+          return buildNpcRoll(
+            mechanics.definition,
+            input.actionId,
+            input.competenceId,
+            input.conditionImpacts,
+            input.manualModifier,
+          );
+        if (input.competenceId) throw new Error('Personagens não usam Tags de Competência de PNJs.');
+        const selected = action as import('../shared/ironpaw').StoryCharacterAction;
+        const source =
+          input.bonusSource === 'perception'
+            ? mechanics.actions.find(
+                (entry) => entry.id === input.perceptionId && entry.id.startsWith('perception:'),
+              )
+            : selected.id === 'no-skill'
+              ? null
+              : selected;
+        if (input.bonusSource === 'perception' && input.perceptionId && !source)
+          throw new Error('Percepção indisponível na revisão compartilhada.');
+        return buildTacticalRollPreview(
+          selected.skillLevel,
+          source
+            ? { key: 'source', label: source.sourceLabel, value: source.sourceValue, category: 'source' }
+            : null,
+          input.manualModifier,
+          [
+            ...(input.bonusSource === 'perception'
+              ? (selected.perceptionImpacts ?? selected.impacts)
+              : selected.impacts),
+            ...input.conditionImpacts,
+          ],
+        );
+      });
+      let preview = automaticPreview;
+      if (input.customFormula !== undefined) {
+        const parsed = parseRollFormula(input.customFormula);
+        if (mechanics.kind !== 'character' || !parsed || Math.abs(parsed.modifier) > 1000)
+          throw new BadRequestException('Fórmula personalizada inválida.');
+        preview = {
+          attempts: parsed.attempts,
+          sides: parsed.sides,
+          totalModifier: parsed.modifier,
+          resolutionMode: 'normal',
+          modifiers: [
+            { key: 'manual-formula', label: 'Fórmula manual', value: parsed.modifier, category: 'manual' },
+          ],
+        };
+      }
+      const record: StoryRollRecord = {
+        version: 1,
+        rulesVersion: IRONPAW_RULES_VERSION,
+        kind: input.kind,
+        actionId: action.id,
+        actionName: action.name,
+        formula: buildRollFormula(preview),
+        formulaMode: input.customFormula === undefined ? 'auto' : 'manual',
+        preview,
+        results: executeRoll(preview, (sides) => randomInt(1, sides + 1), input.target),
+        target: input.target,
+        targetSpeakerId: input.targetSpeakerId,
+        relatedRollMessageId: input.relatedRollMessageId,
+      };
+      return this.insertMessage(
+        tx,
+        storyId,
+        userId,
+        { ...input, text: '', assetIds: [] },
+        mechanics.kind === 'npc'
+          ? {
+              ...record,
+              actionName: 'Rolagem de PNJ',
+              actionId: 'npc',
+              formula: '',
+              preview: {
+                ...preview,
+                attempts: 0,
+                sides: 0,
+                totalModifier: 0,
+                modifiers: [],
+                resolutionMode: 'normal',
+              },
+              results: record.results.map((r) => ({
+                ...r,
+                rolls: [],
+                dieValue: 0,
+                modifier: 0,
+                resolutionLabel: '',
+              })),
+            }
+          : record,
+      );
+    });
   }
 
   private async insertMessage(
@@ -1313,29 +1430,22 @@ export class StoriesService {
   async removeMember(storyId: string, userId: string, targetUserId: string) {
     storyContract(() => contractId(targetUserId));
     return this.locked(storyId, userId, async (tx, _story, role) => {
-      if (role !== 'owner' && userId !== targetUserId)
-        throw new ForbiddenException();
+      if (role !== 'owner' && userId !== targetUserId) throw new ForbiddenException();
       const [target] = await tx
         .select()
         .from(storyMembers)
-        .where(
-          and(
-            eq(storyMembers.storyId, storyId),
-            eq(storyMembers.userId, targetUserId),
-          ),
-        );
-      if (target?.role === 'owner')
-        throw new ConflictException(
-          'O proprietário não pode sair da História.',
-        );
+        .where(and(eq(storyMembers.storyId, storyId), eq(storyMembers.userId, targetUserId)));
+      if (target?.role === 'owner') throw new ConflictException('O proprietário não pode sair da História.');
       await tx
         .delete(storyMembers)
-        .where(
-          and(
-            eq(storyMembers.storyId, storyId),
-            eq(storyMembers.userId, targetUserId),
-          ),
-        );
+        .where(and(eq(storyMembers.storyId, storyId), eq(storyMembers.userId, targetUserId)));
+      await tx
+        .update(storyNpcSheets)
+        .set({
+          editors: sql`${storyNpcSheets.editors} - ${targetUserId}::text`,
+          version: sql`${storyNpcSheets.version} + 1`,
+        })
+        .where(eq(storyNpcSheets.storyId, storyId));
       await this.event(tx, storyId, 'member.removed', targetUserId);
       return { removed: true };
     });

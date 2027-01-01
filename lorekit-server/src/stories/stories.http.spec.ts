@@ -248,7 +248,7 @@ describe('Story authenticated HTTP flow', () => {
         await request(guest, 'POST', `/stories/${storyId}/messages`, input)
       ).json(),
     ).toEqual(message.json());
-    const roll = await request(guest, 'POST', `/stories/${storyId}/rolls`, {
+    const rollInput = {
       ...operation(),
       ...base,
       kind: 'defense',
@@ -258,10 +258,13 @@ describe('Story authenticated HTTP flow', () => {
       target: null,
       targetSpeakerId: null,
       relatedRollMessageId: null,
-    });
+    };
+    const rolls='/stories/'+storyId+'/rolls';
+    expect((await request(guest,'POST',rolls,rollInput)).statusCode).toBe(403);
+    const roll=await request(owner,'POST',rolls,rollInput);
     expect(roll.statusCode).toBe(201);
     expect(roll.json<{ roll: { formula: string } }>().roll.formula).toBe(
-      '1d10+2',
+      '',
     );
     expect(
       (await request(guest, 'GET', `/stories/${storyId}/assets/${assetId}`))
@@ -277,8 +280,21 @@ describe('Story authenticated HTTP flow', () => {
       `/stories/${storyId}/export.md`,
     );
     expect(markdown.statusCode).toBe(200);
+    expect(markdown.body).toContain('Rolagem de PNJ');
+    const path='/stories/'+storyId+'/npc-sheets';
+    const [sheet]=(await request(owner,'GET',path)).json<import('../shared/ironpaw').StoryNpcSheet[]>();
+    sheet!.data.entries.push({id:'key',kind:'Item',name:'Chave real',description:'',quantity:1,maximum:null});
+    const save=(version:number)=>request(owner,'POST',path+'/'+sheet!.id,{action:'save',version,editors:[],data:sheet!.data});
+    expect((await save(1)).statusCode).toBe(201);
+    expect((await request(guest,'GET',path)).body).not.toContain('Chave real');
+    sheet!.data.visible.push('entries:key');
+    expect((await save(2)).statusCode).toBe(201);
+    expect((await request(guest,'GET',path)).body).toContain('Chave real');
+    sheet!.data.visible=[];
+    expect((await save(3)).statusCode).toBe(201);
+    expect((await request(guest,'GET',path)).body).not.toContain('Chave real');
     expect(markdown.body).toContain('**Olá**');
-    expect(markdown.body).toContain('1d10\\+2');
+    expect(markdown.body).not.toContain('1d10\\+2');
     expect(markdown.body).toContain(`/#/stories/${storyId}/assets/${assetId}`);
     expect(
       (await request(owner, 'DELETE', `/stories/${storyId}/members/${guest}`))

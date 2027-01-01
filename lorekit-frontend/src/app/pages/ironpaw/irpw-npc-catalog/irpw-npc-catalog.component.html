@@ -1,3 +1,19 @@
+<nav class="actions">
+  <app-button nativeType="button" size="sm" [buttonType]="historyMode()?'secondary':'primary'" label="Arquétipos" (click)="historyMode.set(false)"/>
+  <app-button nativeType="button" size="sm" [buttonType]="historyMode()?'primary':'secondary'" label="PNJs de histórias" (click)="showStories()"/>
+</nav>
+@if(historyMode()){
+  <section class="npc-catalog">
+    <label>História <select class="bg-zinc-800 p-2 rounded" [value]="filterStory()" (change)="filterNpcs($any($event.target).value)">
+      @for(story of stories();track story.id){<option [value]="story.id">{{story.title}}</option>}
+    </select></label>
+    @for(npc of individuals();track npc.id){
+      <div class="catalog-heading"><strong>{{npc.name}}</strong>
+        <app-button nativeType="button" size="xs" buttonType="secondary" label="Abrir ficha" (click)="openIndividual(npc.id)"/>
+      </div>
+    }@empty{<p>{{storyError()||'Nenhum PNJ nesta história.'}}</p>}
+  </section>
+}@else{
 <div class="npc-manager">
   <aside class="npc-catalog entity-properties-panel" aria-label="Catálogo de PNJs">
     <div class="catalog-heading">
@@ -305,3 +321,4 @@
     }
   </section>
 </div>
+}

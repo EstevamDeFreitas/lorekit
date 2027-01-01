@@ -241,6 +241,7 @@ export class StoryAssetsService {
             and(
               eq(storyAssets.id, candidate.id),
               sql`not exists (select 1 from app.story_message_assets where asset_id = ${candidate.id})`,
+              sql`not exists (select 1 from app.story_npc_sheets where data->>'portraitAssetId' = ${candidate.id}::text)`,
               sql`not exists (select 1 from app.story_speaker_revisions where portrait_asset_id = ${candidate.id})`,
             ),
           )

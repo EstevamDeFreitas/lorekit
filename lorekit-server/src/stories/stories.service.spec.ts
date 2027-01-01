@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { createNpcDefinition } from '../shared/ironpaw';
+import { readFile, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { eq, sql } from 'drizzle-orm';
@@ -95,35 +96,160 @@ describe('Stories PostgreSQL integration', () => {
     await expect(service.roll(current.id, owner, { ...input, operationId: randomUUID(), formula: '1d6+1001' })).rejects.toThrow();
     await expect(service.roll(current.id, stranger, { ...input, operationId: randomUUID() })).rejects.toThrow();
   });
+  it('keeps secret tags out of chat and prevents another member from rolling', async () => {
+    const { current, scene } = await setup();
+    await service.acceptInvite((await service.invite(current.id, owner)).token, guest);
+    const definition = createNpcDefinition();
+    definition.threatLevel = 2;
+    definition.tags.push({
+      id: 'secret',
+      name: 'Hidden bonus',
+      attribute: 'BODY',
+      type: 'competence',
+      modifier: 2,
+      diceModifier: 0,
+      description: '',
+      context: '',
+    });
+    const input = {
+      ...operation(),
+      sceneId: scene.id,
+      kind: 'npc',
+      name: 'Guard',
+      color: '#ffffff',
+      portraitAssetId: null,
+      mechanics: { kind: 'npc', definition },
+    };
+    const npc = await service.speaker(current.id, owner, input);
+    await service.speaker(current.id, owner, { ...input, ...operation() });
+    const [one, two] = await service.sheets(current.id, owner);
+    expect(one!.id).not.toBe(two!.id);
+    expect(JSON.stringify(await service.sheets(current.id, guest))).not.toContain('Hidden bonus');
+    const roll = {
+      ...operation(),
+      sceneId: scene.id,
+      speakerId: npc.id,
+      revisionId: npc.revision.id,
+      kind: 'test',
+      actionId: 'attribute:BODY',
+      competenceId: 'secret',
+      manualModifier: 0,
+      target: null,
+      conditionImpacts: [],
+      targetSpeakerId: null,
+      relatedRollMessageId: null,
+    };
+    await expect(service.roll(current.id, guest, roll)).rejects.toHaveProperty('status', 403);
+    const message = await service.roll(current.id, owner, roll);
+    expect(message.roll?.formula).toBe('');
+    expect(message.roll?.preview.modifiers).toEqual([]);
+    expect(message.roll?.results[0]!.total).toBeGreaterThanOrEqual(5);
+    expect(JSON.stringify(message)).not.toContain('Hidden bonus');
+  });
+  it('keeps independent state for global legacy NPCs across scenes', async () => {
+    const { current,scene }=await setup();
+    const other=await service.scene(current.id,owner,{...operation(),title:'Outra'});
+    const id=randomUUID();
+    await database.postgres.query("insert into app.story_speakers(id,story_id,kind,publisher_user_id) values ($1,$2,'npc',$3)",[id,current.id,owner]);
+    await database.postgres.query("insert into app.story_speaker_revisions(story_id,speaker_id,number,name,color) values ($1,$2,1,'Guarda','#ffffff')",[current.id,id]);
+    for (const [sceneId,currentLife] of [[scene.id,2],[other.id,7]]) {
+      await database.postgres.query("insert into app.story_npc_states values ($1,$2,$3,$4)",[current.id,sceneId,id,JSON.stringify({current:currentLife,conditions:[]})]);
+    }
+    const migration=await readFile(join(__dirname,'../../drizzle/0009_story-npc-sheets.sql'),'utf8');
+    await database.postgres.exec(migration);
+    await database.postgres.exec(migration);
+    const sheets=await service.sheets(current.id,owner);
+    expect(sheets.map(x=>x.data.current).sort()).toEqual([2,7]);
+  });
+  it('migrates a legacy presence twice without duplication or losing conditions', async () => {
+    const { current, scene } = await setup();
+    const id = randomUUID();
+    await database.postgres.query(
+      "insert into app.story_speakers(id,story_id,scene_id,kind,publisher_user_id) values ($1,$2,$3,'npc',$4)",
+      [id, current.id, scene.id, owner],
+    );
+    await database.postgres.query(
+      "insert into app.story_speaker_revisions(story_id,speaker_id,number,name,color) values ($1,$2,1,'Guarda','#ffffff')",
+      [current.id, id],
+    );
+    await database.postgres.query('insert into app.story_npc_states values ($1,$2,$3,$4)', [
+      current.id,
+      scene.id,
+      id,
+      JSON.stringify({ current: 2, conditions: ['Ferido'] }),
+    ]);
+    const migration = await readFile(join(__dirname, '../../drizzle/0009_story-npc-sheets.sql'), 'utf8');
+    await database.postgres.exec(migration);
+    await database.postgres.exec(migration);
+    const rows = await service.sheets(current.id, owner);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.data).toMatchObject({ current: 2, entries: [{ name: 'Ferido' }] });
+    // Rollback rehearsal: disable Histórias, keep the migrated tables and reject legacy writes.
+    const settings = new StorySettingsService();
+    Object.defineProperty(settings, 'enabled', { value: false });
+    const suspended = new StoriesService({ db: database.db } as DatabaseService, settings);
+    await expect(suspended.sheets(current.id, owner)).rejects.toHaveProperty('status', 503);
+    await expect(
+      suspended.changeSheet(current.id, owner, id, { action: 'delete', version: 1 }),
+    ).rejects.toHaveProperty('status', 503);
+    await expect(service.updateNpcState(current.id, owner, scene.id, id, {})).rejects.toHaveProperty(
+      'status',
+      403,
+    );
+    expect((await service.sheets(current.id, owner))[0]!.data.current).toBe(2);
+    expect(JSON.stringify(await service.detail(current.id, owner))).not.toContain('Ferido');
+  });
   it('shares versioned NPC state with story members and rejects stale or revoked edits', async () => {
     const { current, scene } = await setup();
     const invite = await service.invite(current.id, owner);
     await service.acceptInvite(invite.token, guest);
     const npc = await service.speaker(current.id, owner, {
-      ...operation(), sceneId: scene.id, kind: 'npc', name: 'Guarda',
-      color: '#ffffff', portraitAssetId: null, mechanics: null,
+      ...operation(),
+      sceneId: scene.id,
+      kind: 'npc',
+      name: 'Guarda',
+      color: '#ffffff',
+      portraitAssetId: null,
+      mechanics: null,
     });
-    const input = { ...operation(), revision: 0, current: 3, conditions: ['Atordoado'], resistances: 'Frio' };
-    const updated = await service.updateNpcState(current.id, guest, scene.id, npc.id, input);
-    expect(updated).toMatchObject({ revision: 1, current: 3, conditions: ['Atordoado'], resistances: 'Frio' });
-    expect((await service.detail(current.id, owner)).npcStates).toEqual([updated]);
-    expect(await service.updateNpcState(current.id, guest, scene.id, npc.id, input)).toEqual(updated);
-    await service.speaker(current.id, owner, {
-      ...operation(), sceneId: scene.id, kind: 'npc', name: 'Guarda revisado',
-      color: '#ffffff', portraitAssetId: null, mechanics: null,
-    }, npc.id);
-    expect((await service.detail(current.id, guest)).npcStates).toEqual([updated]);
-    const otherScene = await service.scene(current.id, guest, { ...operation(), title: 'Outra cena' });
-    await expect(service.updateNpcState(current.id, guest, otherScene.id, npc.id, {
-      ...operation(), revision: 0, current: 2,
-    })).rejects.toHaveProperty('status', 404);
-    await expect(service.updateNpcState(current.id, owner, scene.id, npc.id, {
-      ...operation(), revision: 0, current: 2,
-    })).rejects.toHaveProperty('status', 409);
-    await service.removeMember(current.id, owner, guest);
-    await expect(service.updateNpcState(current.id, guest, scene.id, npc.id, {
-      ...operation(), revision: 1, current: 2,
-    })).rejects.toHaveProperty('status', 404);
+    const sheet = (await service.sheets(current.id, owner))[0]!;
+    const save = (user: string, version: number, editors: string[]) =>
+      service.changeSheet(current.id, user, sheet.id, {
+        action: 'save',
+        version,
+        editors,
+        data: sheet.data,
+      });
+    sheet.data.current = 3;
+    sheet.data.secrets = 'Chave escondida';
+    sheet.data.visible.push('current');
+    await expect(save(guest, 1, [])).rejects.toHaveProperty('status', 403);
+    await expect(service.updateNpcState(current.id, guest, scene.id, npc.id, {})).rejects.toHaveProperty(
+      'status',
+      403,
+    );
+    await save(owner, 1, []);
+    const view = (await service.sheets(current.id, guest))[0]!;
+    expect(view.data.current).toBe(3);
+    expect(JSON.stringify(view)).not.toContain('Chave escondida');
+    await expect(save(owner, 1, [])).rejects.toHaveProperty('status', 409);
+    await save(owner, 2, [guest]);
+    expect((await service.sheets(current.id, guest))[0]!.data.secrets).toBe('Chave escondida');
+    await save(guest, 3, [guest]);
+    await save(owner, 4, []);
+    await expect(save(guest, 5, [])).rejects.toHaveProperty('status', 403);
+    const other = await service.scene(current.id, owner, { ...operation(), title: 'Outra cena' });
+    await service.removeSpeaker(current.id, owner, npc.id);
+    await service.changeSheet(current.id, owner, sheet.id, {
+      action: 'attach',
+      version: 5,
+      sceneId: other.id,
+    });
+    const returned = (await service.sheets(current.id, owner))[0]!;
+    expect(returned.speakers).toHaveLength(1);
+    expect(returned.speakers).not.toContain(npc.id);
+    expect(returned.data.current).toBe(3);
+    expect((await service.detail(current.id, guest)).speakers[0]!.revision.mechanics).toBeNull();
   });
   it('migrates an existing database without replacing users and accepts history-only invitations', async () => {
     expect(

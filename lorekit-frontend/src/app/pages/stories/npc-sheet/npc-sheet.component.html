@@ -1,0 +1,424 @@
+<section aria-label="Ficha de PNJ">
+  <header>
+    @if (data.portraitAssetId; as portrait) {
+      <story-image [assetId]="portrait" [storyId]="sheet.storyId" description="Retrato" [avatar]="true" />
+    }
+    <div class="title">
+      <small>{{ preview ? 'VISÃO DO GRUPO' : 'PNJ DA HISTÓRIA' }}</small>
+      <h2>{{ data.name }}</h2>
+    </div>
+    @if (sheet.editable) {
+      <app-button
+        size="xs"
+        buttonType="secondary"
+        nativeType="button"
+        [label]="preview ? 'Voltar à edição' : 'Ver como jogador'"
+        (click)="preview = !preview"
+      />
+    }
+    <app-icon-button
+      icon="fa-solid fa-xmark"
+      title="Fechar ficha"
+      buttonType="secondary"
+      (click)="dialog.close()"
+    />
+  </header>
+  <fieldset class="grid vitals" [disabled]="!editing || busy()">
+    @for (f of vitals; track f[0]) {
+      @if (editing || shown(f[0])) {
+        <div class="line">
+          <label
+            >{{ f[1]
+            }}<input
+              type="number"
+              [(ngModel)]="data[f[0]]"
+              [placeholder]="
+                f[0] === 'maximum'
+                  ? (base?.life ?? '—')
+                  : f[0] === 'maxResistance'
+                    ? (base?.resistance ?? '—')
+                    : '—'
+              "
+          /></label>
+          @if (editing) {
+            <app-icon-button
+              size="sm"
+              buttonType="secondary"
+              [icon]="shown(f[0]) ? 'fa-solid fa-eye' : 'fa-solid fa-eye-slash'"
+              [title]="shown(f[0]) ? 'Ocultar do grupo' : 'Revelar ao grupo'"
+              (click)="toggle(f[0])"
+            />
+          }
+        </div>
+      }
+    }
+  </fieldset>
+  <nav>
+    @for (t of tabs; track t) {
+      <app-button
+        nativeType="button"
+        size="xs"
+        [buttonType]="tab === $index ? 'primary' : 'secondary'"
+        [label]="t"
+        (click)="tab = $index"
+      />
+    }
+  </nav>
+  <main>
+    @if (!editing && !hasVisible()) {
+      <p>Nenhuma informação revelada nesta seção.</p>
+    }
+    @if (editing) {
+      <div class="line">
+        <small>O olho aberto indica o que o grupo vê.</small
+        ><app-button
+          nativeType="button"
+          buttonType="secondary"
+          size="xs"
+          label="Alternar seção"
+          (click)="section(keys())"
+        />
+      </div>
+    }
+    <fieldset [disabled]="!editing || busy()">
+      @if (tab === 0) {
+        @if (editing) {
+          <div class="grid">
+            <label>Nome<input [(ngModel)]="data.name" /></label
+            ><label
+              >Retrato público<input
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                (change)="portrait($any($event.target).files[0])"
+            /></label>
+          </div>
+        }
+        <div class="grid">
+          @for (f of stats; track f[0]) {
+            @if (editing || shown(f[0])) {
+              <div class="line">
+                <label>{{ f[1] }}<input type="number" [(ngModel)]="def[f[0]]" /></label>
+                @if (editing) {
+                  <app-icon-button
+                    size="sm"
+                    buttonType="secondary"
+                    [icon]="shown(f[0]) ? 'fa-solid fa-eye' : 'fa-solid fa-eye-slash'"
+                    [title]="shown(f[0]) ? 'Ocultar do grupo' : 'Revelar ao grupo'"
+                    (click)="toggle(f[0])"
+                  />
+                }
+              </div>
+            }
+          }
+          @for (f of traits; track f[0]) {
+            @if (editing || shown(f[0])) {
+              <div class="line">
+                <label>{{ f[1] }}<textarea [(ngModel)]="def[f[0]]"></textarea></label>
+                @if (editing) {
+                  <app-icon-button
+                    size="sm"
+                    buttonType="secondary"
+                    [icon]="shown(f[0]) ? 'fa-solid fa-eye' : 'fa-solid fa-eye-slash'"
+                    [title]="shown(f[0]) ? 'Ocultar do grupo' : 'Revelar ao grupo'"
+                    (click)="toggle(f[0])"
+                  />
+                }
+              </div>
+            }
+          }
+        </div>
+        @if (editing) {
+          <app-button
+            nativeType="button"
+            buttonType="secondary"
+            size="xs"
+            label="+ Condição"
+            (click)="addEntry('Condição')"
+          />
+        }
+      }
+      @if (tab === 0 || tab === 2) {
+        @if (editing && tab === 2) {
+          <div class="line">
+            @for (kind of kinds; track kind) {
+              @if (kind !== 'Condição') {
+                <app-button
+                  nativeType="button"
+                  size="xs"
+                  buttonType="secondary"
+                  [label]="'+ ' + kind"
+                  (click)="addEntry(kind)"
+                />
+              }
+            }
+          </div>
+        }
+        @for (x of data.entries; track x.id) {
+          @let key = 'entries' + ':' + x.id;
+          @if ((editing || !sheet.editable || shown(key)) && (tab === 0) === (x.kind === 'Condição')) {
+            <article>
+              <div class="line">
+                <label>Nome<input [(ngModel)]="x.name" /></label>
+                @if (editing) {
+                  <app-icon-button
+                    size="sm"
+                    buttonType="secondary"
+                    [icon]="shown(key) ? 'fa-solid fa-eye' : 'fa-solid fa-eye-slash'"
+                    [title]="shown(key) ? 'Ocultar do grupo' : 'Revelar ao grupo'"
+                    (click)="toggle(key)"
+                  />
+                }
+                @if (editing) {
+                  <app-button
+                    nativeType="button"
+                    buttonType="secondary"
+                    size="xs"
+                    label="Remover"
+                    (click)="remove('entries', x.id)"
+                  />
+                }
+              </div>
+              <div class="grid">
+                <label>{{ x.kind }}<textarea [(ngModel)]="x.description"></textarea></label>
+                @if (x.kind !== 'Condição') {
+                  <label>Quantidade<input type="number" min="0" [(ngModel)]="x.quantity" /></label
+                  ><label>Máximo<input type="number" min="0" [(ngModel)]="x.maximum" /></label>
+                }
+              </div>
+            </article>
+          }
+        }
+      }
+      @if (tab === 1) {
+        @if (editing && context.sceneId) {
+          <article>
+            <div class="grid">
+              <label
+                >Rolagem<select [(ngModel)]="action" (ngModelChange)="tag = ''">
+                  <option value="">Selecione uma ação</option>
+                  @for (a of actions; track a.id) {
+                    <option [value]="a.id">{{ a.name }}</option>
+                  }
+                </select></label
+              >
+              <label
+                >Competência<select [(ngModel)]="tag">
+                  <option value="">Sem competência</option>
+                  @for (x of def.tags; track x.id) {
+                    @if (x.type === 'competence') {
+                      <option [value]="x.id">{{ x.name }}</option>
+                    }
+                  }
+                </select></label
+              >
+            </div>
+            <p>{{ formula || 'Confira a ação, o nível de ameaça e a competência.' }}</p>
+            <p>O chat mostrará “Rolagem de PNJ” e o resultado, sem fórmula ou modificadores.</p>
+            <app-button
+              nativeType="button"
+              label="Rolar no chat"
+              [disabled]="!formula || busy() || !!conflict()"
+              (click)="submit('roll')"
+            />
+          </article>
+        }
+        @for (group of groups; track group) {
+          @if (editing) {
+            <app-button
+              nativeType="button"
+              size="xs"
+              buttonType="secondary"
+              [label]="'+ ' + labels[group]"
+              (click)="addAction(group)"
+            />
+          }
+          @for (x of def[group]; track x.id) {
+            @let key = group + ':' + x.id;
+            @if (editing || !sheet.editable || shown(key)) {
+              <article>
+                <div class="line">
+                  <label>Nome<input [(ngModel)]="x.name" /></label>
+                  @if (editing) {
+                    <app-icon-button
+                      size="sm"
+                      buttonType="secondary"
+                      [icon]="shown(key) ? 'fa-solid fa-eye' : 'fa-solid fa-eye-slash'"
+                      [title]="shown(key) ? 'Ocultar do grupo' : 'Revelar ao grupo'"
+                      (click)="toggle(key)"
+                    />
+                  }
+                  @if (editing) {
+                    <app-button
+                      nativeType="button"
+                      buttonType="secondary"
+                      size="xs"
+                      label="Remover"
+                      (click)="remove(group, x.id)"
+                    />
+                  }
+                </div>
+                <div class="grid">
+                  <strong>{{ labels[group] }}</strong
+                  ><label
+                    >Atributo<select [(ngModel)]="x.attribute">
+                      @for (a of attributes; track a) {
+                        <option [value]="a">{{ a }}</option>
+                      }
+                    </select></label
+                  ><label
+                    >Dano<select [(ngModel)]="x.damage">
+                      <option [ngValue]="null">Sem dano</option>
+                      @for (d of damage; track d) {
+                        <option [value]="d">{{ d }}</option>
+                      }
+                    </select></label
+                  >
+                  @for (f of actionFields; track f[0]) {
+                    <label>{{ f[1] }}<textarea [(ngModel)]="x[f[0]]"></textarea></label>
+                  }
+                </div>
+              </article>
+            }
+          }
+        }
+        @if (editing) {
+          <app-button nativeType="button" buttonType="secondary" size="xs" label="+ Tag" (click)="addTag()" />
+        }
+        @for (x of def.tags; track x.id) {
+          @let key = 'tags' + ':' + x.id;
+          @if (editing || !sheet.editable || shown(key)) {
+            <article>
+              <div class="line">
+                <label>Nome<input [(ngModel)]="x.name" /></label>
+                @if (editing) {
+                  <app-icon-button
+                    size="sm"
+                    buttonType="secondary"
+                    [icon]="shown(key) ? 'fa-solid fa-eye' : 'fa-solid fa-eye-slash'"
+                    [title]="shown(key) ? 'Ocultar do grupo' : 'Revelar ao grupo'"
+                    (click)="toggle(key)"
+                  />
+                }
+                @if (editing) {
+                  <app-button
+                    nativeType="button"
+                    buttonType="secondary"
+                    size="xs"
+                    label="Remover"
+                    (click)="remove('tags', x.id)"
+                  />
+                }
+              </div>
+              <div class="grid">
+                <label
+                  >Tipo<select [(ngModel)]="x.type">
+                    <option value="competence">Competência</option>
+                    <option value="property">Propriedade</option>
+                    <option value="trigger">Gatilho</option>
+                    <option value="limitation">Limitação</option>
+                  </select></label
+                ><label
+                  >Atributo<select [(ngModel)]="x.attribute">
+                    <option [ngValue]="null">Todos</option>
+                    @for (a of attributes; track a) {
+                      <option [value]="a">{{ a }}</option>
+                    }
+                  </select></label
+                ><label>Dados<input type="number" [(ngModel)]="x.diceModifier" /></label
+                ><label>Modificador<input type="number" [(ngModel)]="x.modifier" /></label
+                ><label>Contexto<textarea [(ngModel)]="x.context"></textarea></label
+                ><label>Descrição<textarea [(ngModel)]="x.description"></textarea></label>
+              </div>
+            </article>
+          }
+        }
+      }
+      @if (tab === 3) {
+        <div class="grid">
+          @for (f of narrative; track f[0]) {
+            @if (editing || shown(f[0])) {
+              <div class="line">
+                <label>{{ f[1] }}<textarea [(ngModel)]="data[f[0]]"></textarea></label>
+                @if (editing) {
+                  <app-icon-button
+                    size="sm"
+                    buttonType="secondary"
+                    [icon]="shown(f[0]) ? 'fa-solid fa-eye' : 'fa-solid fa-eye-slash'"
+                    [title]="shown(f[0]) ? 'Ocultar do grupo' : 'Revelar ao grupo'"
+                    (click)="toggle(f[0])"
+                  />
+                }
+              </div>
+            }
+          }
+        </div>
+        @if (editing && sheet.owner) {
+          <article>
+            <strong>Quem pode editar e ver segredos</strong>
+            @for (m of members(); track m.userId) {
+              <label
+                ><input
+                  type="checkbox"
+                  [checked]="sheet.editors.includes(m.userId)"
+                  (change)="delegate(m.userId)"
+                />
+                {{ m.name }}</label
+              >
+            }
+            @if (deleting) {
+              <p>Excluir a ficha permanentemente de todas as cenas?</p>
+              <app-button
+                nativeType="button"
+                buttonType="secondary"
+                size="xs"
+                label="Confirmar exclusão"
+                (click)="submit('delete')"
+              /><app-button
+                nativeType="button"
+                buttonType="secondary"
+                size="xs"
+                label="Cancelar"
+                (click)="deleting = false"
+              />
+            } @else {
+              <app-button
+                nativeType="button"
+                buttonType="secondary"
+                size="xs"
+                label="Excluir PNJ"
+                (click)="deleting = true"
+              />
+            }
+          </article>
+        }
+      }
+    </fieldset>
+  </main>
+  <footer aria-live="polite">
+    {{ notice() }}
+    @if (conflict()) {
+      <span>Outra edição foi salva. Manter o rascunho substituirá os dados atuais ao salvar.</span
+      ><app-button
+        nativeType="button"
+        buttonType="secondary"
+        size="xs"
+        label="Carregar atual"
+        (click)="reconcile(false)"
+      /><app-button
+        nativeType="button"
+        buttonType="secondary"
+        size="xs"
+        label="Manter rascunho"
+        (click)="reconcile(true)"
+      />
+    }
+    @if (editing) {
+      <app-button
+        nativeType="button"
+        label="Salvar ficha"
+        [disabled]="busy() || !!conflict()"
+        (click)="submit('save')"
+      />
+    }
+  </footer>
+</section>

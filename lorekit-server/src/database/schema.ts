@@ -315,7 +315,17 @@ export const storyAssets = appSchema.table('story_assets', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, table => [unique('story_assets_scope_uidx').on(table.storyId, table.id), index('story_assets_pending_idx').on(table.state, table.expiresAt), check('story_assets_size_valid', sql`${table.sizeBytes} > 0 and ${table.sizeBytes} <= 10485760`)]);
 
+export const storyNpcSheets = appSchema.table('story_npc_sheets', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  storyId: uuid('story_id').notNull().references(() => stories.id, { onDelete: 'cascade' }),
+  creator: uuid('creator').notNull().references(() => users.id),
+  version: integer('version').notNull().default(1),
+  editors: jsonb('editors').$type<string[]>().notNull().default([]),
+  data: jsonb('data').$type<import('../shared/ironpaw').SheetData>().notNull(),
+}, table => [unique().on(table.storyId,table.id)]);
+
 export const storySpeakers = appSchema.table('story_speakers', {
+  npcId: uuid('npc_id'),
   id: uuid('id').primaryKey().defaultRandom(),
   storyId: uuid('story_id').notNull().references(() => stories.id, { onDelete: 'cascade' }),
   sceneId: uuid('scene_id'),
@@ -324,7 +334,7 @@ export const storySpeakers = appSchema.table('story_speakers', {
   revision: integer('revision').notNull().default(1),
   removedAt: timestamp('removed_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-}, table => [unique('story_speakers_scope_uidx').on(table.storyId, table.id),
+}, table => [foreignKey({name:'story_speaker_npc_scope', columns:[table.storyId,table.npcId],foreignColumns:[storyNpcSheets.storyId,storyNpcSheets.id]}), unique('story_speakers_scope_uidx').on(table.storyId, table.id),
   foreignKey({ columns: [table.storyId, table.sceneId], foreignColumns: [storyScenes.storyId, storyScenes.id] }),
   check('story_speakers_kind_valid', sql`${table.kind} in ('character', 'npc', 'incidental')`),
   check('story_speakers_incidental_scene', sql`${table.kind} != 'incidental' or ${table.sceneId} is not null`),

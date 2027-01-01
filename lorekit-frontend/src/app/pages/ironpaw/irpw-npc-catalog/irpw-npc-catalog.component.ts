@@ -1,8 +1,12 @@
+import { StoryApiService } from '../../../services/story-api.service';
+import { StoryNpcSheet, StorySummary } from '@lorekit/ironpaw';
+import { NpcSheetComponent } from '../../stories/npc-sheet/npc-sheet.component';
 import { ATTRIBUTE_GROUP_ICON } from '../../../models/irpw-attributes-skills.model';
 import { ConfirmService } from '../../../components/confirm-dialog/confirm-dialog.component';
 import { DynamicSliderFieldComponent } from '../../../components/dynamic-slider-field/dynamic-slider-field.component';
 import { SliderFieldOptions } from '../../../models/dynamicfields.model';
 import {
+  Injector,
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -54,6 +58,39 @@ import { AssetUrlPipe } from '../../../pipes/asset-url.pipe';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class IrpwNpcCatalogComponent {
+  private readonly injector=inject(Injector);
+  private get storyApi(){return this.injector.get(StoryApiService);}
+  readonly historyMode=signal(false);
+  readonly stories=signal<StorySummary[]>([]);
+  readonly individuals=signal<{id:string;name:string}[]>([]);
+  readonly storyError=signal('');
+  readonly filterStory=signal('');
+  async showStories(){
+    this.historyMode.set(true);
+    try{
+      const stories=await this.storyApi.list();
+      this.stories.set(stories);
+      await this.filterNpcs(stories[0]?.id??'');
+    }catch{this.storyError.set('Conecte sua conta para consultar histórias.');}
+  }
+  async filterNpcs(id:string){
+    this.filterStory.set(id);
+    this.individuals.set([]);
+    this.storyError.set('');
+    if(!id)return;
+    try{
+      const rows=await this.storyApi.get<StoryNpcSheet[]>('stories/'+id+'/npc-sheets');
+      if(id===this.filterStory())this.individuals.set(rows.map(x=>({id:x.id,name:x.data.name})));
+    }catch{this.storyError.set('Não foi possível consultar esta história.');}
+  }
+  async openIndividual(id:string){
+    const story=this.filterStory();
+    try{
+      const sheet=(await this.storyApi.get<StoryNpcSheet[]>('stories/'+story+'/npc-sheets')).find(x=>x.id===id);
+      if(!sheet)throw Error();
+      this.dialog.open(NpcSheetComponent,{data:{sheet},ariaLabel:'Ficha de PNJ',maxWidth:'96vw'}).closed.subscribe(()=>void this.filterNpcs(story));
+    }catch{this.storyError.set('Ficha indisponível.');}
+  }
   private readonly confirm = inject(ConfirmService);
   private readonly catalog = inject(IrpwNpcCatalogService);
   private readonly fb = inject(NonNullableFormBuilder);
