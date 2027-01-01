@@ -1,5 +1,9 @@
 :host {
   display: block;
+  min-width: 0;
 }
 .combo-translucent { background: var(--entity-field-bg, rgb(39 39 42 / .65)); }
 .combo-translucent-menu { background: rgb(24 24 27 / .89); backdrop-filter: blur(20px) saturate(125%); }
+
+.combo-disabled { opacity: .55; pointer-events: none; }
+.combo-control input { text-overflow: ellipsis; }

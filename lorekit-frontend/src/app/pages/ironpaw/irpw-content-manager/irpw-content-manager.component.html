@@ -134,13 +134,9 @@
           <span>{{ conflict.incoming.name }} <small>Conflito</small></span>
         }
       </div>
-      <label
-        >Como tratar os conflitos<select [(ngModel)]="importChoice">
-          <option value="update">Atualizar conflitos</option>
-          <option value="keep">Manter locais</option>
-          <option value="copy">Importar como cópia</option>
-        </select></label
-      >
+      <app-combo-box label="Como tratar os conflitos" [(ngModel)]="importChoice">
+        <app-combo-option value="update" label="Atualizar conflitos" /> <app-combo-option value="keep" label="Manter locais" /> <app-combo-option value="copy" label="Importar como cópia" />
+      </app-combo-box>
       <div class="actions">
         <app-button nativeType="button"
           size="xs"
@@ -443,19 +439,12 @@
                     </div>
                   </fieldset>
                   <div class="form-grid">
-                    <label>Perícia de ataque
-                      <select [(ngModel)]="item.definition.weapon!.attackSkill">
-                        @for (skill of weaponAttackSkillOptions; track skill.id) {
-                          <option [ngValue]="skill.id">{{ skill.name }}</option>
-                        }
-                      </select>
-                    </label>
-                    <label>Mãos
-                      <select [(ngModel)]="item.definition.weapon!.hands">
-                        <option [ngValue]="1">Uma mão</option>
-                        <option [ngValue]="2">Duas mãos</option>
-                      </select>
-                    </label>
+                    <app-combo-box label="Perícia de ataque" [(ngModel)]="item.definition.weapon!.attackSkill">
+                      @for (skill of weaponAttackSkillOptions; track skill.id) { <app-combo-option [value]="skill.id" label="{{ skill.name }}" /> }
+                    </app-combo-box>
+                    <app-combo-box label="Mãos" [(ngModel)]="item.definition.weapon!.hands">
+                      <app-combo-option [value]="1" label="Uma mão" /> <app-combo-option [value]="2" label="Duas mãos" />
+                    </app-combo-box>
                     <app-text-area label="Propriedade específica" [(value)]="item.definition.weapon!.specialProperty" height="h-20" />
                   </div>
                 </section>
@@ -480,15 +469,9 @@
               @if (item.definition.category === "consumable") {
                 <section class="section-card">
                   <h3>Consumível</h3>
-                  <label
-                    >Tipo<select
-                      [(ngModel)]="item.definition.consumable!.subtype"
-                    >
-                      <option value="recovery">Recuperação</option>
-                      <option value="offensive">Ofensivo</option>
-                      <option value="utility">Utilitário</option>
-                    </select></label
-                  ><app-text-area
+                  <app-combo-box label="Tipo" [(ngModel)]="item.definition.consumable!.subtype">
+                    <app-combo-option value="recovery" label="Recuperação" /> <app-combo-option value="offensive" label="Ofensivo" /> <app-combo-option value="utility" label="Utilitário" />
+                  </app-combo-box><app-text-area
                     label="Efeito"
                     [(value)]="item.definition.consumable!.effect"
                     height="h-24"

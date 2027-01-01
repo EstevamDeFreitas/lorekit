@@ -8,8 +8,6 @@
 
 .workspace-tab-scroll {
   overscroll-behavior-inline: contain;
-  scrollbar-color: rgb(113 113 122 / 58%) transparent;
-  scrollbar-width: thin;
   touch-action: pan-x;
 }
 

@@ -1,6 +1,11 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  contentChildren,
+  Directive,
+  effect,
+  forwardRef,
+  output,
   computed,
   ElementRef,
   inject,
@@ -9,25 +14,55 @@ import {
   signal,
   ViewChild,
 } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { DOCUMENT } from '@angular/common';
 import { ConnectedPosition, OverlayModule } from '@angular/cdk/overlay';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { fromEvent } from 'rxjs';
+
+/** Declares an option with its original value type, including numbers and null. */
+@Directive({ selector: 'app-combo-option' })
+export class ComboOptionDirective {
+  readonly value = input.required<unknown>();
+  readonly label = input.required<string>();
+}
 
 @Component({
-  imports: [FormsModule, OverlayModule],
+  providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => ComboBoxComponent), multi: true }],
+  imports: [OverlayModule],
   selector: 'app-combo-box',
   templateUrl: './combo-box.component.html',
   styleUrl: './combo-box.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(window:resize)': 'closeDropdown()' },
 })
-export class ComboBoxComponent {
+export class ComboBoxComponent implements ControlValueAccessor {
+  private static nextId = 0;
+  readonly listId = 'lorekit-combo-' + ComboBoxComponent.nextId++;
   readonly accentColor = input<string>();
   label = input.required<string>();
   labelColor = input<string | null>(null);
-  items = input.required<any[]>();
+  items = input<readonly any[]>();
+  private readonly options = contentChildren(ComboOptionDirective);
+  readonly selectionChange = output<any>();
+  readonly disabled = signal(false);
+  readonly hasNone = computed(() => this.items() !== undefined);
+  readonly offset = computed(() => this.hasNone() ? 1 : 0);
+  private readonly choices = computed(() => this.items() ??
+    this.options().map(option => ({ value: option.value(), label: option.label() })));
+  private onChange: (value: any) => void = () => {};
+  onTouched: () => void = () => {};
+
+  writeValue(value: any): void { this.comboValue.set(value); }
+  registerOnChange(fn: (value: any) => void): void { this.onChange = fn; }
+  registerOnTouched(fn: () => void): void { this.onTouched = fn; }
+  setDisabledState(disabled: boolean): void {
+    this.disabled.set(disabled);
+    if (disabled) this.closeDropdown();
+  }
+
+  private valueFor(item: any): any {
+    if (!this.isObject(item)) return item;
+    return this.hasNone() ? item[this.compareProp()] : item.value;
+  }
   compareProp = input<string>('');
   displayProp = input<string>('');
   comboValue = model<any>('');
@@ -48,14 +83,16 @@ export class ComboBoxComponent {
 
   constructor() {
     // Native scrolling containers are not necessarily registered with CDK.
-    fromEvent(inject(DOCUMENT), 'scroll', { capture: true })
-      .pipe(takeUntilDestroyed())
-      .subscribe(event => {
+    const doc = inject(DOCUMENT);
+    effect(cleanup => {
+      if (!this.isOpen()) return;
+      const closeOnAncestorScroll = (event: Event) => {
         const target = event.target as Node | null;
-        if (this.isOpen() && target?.contains(this.container.nativeElement)) {
-          this.closeDropdown();
-        }
-      });
+        if (target?.contains(this.container.nativeElement)) this.closeDropdown();
+      };
+      doc.addEventListener('scroll', closeOnAncestorScroll, true);
+      cleanup(() => doc.removeEventListener('scroll', closeOnAncestorScroll, true));
+    });
   }
 
   isOpen = signal(false);
@@ -64,8 +101,8 @@ export class ComboBoxComponent {
 
   filteredItems = computed(() => {
     const term = this.searchTerm().toLowerCase().trim();
-    if (!term) return this.items();
-    return this.items().filter(item => {
+    if (!term) return this.choices();
+    return this.choices().filter(item => {
       const display = this.getDisplay(item).toLowerCase();
       return display.includes(term);
     });
@@ -73,12 +110,9 @@ export class ComboBoxComponent {
 
   displaySelected = computed(() => {
     const val = this.comboValue();
-    if (val === null || val === '' || val === undefined) return '';
-    const found = this.items().find(item =>
-      this.isObject(item) ? item[this.compareProp()] === val : item === val
-    );
-    if (!found) return String(val);
-    return this.getDisplay(found);
+    if (this.hasNone() && (val === null || val === '' || val === undefined)) return '';
+    const found = this.choices().find(item => this.valueFor(item) === val);
+    return found === undefined ? String(val ?? '') : this.getDisplay(found);
   });
 
   onOutsideClick(event: MouseEvent) {
@@ -92,11 +126,11 @@ export class ComboBoxComponent {
   }
 
   openDropdown() {
-    if (this.isOpen()) return;
+    if (this.disabled() || this.isOpen()) return;
     this.isOpen.set(true);
     this.searchTerm.set('');
     this.focusedIndex.set(-1);
-    setTimeout(() => this.searchInput?.nativeElement.focus(), 0);
+    if (this.searchInput) this.searchInput.nativeElement.focus();
   }
 
   closeDropdown() {
@@ -105,50 +139,52 @@ export class ComboBoxComponent {
     this.focusedIndex.set(-1);
   }
 
-  onSearchChange() {
+  onSearchChange(term: string) {
+    if (this.disabled()) return;
+    this.searchTerm.set(term);
     this.focusedIndex.set(-1);
     this.isOpen.set(true);
+    this.menu?.nativeElement.scrollTo(0, 0);
   }
 
   selectItem(item: any) {
-    if (item === null) {
-      this.comboValue.set(null);
-    } else {
-      this.comboValue.set(this.isObject(item) ? item[this.compareProp()] : item);
-    }
+    if (this.disabled()) return;
+    const value = this.valueFor(item);
+    this.comboValue.set(value);
+    this.onChange(value);
+    this.selectionChange.emit(value);
+    this.onTouched();
     this.closeDropdown();
   }
 
   clearSelection(event: MouseEvent) {
     event.stopPropagation();
-    this.comboValue.set(null);
-    this.closeDropdown();
+    this.selectItem(null);
   }
 
   isSelected(item: any): boolean {
-    const val = this.comboValue();
-    if (val === null || val === '' || val === undefined) return false;
-    return this.isObject(item) ? item[this.compareProp()] === val : item === val;
+    return this.valueFor(item) === this.comboValue();
   }
 
   moveFocus(direction: number) {
-    const max = this.filteredItems().length; // +1 for "Nenhum", index 0
-    const current = this.focusedIndex();
-    const next = Math.max(0, Math.min(max, current + direction));
-    this.focusedIndex.set(next);
+    this.openDropdown();
+    const max = this.filteredItems().length + this.offset() - 1;
+    this.focusedIndex.set(Math.min(max, Math.max(0, this.focusedIndex() + direction)));
+    const index = this.focusedIndex();
+    requestAnimationFrame(() => this.menu?.nativeElement.children[index]?.scrollIntoView({ block: 'nearest' }));
   }
 
+  @ViewChild('menu') menu?: ElementRef<HTMLElement>;
+
   selectFocused() {
-    const idx = this.focusedIndex();
-    if (idx === 0) {
-      this.selectItem(null);
-    } else if (idx > 0) {
-      this.selectItem(this.filteredItems()[idx - 1]);
-    }
+    const index = this.focusedIndex();
+    if (index < 0 || index >= this.filteredItems().length + this.offset()) return;
+    if (this.hasNone() && index === 0) this.selectItem(null);
+    else this.selectItem(this.filteredItems()[index - this.offset()]);
   }
 
   getDisplay(item: any): string {
-    if (this.isObject(item)) return String(item[this.displayProp()] ?? '');
+    if (this.isObject(item)) return String(this.hasNone() ? item[this.displayProp()] ?? '' : item.label);
     return String(item);
   }
 

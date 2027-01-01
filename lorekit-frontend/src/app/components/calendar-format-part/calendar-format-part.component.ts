@@ -1,9 +1,10 @@
+import { ComboBoxComponent, ComboOptionDirective } from '../combo-box/combo-box.component';
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CALENDAR_TOKENS, CalendarConditionField, CalendarConditionOperator, CalendarConditionalText, CalendarFormatCondition, CalendarFormatPart, CalendarToken } from '../../models/calendar.model';
 
-@Component({ selector: 'app-calendar-format-part', imports: [FormsModule, NgTemplateOutlet], templateUrl: './calendar-format-part.component.html', styleUrls: ['../calendar-controls.css', './calendar-format-part.component.css'], changeDetection: ChangeDetectionStrategy.OnPush })
+@Component({ selector: 'app-calendar-format-part', imports: [ComboBoxComponent, ComboOptionDirective, FormsModule, NgTemplateOutlet], templateUrl: './calendar-format-part.component.html', styleUrls: ['../calendar-controls.css', './calendar-format-part.component.css'], changeDetection: ChangeDetectionStrategy.OnPush })
 export class CalendarFormatPartComponent {
   readonly part = input.required<CalendarFormatPart>(); readonly position = input.required<number>(); readonly total = input.required<number>();
   readonly changed = output<CalendarFormatPart>(); readonly moved = output<number>(); readonly removed = output<void>();

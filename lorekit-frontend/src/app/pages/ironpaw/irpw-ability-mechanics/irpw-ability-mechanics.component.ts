@@ -1,3 +1,4 @@
+import { ComboBoxComponent, ComboOptionDirective } from '../../../components/combo-box/combo-box.component';
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { abilityCost, abilityGrades, abilitySummary, MAGIC_GRADES, REMODELING_KINDS } from '../../../models/irpw-ability.model';
@@ -6,7 +7,7 @@ import { IrpwVocationHability, IrpwSpellRemodeling } from '../../../models/irpw-
 @Component({
   selector: 'irpw-ability-mechanics',
   host: { '[style.--irpw-accent]': 'accentColor()' },
-  imports: [FormsModule],
+  imports: [ComboBoxComponent, ComboOptionDirective, FormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './irpw-ability-mechanics.component.html',
   styleUrl: './irpw-ability-mechanics.component.css',

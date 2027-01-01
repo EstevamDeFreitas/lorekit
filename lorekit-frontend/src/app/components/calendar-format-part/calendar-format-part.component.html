@@ -11,11 +11,18 @@
     <div class="part-row"><label>Texto<input [ngModel]="current.literal" (ngModelChange)="changed.emit({literal: $event})"></label><ng-container [ngTemplateOutlet]="partActions"></ng-container></div>
   } @else if (isConditional(current)) {
     <fieldset class="conditional"><legend>Texto condicional</legend>
-      <div class="part-row"><label>Exibir quando<select [ngModel]="current.conditional.mode" (ngModelChange)="mode($event)"><option value="all">Todas as condições forem verdadeiras (E)</option><option value="any">Qualquer condição for verdadeira (OU)</option></select></label><ng-container [ngTemplateOutlet]="partActions"></ng-container></div>
+      <div class="part-row"><app-combo-box label="Exibir quando" [ngModel]="current.conditional.mode" (ngModelChange)="mode($event)">
+        <app-combo-option value="all" label="Todas as condições forem verdadeiras (E)" />
+        <app-combo-option value="any" label="Qualquer condição for verdadeira (OU)" />
+      </app-combo-box><ng-container [ngTemplateOutlet]="partActions"></ng-container></div>
       @for (condition of current.conditional.conditions; track $index; let index = $index) {
         <div class="condition-row">
-          <label>Componente<select [ngModel]="condition.field" (ngModelChange)="updateCondition(index, 'field', $event)">@for (field of fields; track field.value) {<option [value]="field.value">{{ field.label }}</option>}</select></label>
-          <label>Comparação<select [ngModel]="condition.operator" (ngModelChange)="updateCondition(index, 'operator', $event)">@for (operator of operators; track operator.value) {<option [value]="operator.value">{{ operator.label }}</option>}</select></label>
+          <app-combo-box label="Componente" [ngModel]="condition.field" (ngModelChange)="updateCondition(index, 'field', $event)">
+            @for (field of fields; track field.value) {<app-combo-option [value]="field.value" label="{{ field.label }}" />}
+          </app-combo-box>
+          <app-combo-box label="Comparação" [ngModel]="condition.operator" (ngModelChange)="updateCondition(index, 'operator', $event)">
+            @for (operator of operators; track operator.value) {<app-combo-option [value]="operator.value" label="{{ operator.label }}" />}
+          </app-combo-box>
           <label>{{ condition.operator === 'between' ? 'De' : 'Valor' }}<input type="number" step="1" [ngModel]="condition.value" (ngModelChange)="updateCondition(index, 'value', $event)"></label>
           @if (condition.operator === 'between') {<label>Até<input type="number" step="1" [ngModel]="condition.end" (ngModelChange)="updateCondition(index, 'end', $event)"></label>}
           <button type="button" [disabled]="current.conditional.conditions.length === 1" (click)="removeCondition(index)" [attr.aria-label]="'Remover condição ' + (index + 1)"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
@@ -26,6 +33,8 @@
       <p>O dia do mês, o mês e o horário só são comparados quando conhecidos. Sem meses, “Dia” usa o dia do ano. Os números da semana seguem a ordem configurada, começando em 1.</p>
     </fieldset>
   } @else {
-    <div class="part-row"><div class="token-fields"><label>Componente<select [ngModel]="current.token" (ngModelChange)="token($event, current.width)">@for (token of tokens; track token) {<option [value]="token">{{ tokenLabel(token) }}</option>}</select></label><label>Dígitos mínimos<input type="number" min="1" max="20" [ngModel]="current.width" (ngModelChange)="token(current.token, $event)"></label></div><ng-container [ngTemplateOutlet]="partActions"></ng-container></div>
+    <div class="part-row"><div class="token-fields"><app-combo-box label="Componente" [ngModel]="current.token" (ngModelChange)="token($event, current.width)">
+      @for (token of tokens; track token) {<app-combo-option [value]="token" label="{{ tokenLabel(token) }}" />}
+    </app-combo-box><label>Dígitos mínimos<input type="number" min="1" max="20" [ngModel]="current.width" (ngModelChange)="token(current.token, $event)"></label></div><ng-container [ngTemplateOutlet]="partActions"></ng-container></div>
   }
 </div>

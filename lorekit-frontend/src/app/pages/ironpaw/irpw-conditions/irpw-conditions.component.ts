@@ -1,3 +1,4 @@
+import { ComboBoxComponent, ComboOptionDirective } from '../../../components/combo-box/combo-box.component';
 import { HexColorPickerComponent } from '../../../components/hex-color-picker/hex-color-picker.component';
 import { IconSelectorComponent } from '../../../components/icon-selector/icon-selector.component';
 import { CommonModule } from '@angular/common';
@@ -47,7 +48,7 @@ interface ConditionDraft {
 
 @Component({
   selector: 'irpw-conditions',
-  imports: [HexColorPickerComponent, IconSelectorComponent, CommonModule, FormsModule],
+  imports: [ComboBoxComponent, ComboOptionDirective, HexColorPickerComponent, IconSelectorComponent, CommonModule, FormsModule],
   template: `
     <section class="condition-catalog" [class.is-embedded]="catalogMode()" [class.irpw-glass-dialog]="!catalogMode()">
       @if (!catalogMode()) {
@@ -93,14 +94,9 @@ interface ConditionDraft {
                 Nome
                 <input type="text" [(ngModel)]="condition.label" maxlength="80" placeholder="Ex.: Desorientado">
               </label>
-              <label>
-                Categoria
-                <select [(ngModel)]="condition.category">
-                  @for (category of categories; track category) {
-                    <option [ngValue]="category">{{ categoryLabel[category] }}</option>
-                  }
-                </select>
-              </label>
+              <app-combo-box label="Categoria" [(ngModel)]="condition.category">
+                @for (category of categories; track category) { <app-combo-option [value]="category" label="{{ categoryLabel[category] }}" /> }
+              </app-combo-box>
               <label class="condition-catalog__description">
                 Resumo
                 <textarea [(ngModel)]="condition.description" rows="2" placeholder="Descreva a condição."></textarea>
@@ -131,14 +127,9 @@ interface ConditionDraft {
                       <input type="text" [(ngModel)]="effect.description" placeholder="Ex.: Penalidade em testes de precisão">
                     </label>
 
-                    <label class="condition-catalog__field">
-                      Impacto
-                      <select [(ngModel)]="effect.mode">
-                        @for (mode of impactModes; track mode.value) {
-                          <option [ngValue]="mode.value">{{ mode.label }}</option>
-                        }
-                      </select>
-                    </label>
+                    <app-combo-box label="Impacto" class="condition-catalog__field" [(ngModel)]="effect.mode">
+                      @for (mode of impactModes; track mode.value) { <app-combo-option [value]="mode.value" label="{{ mode.label }}" /> }
+                    </app-combo-box>
                     @if (effect.mode === 'modifier') {
                       <p class="condition-catalog__hint">Valor positivo dá bônus; valor negativo aplica penalidade.</p>
                     }
