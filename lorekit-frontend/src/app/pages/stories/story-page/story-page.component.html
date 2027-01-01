@@ -915,11 +915,21 @@
             }
             @if (queuedMessages().length) {
               <details class="queued-message-list">
-                <summary>{{ queuedMessages().length }} falas na sequência</summary>
-                <ol>
+                <summary>{{ queuedMessages().length }} {{ queuedMessages().length === 1 ? 'fala' : 'falas' }} na sequência</summary>
+                <span class="sr-only" role="status">{{ queueAnnouncement() }}</span>
+                <ol cdkDropList [cdkDropListData]="queuedMessages()" [cdkDropListDisabled]="sending() || hasPending()"
+                  (cdkDropListDropped)="$event.isPointerOverContainer && moveQueuedMessage($event.item.data, $event.currentIndex)">
                   @for (draft of queuedMessages(); track draft.id; let index = $index) {
-                    <li>
-                      <span class="queued-message-order">{{ index + 1 }}</span>
+                    <li class="queued-line" cdkDrag [cdkDragData]="draft.id" cdkDragLockAxis="y"
+                        [class.insert-before]="insertBeforeId() === draft.id">
+                      <button type="button" class="queued-message-order" cdkDragHandle
+                        [disabled]="sending() || hasPending() || queuedMessages().length < 2"
+                        [attr.aria-label]="'Mover fala ' + (index + 1) + ' de ' + draft.speakerName + ' com as setas para cima ou para baixo'"
+                        title="Arraste ou use ↑ e ↓ para mover"
+                        (keydown.arrowup)="$event.preventDefault(); moveQueuedMessage(draft.id, index - 1)"
+                        (keydown.arrowdown)="$event.preventDefault(); moveQueuedMessage(draft.id, index + 1)">
+                        <i class="fa-solid fa-grip-vertical" aria-hidden="true"></i>{{ index + 1 }}
+                      </button>
                       <span class="queued-message-color" [style.backgroundColor]="draft.speakerColor"></span>
                       <div class="queued-message-copy">
                         <strong>{{ draft.speakerName }}</strong>
@@ -931,6 +941,10 @@
                           <small>{{ draft.attachments.length }} imagem(ns)</small>
                         }
                       </div>
+                      <app-icon-button nativeType="button" buttonType="secondary" size="sm" icon="fa-solid fa-plus"
+                        [title]="'Inserir antes da fala ' + (index + 1)"
+                        [disabled]="sending() || hasPending() || !!editingDraftId()"
+                        (click)="selectInsertion(draft.id)" />
                       @if (editingDraftId() === draft.id) {
                         <button
                           type="button"
@@ -960,6 +974,13 @@
                   }
                 </ol>
               </details>
+            }
+            @if (insertionIndex() >= 0) {
+              <div class="queue-insertion">
+                <span role="status">Inserir antes da fala {{ insertionIndex() + 1 }}</span>
+                <app-button nativeType="button" size="xs" buttonType="secondary" label="Cancelar inserção"
+                  [disabled]="sending() || hasPending()" (click)="selectInsertion(null)" />
+              </div>
             }
             <div class="composer-context">
               <app-combo-box class="scene-picker" label="Cena da mensagem" [hideLabel]="true" placeholder="Escolha a cena"
@@ -1120,7 +1141,7 @@
               ><button
                 type="button"
                 class="queue-message-button"
-                [attr.aria-label]="editingDraftId() ? 'Salvar fala editada' : 'Adicionar fala à sequência'"
+                [attr.aria-label]="editingDraftId() ? 'Salvar fala editada' : insertBeforeId() ? 'Inserir fala' : 'Adicionar fala à sequência'"
                 (click)="addComposerMessage()"
                 [disabled]="
                   sending() ||
@@ -1132,7 +1153,7 @@
                 "
               >
                 <i [class]="editingDraftId() ? 'fa-solid fa-check' : 'fa-solid fa-plus'" aria-hidden="true"></i>
-                <span>{{ editingDraftId() ? 'Salvar fala' : 'Adicionar fala' }}</span>
+                <span>{{ editingDraftId() ? 'Salvar fala' : insertBeforeId() ? 'Inserir fala' : 'Adicionar fala' }}</span>
               </button>
               @if (editingDraftId()) {
                 <button
@@ -1154,7 +1175,7 @@
                   !client.canWrite() ||
                   hasPending() ||
                   messageCount() === 0 ||
-                  (editingDraftId() && !hasComposerMessage()) ||
+                  (!!(editingDraftId() || insertBeforeId()) && !hasComposerMessage()) ||
                   (hasComposerMessage() && (!sceneId() || !speakerId()))
                 "
               />

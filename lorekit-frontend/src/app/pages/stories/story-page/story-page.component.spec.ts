@@ -1,3 +1,5 @@
+import { By } from '@angular/platform-browser';
+import { StoryImageComponent } from '../story-image/story-image.component';
 import { fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { Dialog } from '@angular/cdk/dialog';
 import { PersonalizationComponent } from '../../../components/personalization/personalization.component';
@@ -215,6 +217,25 @@ describe('Story RP screen', () => {
     expect(fixture.componentInstance.text.value).toBe('Rascunho');
     fixture.destroy();
   });
+  it('shows the shared NPC portrait in the tracker only when the revision includes one', () => {
+    const portraitAssetId = crypto.randomUUID();
+    const speaker = { ...detail.speakers[0]!, kind: 'npc' as const };
+    client.current.set({ ...detail, speakers: [speaker] });
+    const fixture = TestBed.createComponent(StoryPageComponent);
+    fixture.componentInstance.sceneId.set(sceneId);
+    fixture.detectChanges();
+    const portrait = () => fixture.debugElement.query(By.css('.combatant-heading story-image'));
+    expect(portrait()).toBeNull();
+    client.current.set({ ...detail, speakers: [{ ...speaker, revision: { ...revision, portraitAssetId } }] });
+    fixture.detectChanges();
+    const image = portrait().componentInstance as StoryImageComponent;
+    expect(image.storyId()).toBe(storyId);
+    expect(image.assetId()).toBe(portraitAssetId);
+    expect(image.avatar()).toBeTrue();
+    expect(image.description()).toBe('Retrato de Guarda');
+    fixture.destroy();
+  });
+
   it('groups characters before NPCs and lets a guest edit state from the card', async () => {
     const npcId = crypto.randomUUID();
     const characterId = crypto.randomUUID();
@@ -651,6 +672,104 @@ describe('Story RP screen', () => {
     expect(component.text.value).toBe('');
     fixture.destroy();
   });
+  it('reorders whole lines by dragging the grip without sending', async () => {
+    const fixture = TestBed.createComponent(StoryPageComponent);
+    fixture.detectChanges();
+    const page = fixture.componentInstance;
+    page.sceneId.set(sceneId);
+    page.speakerId.set(revision.speakerId);
+    for (const text of ['A', 'B', 'C']) {
+      page.text.setValue(text);
+      page.addComposerMessage();
+    }
+    const original = page.queuedMessages()[0]!;
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    root.style.cssText = 'position: fixed; inset: 0; height: 95vh;';
+    root.querySelector<HTMLDetailsElement>('.queued-message-list')!.open = true;
+    const frame = () => new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+    await frame();
+    const handle = root.querySelector<HTMLButtonElement>('.queued-message-order')!;
+    handle.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    await frame();
+    const rect = handle.getBoundingClientRect();
+    const target = root.querySelectorAll('.queued-line')[1]!.getBoundingClientRect();
+    const mouse = (type: string, y: number) => new MouseEvent(type, {
+      bubbles: true, cancelable: true, detail: 1, buttons: type === 'mouseup' ? 0 : 1,
+      clientX: rect.left + rect.width / 2, clientY: y,
+    });
+    handle.dispatchEvent(mouse('mousedown', rect.top + 8));
+    document.dispatchEvent(mouse('mousemove', rect.top + 18));
+    await frame();
+    expect(root.querySelector('.cdk-drag-placeholder')).toBeTruthy();
+    document.dispatchEvent(mouse('mousemove', target.top + target.height / 2));
+    await frame();
+    document.dispatchEvent(mouse('mouseup', target.top + target.height / 2));
+    await frame();
+    await frame();
+    fixture.detectChanges();
+    expect(page.queuedMessages().map(line => line.text)).toEqual(['B', 'A', 'C']);
+    expect(page.queuedMessages()[1]).toBe(original);
+    expect(client.send).not.toHaveBeenCalled();
+    fixture.destroy();
+  });
+
+  it('moves queued lines by keyboard, restores the insertion point and sends in the chosen order', async () => {
+    client.canWrite.set(true);
+    const fixture = TestBed.createComponent(StoryPageComponent);
+    fixture.detectChanges();
+    const page = fixture.componentInstance;
+    page.sceneId.set(sceneId);
+    page.speakerId.set(revision.speakerId);
+    for (const text of ['Fim', 'Início']) {
+      page.text.setValue(text);
+      page.addComposerMessage();
+    }
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    root.querySelector('details.queued-message-list')!.setAttribute('open', '');
+    root.querySelector<HTMLButtonElement>('.queued-line app-icon-button button')!.click();
+    page.text.setValue('Meio');
+    root.querySelector('.queued-message-order')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+    fixture.detectChanges();
+    expect(page.insertionIndex()).toBe(1);
+    expect(page.queuedMessages().map(line => line.text)).toEqual(['Início', 'Fim']);
+    fixture.destroy();
+
+    const reopened = TestBed.createComponent(StoryPageComponent);
+    reopened.detectChanges();
+    const restored = reopened.componentInstance;
+    expect(restored.insertionIndex()).toBe(1);
+    expect(restored.text.value).toBe('Meio');
+    restored.addComposerMessage();
+    expect(restored.queuedMessages().map(line => line.text)).toEqual(['Início', 'Meio', 'Fim']);
+    expect(restored.insertBeforeId()).toBeNull();
+    client.send.and.resolveTo({ id: 'sent' } as StoryMessage);
+    await restored.send();
+    expect(client.send.calls.allArgs().map(args => args[0].text)).toEqual(['Início', 'Meio', 'Fim']);
+    reopened.destroy();
+  });
+
+  it('keeps the current text when cancelling insertion or removing its target', () => {
+    const fixture = TestBed.createComponent(StoryPageComponent);
+    fixture.detectChanges();
+    const page = fixture.componentInstance;
+    page.sceneId.set(sceneId);
+    page.speakerId.set(revision.speakerId);
+    page.text.setValue('Original');
+    page.addComposerMessage();
+    const id = page.queuedMessages()[0]!.id;
+    page.selectInsertion(id);
+    page.text.setValue('Nova fala');
+    page.selectInsertion(null);
+    expect(page.text.value).toBe('Nova fala');
+    page.selectInsertion(id);
+    page.removeQueuedMessage(id);
+    expect(page.insertBeforeId()).toBeNull();
+    expect(page.text.value).toBe('Nova fala');
+    fixture.destroy();
+  });
+
   it('edits a staged line in place without creating a duplicate', () => {
     const fixture = TestBed.createComponent(StoryPageComponent),
       component = fixture.componentInstance;

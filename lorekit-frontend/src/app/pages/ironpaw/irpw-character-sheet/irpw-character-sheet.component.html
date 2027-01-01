@@ -403,15 +403,9 @@
                                         <p class="text-[11px] leading-5 text-zinc-500">{{ getConditionDefinitionSummary(definition) }}</p>
                                       </div>
 
-                                      <select
-                                        class="rounded-md border border-zinc-700 bg-zinc-950 px-2 py-1 text-xs text-white outline-none focus:border-zinc-500"
-                                        [ngModel]="getPendingConditionSeverity(definition.code)"
-                                        (ngModelChange)="onPendingConditionSeverityChange(definition.code, $event)"
-                                        [disabled]="!isPendingConditionActive(definition.code)">
-                                        @for (severity of getAvailableConditionSeverities(definition); track severity) {
-                                          <option [ngValue]="severity">{{ getConditionSeverityText({ code: definition.code, severity }) }}</option>
-                                        }
-                                      </select>
+                                      <app-combo-box label="Gravidade da condição" [accentColor]="characterAtlasColor" [hideLabel]="true" [ngModel]="getPendingConditionSeverity(definition.code)" (ngModelChange)="onPendingConditionSeverityChange(definition.code, $event)" [disabled]="!isPendingConditionActive(definition.code)">
+                                        @for (severity of getAvailableConditionSeverities(definition); track severity) { <app-combo-option [value]="severity" label="{{ getConditionSeverityText({ code: definition.code, severity }) }}" /> }
+                                      </app-combo-box>
                                     </div>
 
                                     @if (isPendingConditionActive(definition.code)) {
@@ -1033,10 +1027,12 @@
                                                 placeholder="Ex.: Juramento da Vigília">
                                             </label>
 
-                                            <label class="flex flex-col gap-1 text-xs text-zinc-400">
-                                              Tipo de marco narrativo
-                                              <select class="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-white" [(ngModel)]="mark.narrativeType" (ngModelChange)="onMarksChange()"><option [ngValue]="null">Sem tipo</option>@if (mark.narrativeType && !['Superação', 'Tormento', 'Transformação', 'Passado'].includes(mark.narrativeType)) { <option [ngValue]="mark.narrativeType">{{ mark.narrativeType }} (anterior)</option> }<option>Superação</option><option>Tormento</option><option>Transformação</option><option>Passado</option></select>
-                                            </label>
+                                            <app-combo-box label="Tipo de marco narrativo" [accentColor]="characterAtlasColor" class="flex flex-col gap-1 text-xs text-zinc-400" [(ngModel)]="mark.narrativeType" (ngModelChange)="onMarksChange()">
+                                              <app-combo-option [value]="null" label="Sem tipo" />@if (mark.narrativeType && !['Superação', 'Tormento', 'Transformação', 'Passado'].includes(mark.narrativeType)) { <app-combo-option [value]="mark.narrativeType" label="{{ mark.narrativeType }} (anterior)" /> }<app-combo-option value="Superação" label="Superação" />
+                                              <app-combo-option value="Tormento" label="Tormento" />
+                                              <app-combo-option value="Transformação" label="Transformação" />
+                                              <app-combo-option value="Passado" label="Passado" />
+                                            </app-combo-box>
 
                                             <label class="md:col-span-2 flex flex-col gap-1 text-xs text-zinc-400">
                                               Descrição
@@ -1139,19 +1135,12 @@
                                                 Nome
                                                 <input [historyField]="{ column: 'habilities', label: 'Habilidades' }" [historyRead]="readHabilitiesHistory" type="text" class="rounded-lg border border-zinc-700 bg-zinc-950/70 px-3 py-2 text-sm text-white outline-none transition focus:border-zinc-500" [(ngModel)]="hability.name" (ngModelChange)="onHabilitiesChange()" placeholder="Ex.: Passos entre as sombras">
                                               </label>
-                                              <label class="flex flex-col gap-1 text-xs text-zinc-400">
-                                                Perícia para o atalho
-                                                <select class="rounded-lg border border-zinc-700 bg-zinc-950/70 px-3 py-2 text-sm text-zinc-100 outline-none focus:border-zinc-500" [(ngModel)]="hability.rollSkill" (ngModelChange)="onHabilitiesChange()">
-                                                  <option [ngValue]="null">Sem rolagem associada</option>
-                                                  @for (skill of abilitySkillOptions; track skill.id) { <option [ngValue]="skill.id">{{ skill.name }}</option> }
-                                                </select>
-                                              </label>
-                                              <label class="flex flex-col gap-1 text-xs text-zinc-400">
-                                                Tipo
-                                                <select class="rounded-lg border border-zinc-700 bg-zinc-950/70 px-3 py-2 text-sm text-zinc-100 outline-none focus:border-zinc-500" [ngModel]="hability.type" (ngModelChange)="setHabilityType(habilityIndex, $event)">
-                                                  @for (kind of habilityTypeOptions; track kind.value) { <option [ngValue]="kind.value">{{ kind.label }}</option> }
-                                                </select>
-                                              </label>
+                                              <app-combo-box label="Perícia para o atalho" [accentColor]="characterAtlasColor" class="flex flex-col gap-1 text-xs text-zinc-400" [(ngModel)]="hability.rollSkill" (ngModelChange)="onHabilitiesChange()">
+                                                <app-combo-option [value]="null" label="Sem rolagem associada" /> @for (skill of abilitySkillOptions; track skill.id) { <app-combo-option [value]="skill.id" label="{{ skill.name }}" /> }
+                                              </app-combo-box>
+                                              <app-combo-box label="Tipo" [accentColor]="characterAtlasColor" class="flex flex-col gap-1 text-xs text-zinc-400" [ngModel]="hability.type" (ngModelChange)="setHabilityType(habilityIndex, $event)">
+                                                @for (kind of habilityTypeOptions; track kind.value) { <app-combo-option [value]="kind.value" label="{{ kind.label }}" /> }
+                                              </app-combo-box>
                                               <label class="flex flex-col gap-1 text-xs text-zinc-400 md:col-span-2">
                                                 Descrição
                                                 <textarea [historyField]="{ column: 'habilities', label: 'Habilidades' }" [historyRead]="readHabilitiesHistory" class="scrollbar-dark min-h-20 rounded-lg border border-zinc-700 bg-zinc-950/70 px-3 py-2 text-sm text-white outline-none transition focus:border-zinc-500" [(ngModel)]="hability.description" (ngModelChange)="onHabilitiesChange()" placeholder="Descreva o efeito da habilidade."></textarea>
@@ -1181,7 +1170,7 @@
                                             <p class="ability-card-description">{{ hability.description || 'Sem descrição.' }}</p>
                                           </div>
                                           <button type="button" class="ironpaw-action-button" (click)="openAbilityDialog(inheritedAbilityDialog)">Descrição completa e efeitos</button>
-                                          <ng-template #inheritedAbilityDialog><section class="ability-modal irpw-glass-dialog scrollbar-dark" [style.--irpw-accent]="characterAtlasColor" role="dialog" aria-modal="true" aria-label="Detalhes da habilidade"><header><h3>{{ hability.name }}</h3><button type="button" aria-label="Fechar" (click)="closeAbilityDialog()"><i class="fa-solid fa-xmark"></i></button></header><p>{{ hability.description || 'Sem descrição.' }}</p><irpw-ability-mechanics [accentColor]="characterAtlasColor" [ability]="hability" [readonly]="true" [favoritePrefix]="hability.favoriteKey" [favorites]="favoriteActionsData" (favoriteToggle)="toggleActionFavorite($event)"></irpw-ability-mechanics></section></ng-template>
+                                          <ng-template #inheritedAbilityDialog><section class="ability-modal irpw-glass-dialog scrollbar-dark" [style.--irpw-accent]="characterAtlasColor" role="dialog" aria-modal="true" aria-label="Detalhes da habilidade"><header><h3>{{ hability.name }}</h3><button type="button" aria-label="Fechar" (click)="closeAbilityDialog()"><i class="fa-solid fa-xmark"></i></button></header><p class="ability-description">{{ hability.description || 'Sem descrição.' }}</p><irpw-ability-mechanics [accentColor]="characterAtlasColor" [ability]="hability" [readonly]="true" [favoritePrefix]="hability.favoriteKey" [favorites]="favoriteActionsData" (favoriteToggle)="toggleActionFavorite($event)"></irpw-ability-mechanics></section></ng-template>
                                           @if (hability.type === 'magic') { <button type="button" class="ironpaw-action-button ability-roll-button" (click)="personalizeAbility(hability)">Criar cópia na ficha para remodelar</button> }
                                         </article>
                                       }

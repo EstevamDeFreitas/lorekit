@@ -1,3 +1,4 @@
+import { ComboBoxComponent, ComboOptionDirective } from '../combo-box/combo-box.component';
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -8,7 +9,7 @@ import { CalendarDatePickerComponent } from '../calendar-date-picker/calendar-da
 import { CalendarDate } from '../../models/calendar.model';
 import { parseCalendarFieldOptions } from '../../utils/calendar-field-options';
 
-@Component({ selector: 'app-calendar-field-review', imports: [FormsModule, CalendarDatePickerComponent], templateUrl: './calendar-field-review.component.html', styleUrls: ['../calendar-controls.css', './calendar-field-review.component.css'], changeDetection: ChangeDetectionStrategy.OnPush })
+@Component({ selector: 'app-calendar-field-review', imports: [ComboBoxComponent, ComboOptionDirective, FormsModule, CalendarDatePickerComponent], templateUrl: './calendar-field-review.component.html', styleUrls: ['../calendar-controls.css', './calendar-field-review.component.css'], changeDetection: ChangeDetectionStrategy.OnPush })
 export class CalendarFieldReviewComponent {
   readonly plan = inject<CalendarFieldChangePlan>(DIALOG_DATA);
   readonly ref = inject<DialogRef<boolean>>(DialogRef);

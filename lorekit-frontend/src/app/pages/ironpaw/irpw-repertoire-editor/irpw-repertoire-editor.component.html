@@ -40,8 +40,12 @@
       <div class="config-fields">
         <app-input [historyField]="historyRead() ? { column: historyColumn(), label: historyColumn() === 'marks' ? 'Efeitos do marco' : 'Poderes e magias' } : null" [historyRead]="historyRead()" label="Nome" [(value)]="ability.name" (valueChange)="notify()"></app-input>
         @if (mode() === 'abilities') {
-          <label class="config-label">Categoria<select [ngModel]="ability.type || 'technical'" (ngModelChange)="setType(ability, $event)">@for (kind of kinds; track kind.value) { <option [ngValue]="kind.value">{{ kind.singular }}</option> }</select></label>
-          <label class="config-label">Perícia da rolagem<select [(ngModel)]="ability.rollSkill" (ngModelChange)="notify()"><option [ngValue]="null">Sem rolagem associada</option>@for (skill of skills; track skill.id) { <option [ngValue]="skill.id">{{ skill.name }}</option> }</select></label>
+          <app-combo-box label="Categoria" class="config-label" [ngModel]="ability.type || 'technical'" (ngModelChange)="setType(ability, $event)">
+            @for (kind of kinds; track kind.value) { <app-combo-option [value]="kind.value" label="{{ kind.singular }}" /> }
+          </app-combo-box>
+          <app-combo-box label="Perícia da rolagem" class="config-label" [(ngModel)]="ability.rollSkill" (ngModelChange)="notify()">
+            <app-combo-option [value]="null" label="Sem rolagem associada" />@for (skill of skills; track skill.id) { <app-combo-option [value]="skill.id" label="{{ skill.name }}" /> }
+          </app-combo-box>
         }
       </div>
       <app-text-area [historyField]="historyRead() ? { column: historyColumn(), label: historyColumn() === 'marks' ? 'Efeitos do marco' : 'Poderes e magias' } : null" [historyRead]="historyRead()" [label]="mode() === 'weaknesses' ? 'Efeito da fraqueza' : 'Efeito principal'" height="h-28" [(value)]="ability.description" (valueChange)="notify()"></app-text-area>

@@ -14,6 +14,11 @@ No celular, o tracker de cena e os avisos permanentes reduzem a área disponíve
 - Estender o fundo da cena sob o cabeçalho translúcido e o compositor. Animar o tracker em 260 ms, respeitando a preferência de movimento reduzido.
 - Destacar a inclusão de personagens em rosa e usar no controle de recolher o mesmo efeito do painel esquerdo.
 - Reutilizar o seletor de imagens do Lorekit para arrastar ou escolher até quatro anexos por mensagem, sem recortar ou salvar na biblioteca.
+- Mostrar no tracker o retrato do PNJ compartilhado pelo Gerenciador de Conteúdo quando a revisão incluir a imagem.
+
+## Sequência de falas
+
+Antes do envio, permitir mover falas pelo controle de arraste ou pelas setas do teclado e inserir uma nova fala antes da escolhida. Preservar a posição no rascunho e enviar na ordem definida. O histórico publicado permanece inalterado.
 
 ## Impact
 

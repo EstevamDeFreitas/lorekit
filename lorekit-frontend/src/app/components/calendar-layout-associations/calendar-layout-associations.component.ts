@@ -1,3 +1,4 @@
+import { ComboBoxComponent, ComboOptionDirective } from '../combo-box/combo-box.component';
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CalendarLayoutAssociation, UiFieldLayoutImportPlan, UiFieldLayoutPortabilityService } from '../../services/ui-field-layout-portability.service';
@@ -6,7 +7,7 @@ import { WorldService } from '../../services/world.service';
 import { PortableCalendarReference } from '../../models/ui-field-config.model';
 import { calendarRuleDifferences } from '../../utils/calendar-portability';
 
-@Component({ selector: 'app-calendar-layout-associations', imports: [FormsModule], templateUrl: './calendar-layout-associations.component.html', styleUrls: ['../calendar-controls.css', './calendar-layout-associations.component.css'], changeDetection: ChangeDetectionStrategy.OnPush })
+@Component({ selector: 'app-calendar-layout-associations', imports: [ComboBoxComponent, ComboOptionDirective, FormsModule], templateUrl: './calendar-layout-associations.component.html', styleUrls: ['../calendar-controls.css', './calendar-layout-associations.component.css'], changeDetection: ChangeDetectionStrategy.OnPush })
 export class CalendarLayoutAssociationsComponent {
   readonly plan = input.required<UiFieldLayoutImportPlan>(); readonly planChange = output<UiFieldLayoutImportPlan>();
   readonly worlds = inject(WorldService).getWorlds(); readonly calendars = inject(CalendarService);

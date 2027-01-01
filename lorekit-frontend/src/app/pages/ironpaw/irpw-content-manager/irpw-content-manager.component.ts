@@ -7,7 +7,7 @@ import { IrpwVocationsComponent } from '../irpw-vocations/irpw-vocations.compone
 import { NavButtonComponent } from '../../../components/nav-button/nav-button.component';
 import { IrpwNpcCatalogComponent } from '../irpw-npc-catalog/irpw-npc-catalog.component';
 import { IrpwCurrenciesComponent } from '../irpw-currencies/irpw-currencies.component';
-import { ComboBoxComponent } from '../../../components/combo-box/combo-box.component';
+import { ComboBoxComponent, ComboOptionDirective } from '../../../components/combo-box/combo-box.component';
 import { ButtonComponent } from '../../../components/button/button.component';
 import { InputComponent } from '../../../components/input/input.component';
 import { TextAreaComponent } from '../../../components/text-area/text-area.component';
@@ -55,7 +55,7 @@ import { ImageService } from '../../../services/image.service';
 import { SKILL, SKILL_LABEL } from '../../../models/irpw-attributes-skills.model';
 @Component({
   selector: 'irpw-content-manager',
-  imports: [IrpwProtectionFieldsComponent,
+  imports: [ComboOptionDirective, IrpwProtectionFieldsComponent,
     EntityAtlasBackgroundComponent,
     IrpwVocationsComponent,
     IrpwConditionsComponent, IrpwRepertoireCatalogComponent,

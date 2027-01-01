@@ -1,3 +1,4 @@
+import { ComboBoxComponent, ComboOptionDirective } from '../combo-box/combo-box.component';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { CalendarBinding, CalendarDate, CalendarPrecision, CalendarRules, CalendarSide } from '../../models/calendar.model';
@@ -5,7 +6,7 @@ import { CalendarEngine } from '../../utils/calendar-engine';
 import { CalendarService } from '../../services/calendar.service';
 
 @Component({
-  selector: 'app-calendar-date-picker', imports: [ReactiveFormsModule],
+  selector: 'app-calendar-date-picker', imports: [ComboBoxComponent, ComboOptionDirective, ReactiveFormsModule],
   templateUrl: './calendar-date-picker.component.html', styleUrls: ['../calendar-controls.css', './calendar-date-picker.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

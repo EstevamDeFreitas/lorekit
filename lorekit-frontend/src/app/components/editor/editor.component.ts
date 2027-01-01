@@ -1,3 +1,4 @@
+import { ComboBoxComponent, ComboOptionDirective } from '../combo-box/combo-box.component';
 import { AfterViewInit, ChangeDetectionStrategy, Component, computed, inject, input, OnDestroy, output, signal, ViewEncapsulation } from '@angular/core';
 
 import EditorJS from '@editorjs/editorjs';
@@ -50,7 +51,7 @@ type TextStyleSnapshot = {
     '[style.--action-primary-bg]': 'accentColor()',
     '[style.--action-focus]': 'accentColor()',
   },
-  imports: [IconButtonComponent, HexColorPickerComponent],
+  imports: [ComboBoxComponent, ComboOptionDirective, IconButtonComponent, HexColorPickerComponent],
   template: `
     <div class="relative">
        @if (isTiptap) {
@@ -58,9 +59,12 @@ type TextStyleSnapshot = {
           <div [id]="tiptapToolbarId" class="tiptap-toolbar" [class.tiptap-toolbar--expanded]="toolbarExpanded()" role="toolbar" aria-label="Ferramentas de texto" (mousedown)="keepEditorSelection($event)">
            <app-icon-button class="tiptap-export" (click)="exportContent()" buttonType="secondary" size="base" icon="fa-solid fa-download" title="Exportar texto"></app-icon-button>
            <div class="tiptap-toolbar-group">
-             <select class="tiptap-toolbar-select" aria-label="Estilo do parágrafo" (change)="changeTextStyle($event)">
-               <option value="paragraph">Texto normal</option><option value="1">Título 1</option><option value="2">Título 2</option><option value="3">Título 3</option>
-             </select>
+             <app-combo-box label="Estilo do parágrafo" class="tiptap-toolbar-select" [hideLabel]="true" [comboValue]="paragraphStyle()" (selectionChange)="changeTextStyle($event)">
+               <app-combo-option value="paragraph" label="Texto normal" />
+               <app-combo-option value="1" label="Título 1" />
+               <app-combo-option value="2" label="Título 2" />
+               <app-combo-option value="3" label="Título 3" />
+             </app-combo-box>
            </div>
            <div class="tiptap-toolbar-divider"></div>
            <div class="tiptap-toolbar-group">
@@ -637,8 +641,12 @@ export class EditorComponent implements AfterViewInit, OnDestroy{
 
   private run(command: (editor: Editor) => void): void { if (this.tiptap) command(this.tiptap); }
   isActive(name: string): boolean { this.selectionRevision(); return this.tiptap?.isActive(name) ?? false; }
-  changeTextStyle(event: Event): void {
-    const value = (event.target as HTMLSelectElement).value;
+  paragraphStyle(): string {
+    this.selectionRevision();
+    return String(this.tiptap?.getAttributes('heading')['level'] ?? 'paragraph');
+  }
+
+  changeTextStyle(value: string): void {
     this.run(editor => {
       const chain = editor.chain().focus(undefined, { scrollIntoView: false });
       if (value === 'paragraph') chain.setParagraph().run();

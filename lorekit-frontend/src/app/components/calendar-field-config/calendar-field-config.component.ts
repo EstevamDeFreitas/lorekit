@@ -1,3 +1,4 @@
+import { ComboBoxComponent, ComboOptionDirective } from '../combo-box/combo-box.component';
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CalendarDateFieldOptions } from '../../models/calendar.model';
@@ -5,7 +6,7 @@ import { parseCalendarFieldOptions } from '../../utils/calendar-field-options';
 import { CalendarService } from '../../services/calendar.service';
 import { WorldService } from '../../services/world.service';
 
-@Component({ selector: 'app-calendar-field-config', imports: [FormsModule], templateUrl: './calendar-field-config.component.html', styleUrls: ['../calendar-controls.css', './calendar-field-config.component.css'], changeDetection: ChangeDetectionStrategy.OnPush })
+@Component({ selector: 'app-calendar-field-config', imports: [ComboBoxComponent, ComboOptionDirective, FormsModule], templateUrl: './calendar-field-config.component.html', styleUrls: ['../calendar-controls.css', './calendar-field-config.component.css'], changeDetection: ChangeDetectionStrategy.OnPush })
 export class CalendarFieldConfigComponent {
   private readonly calendars = inject(CalendarService);
   readonly worlds = inject(WorldService).getWorlds();

@@ -23,6 +23,7 @@ export interface StoryDraft {
   sceneId: string;
   speakerId: string;
   queuedMessages: StoryDraftLine[];
+  insertBeforeId?: string | null;
   editingDraftId?: string | null;
   draftEditOrigin?: { sceneId: string; speakerId: string } | null;
   attachments?: StoryDraftAttachment[];

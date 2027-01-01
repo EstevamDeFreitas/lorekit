@@ -2,13 +2,22 @@
   <legend>{{ label() }}</legend>
   @if (state().engine; as engine) {
     <div class="date-fields">
-      <label>Precisão<select formControlName="precision"><option value="year">Somente ano</option>@if (engine.rules.months.length) {<option value="month">Mês e ano</option>}<option value="day">Dia completo</option></select></label>
+      <app-combo-box label="Precisão" formControlName="precision">
+        <app-combo-option value="year" label="Somente ano" />@if (engine.rules.months.length) {<app-combo-option value="month" label="Mês e ano" />}<app-combo-option value="day" label="Dia completo" />
+      </app-combo-box>
       @if (engine.rules.counts.length) {
-        <label>Contagem dos anos<select #countChoice formControlName="countId" (change)="changeCount(countChoice.value)">@for (count of engine.rules.counts; track count.id) {<option [value]="count.id">{{ count.name }}</option>}</select></label>
-        <label>Lado do marco<select formControlName="side"><option value="before">Antes</option><option value="after">Depois</option></select></label>
+        <app-combo-box label="Contagem dos anos" formControlName="countId" (selectionChange)="changeCount($event)">
+          @for (count of engine.rules.counts; track count.id) {<app-combo-option [value]="count.id" label="{{ count.name }}" />}
+        </app-combo-box>
+        <app-combo-box label="Lado do marco" formControlName="side">
+          <app-combo-option value="before" label="Antes" />
+          <app-combo-option value="after" label="Depois" />
+        </app-combo-box>
       }
       <label>Ano<input type="number" formControlName="year" step="1"></label>
-      @if (form.controls.precision.value !== 'year' && engine.rules.months.length) {<label>Mês<select formControlName="monthId">@for (month of engine.rules.months; track month.id) {<option [value]="month.id">{{ month.name }} · {{ month.days }} dias</option>}</select></label>}
+      @if (form.controls.precision.value !== 'year' && engine.rules.months.length) {<app-combo-box label="Mês" formControlName="monthId">
+        @for (month of engine.rules.months; track month.id) {<app-combo-option [value]="month.id" label="{{ month.name }} · {{ month.days }} dias" />}
+      </app-combo-box>}
       @if (form.controls.precision.value === 'day') {<label>{{ engine.rules.months.length ? 'Dia' : 'Dia do ano' }}<input type="number" formControlName="day" min="1" step="1"></label>}
     </div>
     @if (allowTime() && form.controls.precision.value === 'day') {

@@ -1,3 +1,4 @@
+import { ComboBoxComponent, ComboOptionDirective } from '../combo-box/combo-box.component';
 import { buildImageRecordUrl, getImageByUsageKey } from '../../models/image.model';
 import { getPersonalizationValue, getTextClass } from '../../models/personalization.model';
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, ViewChild, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
@@ -15,7 +16,7 @@ import { FLUSH_PENDING_SAVES_EVENT, PendingSaveEventDetail, pendingSaveEventMatc
 
 interface CalendarCanvasItem { table: CalendarTemporalTable; source: CalendarTemporalRecord; start: CalendarDate; end: CalendarDate; left: number; right: number; }
 interface CalendarCanvasGroup { key: string; items: CalendarCanvasItem[]; day: number; row: number; }
-@Component({ selector: 'app-calendar-timeline-canvas', imports: [FormsModule, CalendarDatePickerComponent], templateUrl: './calendar-timeline-canvas.component.html', styleUrls: ['../calendar-controls.css', '../timeline-items.css', './calendar-timeline-canvas.component.css'], changeDetection: ChangeDetectionStrategy.OnPush, host: { class: 'scrollbar-dark' } })
+@Component({ selector: 'app-calendar-timeline-canvas', imports: [ComboBoxComponent, ComboOptionDirective, FormsModule, CalendarDatePickerComponent], templateUrl: './calendar-timeline-canvas.component.html', styleUrls: ['../calendar-controls.css', '../timeline-items.css', './calendar-timeline-canvas.component.css'], changeDetection: ChangeDetectionStrategy.OnPush, host: { class: 'scrollbar-dark' } })
 export class CalendarTimelineCanvasComponent {
   readonly timeline = input.required<Timeline>(); readonly refresh = input(0);
   readonly editItem = output<{ table: CalendarTemporalTable; id: string }>();

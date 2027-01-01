@@ -90,8 +90,6 @@
   border-bottom: 1px solid rgb(161 161 170 / 20%);
   border-radius: .85rem .85rem 0 0;
   padding: .5rem .75rem 0;
-  scrollbar-color: var(--color-zinc-600) var(--color-zinc-950);
-  scrollbar-width: thin;
 }
 
 .world-info-tabs app-nav-button { flex: 0 0 auto; }

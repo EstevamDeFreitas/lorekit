@@ -295,8 +295,7 @@ body.is-resizing {
 .tiptap-toolbar-button { align-items: center; background: transparent; border: 0; border-radius: .3rem; color: #d4d4d8; cursor: pointer; display: inline-flex; font-size: .8rem; height: 2rem; justify-content: center; position: relative; width: 2rem; }
 .tiptap-toolbar-button:hover { background: #3f3f46; color: #fff; }
 .tiptap-toolbar-button--active { background: color-mix(in srgb, var(--action-primary-bg) 22%, transparent); color: var(--action-focus); }
-.tiptap-toolbar-select { background: transparent; border: 0; border-radius: .3rem; color: #e4e4e7; cursor: pointer; font-size: .78rem; height: 2rem; outline: none; padding: 0 .4rem; }
-.tiptap-toolbar-select:focus, .tiptap-toolbar-select:hover { background: #3f3f46; }
+.tiptap-toolbar-select { width: 9rem; min-width: 7rem; }
 .tiptap-color-control { position: relative; }
 .tiptap-toolbar-color-button span { bottom: .26rem; height: 3px; left: .35rem; position: absolute; right: .35rem; }
 .tiptap-color-picker { background: #18181b; border: 1px solid #52525b; border-radius: .5rem; box-shadow: 0 .75rem 2rem rgb(0 0 0 / .4); left: 0; min-width: 16rem; padding: .6rem; position: absolute; top: calc(100% + .45rem); z-index: 100; }

@@ -36,7 +36,7 @@ import { WorldService } from '../../../services/world.service';
 import { WorldStateService } from '../../../services/world-state.service';
 import { getPersonalizationValue, getTextColorStyle } from '../../../models/personalization.model';
 import { ATTRIBUTE_GROUP_SKILLS, ATTRIBUTE_GROUP_LABEL, ATTRIBUTE_GROUP_ICON, SKILL, SKILL_LABEL, AttributeGroupCode, SkillCode } from '../../../models/irpw-attributes-skills.model';
-import { ComboBoxComponent } from '../../../components/combo-box/combo-box.component';
+import { ComboBoxComponent, ComboOptionDirective } from '../../../components/combo-box/combo-box.component';
 import { getImageByUsageKey } from '../../../models/image.model';
 import { Specie } from '../../../models/specie.model';
 import { IrpwAbilityMechanicsComponent } from '../irpw-ability-mechanics/irpw-ability-mechanics.component';
@@ -151,7 +151,7 @@ interface ResourceValueState {
 
 @Component({
   selector: 'irpw-character-sheet',
-  imports: [IrpwSkillEditorComponent, IrpwRepertoirePickerComponent, A11yModule, CheckboxDirective, ButtonComponent, IrpwRepertoireEditorComponent, EntityAtlasBackgroundComponent, HexColorPickerComponent, IconSelectorComponent, IconButtonComponent, EntityHistoryContextDirective, HistoryFieldDirective, CommonModule, NgClass, FormsModule, OverlayModule, EditorComponent, ComboBoxComponent, NavButtonComponent, AssetUrlPipe, IrpwInventoryComponent, IrpwAbilityMechanicsComponent],
+  imports: [ComboOptionDirective, IrpwSkillEditorComponent, IrpwRepertoirePickerComponent, A11yModule, CheckboxDirective, ButtonComponent, IrpwRepertoireEditorComponent, EntityAtlasBackgroundComponent, HexColorPickerComponent, IconSelectorComponent, IconButtonComponent, EntityHistoryContextDirective, HistoryFieldDirective, CommonModule, NgClass, FormsModule, OverlayModule, EditorComponent, ComboBoxComponent, NavButtonComponent, AssetUrlPipe, IrpwInventoryComponent, IrpwAbilityMechanicsComponent],
   templateUrl: './irpw-character-sheet.component.html',
   styleUrl: './irpw-character-sheet.component.css',
 })

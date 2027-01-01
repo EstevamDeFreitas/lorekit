@@ -20,7 +20,7 @@ describe('calendar date picker', () => {
     rules.months = []; rules.daysPerYear = 400; rules.counts[0].reference = { year: 0, day: 1 };
     fixture.componentRef.setInput('rules', rules); fixture.componentRef.setInput('binding', { calendarId: 'c', revisionId: 'r' }); fixture.componentRef.setInput('allowTime', true);
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('select[formControlName="monthId"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('app-combo-box[formControlName="monthId"]')).toBeNull();
     const component = fixture.componentInstance, changes = jasmine.createSpy('change'); component.valueChange.subscribe(changes);
     component.apply(); expect(changes.calls.mostRecent().args[0].time).toBeUndefined();
     component.form.controls.withTime.setValue(true); component.apply(); expect(changes.calls.mostRecent().args[0].time).toEqual({ hour: 0, minute: 0, second: 0 });
@@ -31,8 +31,13 @@ describe('calendar date picker', () => {
     rules.counts.push({ ...rules.counts[0], id: 'revolution', name: 'Revolução', reference: { year: 10, monthId: 'month-1', day: 1 } });
     fixture.componentRef.setInput('rules', rules); fixture.componentRef.setInput('binding', { calendarId: 'c', revisionId: 'r' });
     fixture.componentRef.setInput('value', { version: 1, calendarId: 'c', revisionId: 'r', precision: 'day', year: 3, monthId: 'month-6', day: 12 }); fixture.detectChanges();
-    const select = fixture.nativeElement.querySelector('select[formControlName="countId"]') as HTMLSelectElement;
-    select.value = 'revolution'; select.dispatchEvent(new Event('change')); const changes = jasmine.createSpy(); fixture.componentInstance.valueChange.subscribe(changes); fixture.componentInstance.apply();
+    const input = fixture.nativeElement.querySelector('app-combo-box[formControlName="countId"] input') as HTMLInputElement;
+    input.focus();
+    fixture.detectChanges();
+    const options = document.querySelectorAll<HTMLElement>('.cdk-overlay-container .cursor-pointer');
+    options[1].click();
+    fixture.detectChanges();
+    const changes = jasmine.createSpy(); fixture.componentInstance.valueChange.subscribe(changes); fixture.componentInstance.apply();
     const date = changes.calls.mostRecent().args[0]; expect(date.year).toBe(3); expect(date.monthId).toBe('month-6'); expect(date.day).toBe(12); expect(date.side).toBe('before'); fixture.destroy();
   });
 

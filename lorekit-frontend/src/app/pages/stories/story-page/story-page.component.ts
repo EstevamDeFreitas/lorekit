@@ -1,5 +1,6 @@
 import { NpcSheetComponent } from '../npc-sheet/npc-sheet.component';
 import type { StoryNpcSheet } from '@lorekit/ironpaw';
+import { CdkDrag, CdkDragHandle, CdkDropList, moveItemInArray } from '@angular/cdk/drag-drop';
 import { ImageUploaderComponent } from '../../../components/ImageUploader/image-uploader.component';
 import { EntityAtlasBackgroundComponent } from '../../../components/entity-atlas-background/entity-atlas-background.component';
 import { ComboBoxComponent } from '../../../components/combo-box/combo-box.component';
@@ -81,7 +82,7 @@ type StoryAlert = { text: string; kind: 'notice' | 'warning' | 'error' };
 
 @Component({
   selector: 'app-story-page',
-  imports: [EntityAtlasBackgroundComponent, ReactiveFormsModule, RouterLink, DatePipe, NgTemplateOutlet, A11yModule, StoryImageComponent, ButtonComponent, IconButtonComponent, ComboBoxComponent],
+  imports: [CdkDrag, CdkDragHandle, CdkDropList, EntityAtlasBackgroundComponent, ReactiveFormsModule, RouterLink, DatePipe, NgTemplateOutlet, A11yModule, StoryImageComponent, ButtonComponent, IconButtonComponent, ComboBoxComponent],
   templateUrl: './story-page.component.html',
   styleUrl: './story-page.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -331,6 +332,9 @@ export class StoryPageComponent implements AfterViewInit {
     return [...message.assets].reverse().find(asset => asset.useAsBackground)?.id ?? null;
   }
   readonly queuedMessages = signal<StoryDraftLine[]>([]);
+  readonly insertBeforeId = signal<string | null>(null);
+  readonly insertionIndex = computed(() => this.queuedMessages().findIndex(line => line.id === this.insertBeforeId()));
+  readonly queueAnnouncement = signal('');
   private draftEditOrigin: { sceneId: string; speakerId: string } | null = null;
   private restoredDraftStoryId: string | null = null;
   readonly incidentalPortrait = signal<File | null>(null);
@@ -607,6 +611,7 @@ export class StoryPageComponent implements AfterViewInit {
       this.text.setValue('', { emitEvent: false });
       this.attachments.set([]);
       this.queuedMessages.set([]);
+      this.insertBeforeId.set(null);
       this.sceneId.set('');
       this.speakerId.set('');
       this.speakerPickerOpen.set(false);
@@ -795,6 +800,7 @@ export class StoryPageComponent implements AfterViewInit {
       draft?.attachments?.map((attachment) => ({ ...attachment })) ?? [],
     );
     this.queuedMessages.set(draft?.queuedMessages ?? []);
+    this.insertBeforeId.set(draft?.insertBeforeId ?? null);
     this.editingDraftId.set(draft?.editingDraftId ?? null);
     this.draftEditOrigin = draft?.draftEditOrigin ?? null;
     this.restoredDraftStoryId = id;
@@ -810,6 +816,7 @@ export class StoryPageComponent implements AfterViewInit {
         speakerId: this.speakerId(),
         queuedMessages: this.queuedMessages(),
         editingDraftId: this.editingDraftId(),
+        insertBeforeId: this.insertBeforeId(),
         draftEditOrigin: this.draftEditOrigin,
         attachments: this.attachments().map((attachment) => ({ ...attachment })),
       });
@@ -872,6 +879,24 @@ export class StoryPageComponent implements AfterViewInit {
     this.speakerPickerOpen.set(false);
     this.rememberDraft(this.text.value);
   }
+  moveQueuedMessage(id: string, destination: number): void {
+    if (this.sending() || this.hasPending()) return;
+    const lines = [...this.queuedMessages()];
+    const index = lines.findIndex(line => line.id === id);
+    if (index < 0 || destination < 0 || destination >= lines.length || destination === index) return;
+    moveItemInArray(lines, index, destination);
+    this.queuedMessages.set(lines);
+    this.queueAnnouncement.set('Fala movida para a posição ' + (destination + 1) + ' de ' + lines.length);
+    this.rememberDraft(this.text.value);
+  }
+
+  selectInsertion(id: string | null): void {
+    if (this.sending() || this.hasPending() || this.editingDraftId()) return;
+    this.insertBeforeId.set(id);
+    this.rememberDraft(this.text.value);
+    this.composer()?.nativeElement.focus();
+  }
+
   editQueuedMessage(id: string): void {
     if (this.sending() || this.hasPending()) return;
     if (this.hasComposerMessage() && this.editingDraftId() !== id) {
@@ -885,6 +910,7 @@ export class StoryPageComponent implements AfterViewInit {
         sceneId: this.sceneId(),
         speakerId: this.speakerId(),
       };
+    this.insertBeforeId.set(null);
     this.editingDraftId.set(id);
     this.sceneId.set(draft.sceneId);
     this.speakerId.set(draft.speakerId);
@@ -908,6 +934,7 @@ export class StoryPageComponent implements AfterViewInit {
     this.rememberDraft('');
   }
   addComposerMessage(): void {
+    if (this.sending() || this.hasPending()) return;
     try {
       this.stageComposerMessage();
     } catch (error) {
@@ -955,13 +982,16 @@ export class StoryPageComponent implements AfterViewInit {
       text: this.text.value,
       attachments: this.attachments().map((attachment) => ({ ...attachment })),
     };
+    const insertAt = this.insertionIndex();
     this.queuedMessages.update((messages) =>
       editingId
         ? messages.map((message) =>
             message.id === editingId ? nextMessage : message,
           )
-        : [...messages, nextMessage],
+        : insertAt < 0 ? [...messages, nextMessage]
+        : [...messages.slice(0, insertAt), nextMessage, ...messages.slice(insertAt)],
     );
+    this.insertBeforeId.set(null);
     this.editingDraftId.set(null);
     this.draftEditOrigin = null;
     this.text.setValue('', { emitEvent: false });
@@ -970,6 +1000,7 @@ export class StoryPageComponent implements AfterViewInit {
     this.rememberDraft('');
   }
   private dropQueuedMessage(id: string): void {
+    if (this.insertBeforeId() === id) this.insertBeforeId.set(null);
     this.queuedMessages.update((messages) =>
       messages.filter((message) => message.id !== id),
     );
@@ -1246,6 +1277,8 @@ export class StoryPageComponent implements AfterViewInit {
         return;
       }
 
+      if (this.insertBeforeId() && !this.hasComposerMessage())
+        throw new Error('Escreva a nova fala ou cancele a inserção antes de enviar.');
       if (this.editingDraftId() && !this.hasComposerMessage())
         throw new Error('A fala editada não pode ficar vazia.');
       if (!retry && this.hasComposerMessage()) this.stageComposerMessage();

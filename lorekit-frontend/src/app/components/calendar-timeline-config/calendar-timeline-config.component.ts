@@ -1,3 +1,4 @@
+import { ComboBoxComponent, ComboOptionDirective } from '../combo-box/combo-box.component';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CalendarDatePickerComponent } from '../calendar-date-picker/calendar-date-picker.component';
@@ -6,7 +7,7 @@ import { CalendarService } from '../../services/calendar.service';
 import { CalendarConversionItem, CalendarConversionPlan, CalendarTimelineService } from '../../services/calendar-timeline.service';
 import { ConfirmService } from '../confirm-dialog/confirm-dialog.component';
 
-@Component({ selector: 'app-calendar-timeline-config', imports: [FormsModule, CalendarDatePickerComponent], templateUrl: './calendar-timeline-config.component.html', styleUrls: ['../calendar-controls.css', './calendar-timeline-config.component.css'], changeDetection: ChangeDetectionStrategy.OnPush })
+@Component({ selector: 'app-calendar-timeline-config', imports: [ComboBoxComponent, ComboOptionDirective, FormsModule, CalendarDatePickerComponent], templateUrl: './calendar-timeline-config.component.html', styleUrls: ['../calendar-controls.css', './calendar-timeline-config.component.css'], changeDetection: ChangeDetectionStrategy.OnPush })
 export class CalendarTimelineConfigComponent {
   readonly timelineId = input.required<string>(); readonly changed = output<void>(); readonly cancelled = output<void>();
   readonly calendars = inject(CalendarService); readonly timelines = inject(CalendarTimelineService); private readonly confirm = inject(ConfirmService);

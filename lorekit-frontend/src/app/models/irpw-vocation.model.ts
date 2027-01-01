@@ -7,6 +7,7 @@ export interface IrpwVocationHability {
   id?: string | null;
   name?: string | null;
   description: string;
+  notes?: string;
   type?: IrpwHabilityType;
   rollSkill?: SkillCode | null;
   grade?: string | null;

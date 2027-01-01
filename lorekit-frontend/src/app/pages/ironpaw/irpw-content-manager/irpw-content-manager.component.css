@@ -110,7 +110,7 @@ h3 {
   width: 100%;
   max-width: 100%;
 }
-.toolbar > select {
+.toolbar > app-combo-box {
   min-width: 0;
   width: 100%;
   max-width: 100%;
@@ -774,12 +774,6 @@ input[type="checkbox"] {
 .checks label:has(input:checked) {
   border-color: color-mix(in srgb, var(--entity-glass-color) 48%, transparent);
   background: color-mix(in srgb, var(--entity-glass-color) 9%, transparent);
-}
-
-.catalog-list,
-.editor-tabs {
-  scrollbar-color: #52525b #18181b;
-  scrollbar-width: thin;
 }
 
 .content-manager :is(input, textarea, select) {

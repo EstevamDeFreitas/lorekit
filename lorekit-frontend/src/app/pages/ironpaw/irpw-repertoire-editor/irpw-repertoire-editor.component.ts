@@ -1,3 +1,4 @@
+import { ComboBoxComponent, ComboOptionDirective } from '../../../components/combo-box/combo-box.component';
 import { IrpwRepertoirePickerComponent } from '../irpw-repertoire-picker/irpw-repertoire-picker.component';
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -10,7 +11,7 @@ import { IrpwAbilityMechanicsComponent } from '../irpw-ability-mechanics/irpw-ab
 
 @Component({
   selector: 'irpw-repertoire-editor',
-  imports: [IrpwRepertoirePickerComponent, FormsModule, InputComponent, TextAreaComponent, IrpwAbilityMechanicsComponent],
+  imports: [ComboBoxComponent, ComboOptionDirective, IrpwRepertoirePickerComponent, FormsModule, InputComponent, TextAreaComponent, IrpwAbilityMechanicsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './irpw-repertoire-editor.component.html',
   styleUrl: './irpw-repertoire-editor.component.css',

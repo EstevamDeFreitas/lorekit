@@ -34,6 +34,7 @@ export function normalizeAbilityMechanics(source: IrpwVocationHability): Partial
   const grades = abilityGrades(source);
   const grade = grades.find(g => g.value === source.grade) ?? grades[0];
   return {
+    ...(text(source.notes) ? { notes: text(source.notes) } : {}),
     grade: trick ? null : grade.value,
     cost: trick ? 0 : finiteCost(source.cost, grade.cost),
     ...(magic ? { spellKind: trick ? 'trick' : 'key', core: text(source.core), tags: text(source.tags) } : {}),

@@ -12,7 +12,9 @@ h5 { margin: 0; font-size: 13px; font-weight: 600; }
 .entry-heading { font-size: 12px; margin-bottom: 12px; }
 .entry-heading span { color: color-mix(in srgb, var(--irpw-accent, var(--action-primary-bg)) 45%, white); }
 .mechanics-entry { padding: 14px 0; border-top: 1px solid #3f3f46; display: grid; gap: 12px; }
-.mechanics-entry p { margin: 0; white-space: pre-line; font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
+.ability-detail, .mechanics-entry p { margin: 0; white-space: pre-line; font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
+.ability-detail.ability-notes { margin-top: 12px; }
+.ability-detail strong { margin-right: 6px; color: #fafafa; }
 button { border: 1px solid #52525b; border-radius: 6px; background: transparent; color: #e4e4e7; padding: 7px 10px; font-size: 12px; cursor: pointer; width: fit-content; }
 button:hover {
   background: color-mix(in srgb, var(--irpw-accent, var(--action-primary-bg)) 22%, transparent);
